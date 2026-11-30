@@ -568,6 +568,24 @@ người vận hành quyết mở (bước 7).
    lại. Khi đó Zalo từ chối rõ ràng thì tự gửi SMS, và người dân có thêm nút "Không nhận được qua
    Zalo? Gửi qua tin nhắn SMS".
 
+**Gửi SMS qua SpeedSMS — rẻ nhất cho giai đoạn thử nghiệm (P135):** SpeedSMS có sẵn brandname
+**"Verify"** cho mã OTP: không phí đăng ký, không phí duy trì, không cần công văn hay thủ tục nhà
+mạng (speedsms.vn/sms-otp-service). Người nhận thấy người gửi "Verify", **không thấy tên công an** —
+kín hơn cho người gửi tin. Giá tin thương hiệu CSKH trên bảng giá SpeedSMS (đọc 2026-11-30, đã gồm
+VAT): 450đ/tin nhóm giáo dục, y tế; 790đ/tin nhóm thông thường; trang không ghi giá riêng cho
+"Verify" — xem trong tài khoản hoặc hỏi SpeedSMS.
+1. Đăng ký tài khoản tại `connect.speedsms.vn`, **nạp trước một khoản nhỏ** (50.000–100.000đ là đủ
+   thử). Hết tiền thì SpeedSMS trả mã 300, máy chủ ghi `[SpeedSMS] từ chối lệnh gửi, mã 300`.
+2. Lấy **API access token**: đăng nhập `connect.speedsms.vn` → Settings → Profile.
+3. Khai `cong-khai.env`: `KENH_XAC_MINH_SDT=speedsms`, `SPEEDSMS_ACCESS_TOKEN=...` (bí mật). Để trống
+   `SPEEDSMS_SENDER`. Nên hạ `XAC_MINH_TRAN_NGAY=20` khi thử.
+4. `systemctl restart hop-thu-cong-khai`; `journalctl -u hop-thu-cong-khai -n 30` phải có
+   `📱 Mã xác minh số điện thoại: BẬT (kênh speedsms, ...)`.
+5. **SpeedSMS không có chế độ thử** — mỗi mã là một tin thật. Thử trên máy cá nhân bằng
+   `KENH_XAC_MINH_SDT=thu` (mã hiện trên màn hình, 0đ), chỉ thử SpeedSMS thật với số của mình.
+6. Máy chủ phải ra được `api.speedsms.vn` (HTTPS). Token chỉ đi trong header — đừng dán ví dụ curl
+   của SpeedSMS (để token trên địa chỉ) vào nhật ký hay chat.
+
 **Giới hạn đã cài sẵn (máy chủ kiểm):** mỗi số 3 mã/giờ (cách nhau ít nhất 1 phút, tối đa 5
 mã/ngày), mỗi mạng 10 mã/giờ, mỗi vé "không phải người máy" 3 mã, chỉ số di động Việt Nam; cả hệ thống
 tối đa `XAC_MINH_TRAN_NGAY` tin/ngày (mặc định 500) — chạm trần thì ngừng gửi mã tới hết ngày, **vẫn

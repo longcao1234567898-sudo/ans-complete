@@ -49,6 +49,7 @@ import { bamPin, kiemPin } from '../lib/bam-pin.js';
 import { giuLuot } from '../lib/dem-gioi-han.js';
 import { cauHinhKenh, guiQuaKenh, NOI_DUNG_MA } from '../lib/kenh-gui-ma.js';
 import '../lib/kenh/esms.js';
+import '../lib/kenh/speedsms.js';   // P135: SMS qua SpeedSMS, brandname mặc định "Verify"
 import { layMaThietBi } from '../lib/chan-spam.js';
 import { JWT_SECRET } from '../lib/token.js';
 
@@ -192,7 +193,14 @@ export function moTaXacMinhSdt(env = process.env) {
    hình công khai, không có gì bí mật */
 router.get('/trang-thai', (_req, res) => {
   const tt = trangThai();
-  res.json({ bat: tt.bat, kenh: tt.bat ? tt.danhSach : [], batBuoc: cheDoBatBuoc().batBuoc });
+  /* P135: kênh đầu là SpeedSMS với brandname mặc định "Verify" -> người gửi KHÔNG phải
+     tên công an. Giao diện cần biết để nói ĐÚNG cho bà con (Zalo OA, brandname riêng
+     thì vẫn cảnh báo tên đơn vị). Chỉ gửi khi đúng, giữ nguyên dạng trả lời cũ. */
+  const trungTinh = tt.bat && tt.danhSach[0] === 'speedsms' && !String(process.env.SPEEDSMS_SENDER || '').trim();
+  res.json({
+    bat: tt.bat, kenh: tt.bat ? tt.danhSach : [], batBuoc: cheDoBatBuoc().batBuoc,
+    ...(trungTinh ? { tenGuiTrungTinh: true } : {}),
+  });
 });
 
 router.post('/gui-ma', async (req, res) => {

@@ -127,16 +127,21 @@ export async function batDauDienDon(): Promise<void> {
    giao diện chỉ hỏi và hiện kết quả (luật 2). */
 /* batBuoc (P134): máy chủ bật XAC_MINH_SDT_BAT_BUOC — tin có tên phải xác minh số.
    Giao diện chỉ dùng để nói trước và chặn bước Tiếp; chốt thật ở máy chủ (luật 2). */
-export interface TrangThaiXacMinhSdt { bat: boolean; kenh: string[]; batBuoc: boolean }
+export interface TrangThaiXacMinhSdt {
+  bat: boolean; kenh: string[]; batBuoc: boolean;
+  /** P135: người gửi là tên chung "Verify" (SpeedSMS), không phải tên đơn vị công an */
+  tenGuiTrungTinh?: boolean;
+}
 
 export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
   if (!hasBackend) return { bat: false, kenh: [], batBuoc: false };
   try {
-    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean }>('/api/xac-minh-sdt/trang-thai');
+    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean; tenGuiTrungTinh?: boolean }>('/api/xac-minh-sdt/trang-thai');
     return {
       bat: r.bat === true,
       kenh: Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [],
       batBuoc: r.batBuoc === true,
+      tenGuiTrungTinh: r.tenGuiTrungTinh === true,
     };
   } catch {
     /* Không hỏi được: không chặn ở giao diện — máy chủ vẫn chốt lúc gửi (403/503 có lời rõ) */

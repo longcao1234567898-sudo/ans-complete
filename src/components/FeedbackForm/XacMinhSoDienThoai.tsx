@@ -30,7 +30,8 @@ interface Props {
   coTheAnDanh?: boolean;
 }
 
-const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenhSms', thu: 'xms.kenhThu' };
+/* speedsms (P135) cũng là tin nhắn SMS với bà con — chỉ khác nhà cung cấp */
+const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenhSms', speedsms: 'xms.kenhSms', thu: 'xms.kenhThu' };
 
 export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh }: Props) {
   const { t } = useNgonNgu();
@@ -127,7 +128,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           {/* Nội dung tin trung tính, nhưng TÊN NGƯỜI GỬI (Zalo OA, tên thương hiệu SMS)
               là của đơn vị — hiện trên màn hình khoá. Người dân phải biết trước (trọng tài P89).
               Bắt buộc thì không còn "bỏ qua bước này" — chỉ đường ẩn danh / 113 */}
-          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
+          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(tt.tenGuiTrungTinh ? 'xms.tenNguoiGuiVerify' : tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
         </div>
       </div>
 

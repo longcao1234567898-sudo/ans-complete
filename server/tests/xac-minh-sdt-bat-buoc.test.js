@@ -206,3 +206,20 @@ test('nhật ký khởi động: nói rõ BẮT BUỘC; bật mà kênh tắt th
   process.env.XAC_MINH_SDT_BAT_BUOC = 'true';
   assert.match(xm.moTaXacMinhSdt(), /giá trị lạ/);
 });
+
+/* ---- P135: người gửi trung tính khi dùng SpeedSMS "Verify" ------------------ */
+test('P135: kênh SpeedSMS không khai brandname riêng -> trạng thái báo tenGuiTrungTinh; có brandname riêng / Zalo -> không', { skip: BO_QUA }, async () => {
+  const { dangKySpeedSms } = await import('../src/lib/kenh/speedsms.js');
+  dangKySpeedSms({ SPEEDSMS_ACCESS_TOKEN: 'token-thu' });
+  process.env.KENH_XAC_MINH_SDT = 'speedsms';
+  try {
+    assert.equal((await goi('/xac-minh-sdt/trang-thai', null, { method: 'GET' })).body.tenGuiTrungTinh, true);
+    process.env.SPEEDSMS_SENDER = 'CA PHUONG';
+    assert.equal((await goi('/xac-minh-sdt/trang-thai', null, { method: 'GET' })).body.tenGuiTrungTinh, undefined);
+    delete process.env.SPEEDSMS_SENDER;
+    process.env.KENH_XAC_MINH_SDT = 'zalo';
+    assert.equal((await goi('/xac-minh-sdt/trang-thai', null, { method: 'GET' })).body.tenGuiTrungTinh, undefined);
+  } finally {
+    delete process.env.SPEEDSMS_SENDER;
+  }
+});
