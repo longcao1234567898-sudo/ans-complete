@@ -111,6 +111,23 @@ function saveSubmissions(list: FeedbackSubmission[], newest: FeedbackSubmission)
 let phieuMoForm = '';
 
 /** Gọi khi mở trang gửi ý kiến và khi bắt đầu một đơn mới */
+/* ND-116: phiếu mở form RIÊNG cho tin chờ xác minh lại số khi phiếu của tin đã hết hạn —
+   không đè phiếu của trang (bà con có thể đang soạn tin khác). Lỗi -> '' */
+export async function layPhieuMoFormRieng(): Promise<string> {
+  if (!hasBackend) return '';
+  try { return (await apiFetch<{ phieu: string }>('/api/submissions/phieu-mo-form')).phieu || ''; } catch { return ''; }
+}
+
+/** Phiếu còn hạn ít nhất `bienGiay` giây nữa (đọc hạn trong phiếu — chỉ để biết nên lấy phiếu mới, máy chủ vẫn kiểm chữ ký) */
+export function phieuConHan(phieu: string, bienGiay = 120): boolean {
+  try {
+    const p = JSON.parse(atob(phieu.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof p.exp === 'number' && p.exp * 1000 > Date.now() + bienGiay * 1000;
+  } catch {
+    return false;
+  }
+}
+
 export async function batDauDienDon(): Promise<void> {
   if (!hasBackend) return;
   try {

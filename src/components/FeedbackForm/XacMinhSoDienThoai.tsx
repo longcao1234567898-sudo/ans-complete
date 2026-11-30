@@ -30,12 +30,14 @@ interface Props {
   coTheAnDanh?: boolean;
   /** Phiếu mở form của tin chờ (ND-115) — dùng thay phiếu của trang */
   phieuMoForm?: string;
+  /** Đang ở thanh tin chờ (ND-116): không có ô "Gửi ẩn danh" phía trên để chỉ tới */
+  trongTinCho?: boolean;
 }
 
 /* speedsms (P135) cũng là tin nhắn SMS với bà con — chỉ khác nhà cung cấp */
 const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenhSms', speedsms: 'xms.kenhSms', thu: 'xms.kenhThu' };
 
-export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh, phieuMoForm }: Props) {
+export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh, phieuMoForm, trongTinCho }: Props) {
   const { t } = useNgonNgu();
   const { data: tt } = useQuery({ queryKey: ['xac-minh-sdt'], queryFn: trangThaiXacMinhSdt, staleTime: 5 * 60_000 });
   const qc = useQueryClient();
@@ -140,7 +142,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           {/* Nội dung tin trung tính, nhưng TÊN NGƯỜI GỬI (Zalo OA, tên thương hiệu SMS)
               là của đơn vị — hiện trên màn hình khoá. Người dân phải biết trước (trọng tài P89).
               Bắt buộc thì không còn "bỏ qua bước này" — chỉ đường ẩn danh / 113 */}
-          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(tt.tenGuiTrungTinh ? 'xms.tenNguoiGuiVerify' : tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
+          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(tt.tenGuiTrungTinh ? 'xms.tenNguoiGuiVerify' : trongTinCho ? 'xms.tenNguoiGuiTinCho' : tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
         </div>
       </div>
 

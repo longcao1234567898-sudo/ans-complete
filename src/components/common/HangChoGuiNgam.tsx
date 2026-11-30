@@ -23,6 +23,10 @@ import {
   type KetQuaGuiNgam, type TinChoTomTat,
 } from '../../services/hangChoGui';
 import { saveTrackingCode } from '../../hooks/useTrackingHistory';
+import { layPhieuMoFormRieng, phieuConHan } from '../../services/feedbackService';
+
+/* Máy chủ đòi phiếu mở form "đủ tuổi" NGUONG_GIAY (server/src/lib/phieu-mo-form.js) — chờ dư 1 giây */
+const CHO_PHIEU_MOI_MS = 16_000;
 
 const CHU_KY_MS = 20_000;
 
@@ -36,23 +40,43 @@ function XacMinhLaiSo({ id, onXong }: { id: string; onXong: () => void }) {
   const [tin, setTin] = useState<{ soDienThoai: string; phieuMoForm: string } | null>(null);
   const { coVe, daCoVe } = useCoVe();
   const [loi, setLoi] = useState('');
+  /* ND-116: phiếu mở form của tin sống 1 ngày, tin chờ sống tới 72 giờ. Phiếu của tin hết
+     hạn thì lấy phiếu RIÊNG mới rồi đợi đủ tuổi — bấm sớm máy chủ báo "điền nội dung trước" */
+  const [phieu, setPhieu] = useState<{ ma: string; sanSangLuc: number } | null>(null);
+  const [, setNhip] = useState(0);
   useEffect(() => {
     let conSong = true;
-    soCuaTinCho(id).then((x) => { if (conSong) setTin(x); }).catch(() => {});
+    soCuaTinCho(id).then(async (x) => {
+      if (!conSong) return;
+      setTin(x);
+      if (!x) return;
+      if (phieuConHan(x.phieuMoForm)) { setPhieu({ ma: x.phieuMoForm, sanSangLuc: 0 }); return; }
+      const moi = await layPhieuMoFormRieng();
+      if (conSong) setPhieu({ ma: moi, sanSangLuc: Date.now() + CHO_PHIEU_MOI_MS });
+    }).catch(() => {});
     return () => { conSong = false; };
   }, [id]);
-  if (!tin) return null;
+  const conCho = phieu ? Math.ceil((phieu.sanSangLuc - Date.now()) / 1000) : 0;
+  useEffect(() => {
+    if (conCho <= 0) return undefined;
+    const h = setTimeout(() => setNhip((n) => n + 1), 1000);
+    return () => clearTimeout(h);
+  }, [conCho]);
+  if (!tin || !phieu) return null;
   return (
     <div data-hd="xac-minh-lai-so" className="mt-1">
       <p className="text-xs text-amber-900 dark:text-amber-200">
         {t('hcg.canXacMinhSdt')} <b className="font-mono">…{tin.soDienThoai.slice(-3)}</b>.
       </p>
       <div className="mt-2">
-        {!coVe ? <OXacMinhNguoiMay coVe={false} onCoVe={daCoVe} /> : (
+        {!coVe ? <OXacMinhNguoiMay coVe={false} onCoVe={daCoVe} /> : conCho > 0 ? (
+          <p className="text-xs text-amber-900 dark:text-amber-200">{t('hcg.choPhieu')} {conCho} {t('xms.giay')}.</p>
+        ) : (
           <XacMinhSoDienThoai
             soDienThoai={tin.soDienThoai}
             soHopLe
-            phieuMoForm={tin.phieuMoForm}
+            trongTinCho
+            phieuMoForm={phieu.ma}
             onXacMinh={(ve) => { void ganVeSdt(id, ve).then((ok) => { if (ok) onXong(); else setLoi(t('hcg.xacMinhLaiHong')); }); }}
           />
         )}
