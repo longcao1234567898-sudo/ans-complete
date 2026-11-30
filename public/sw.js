@@ -286,6 +286,8 @@ async function guiTinChoNgam() {
         /* Cùng cách xếp trạng thái với trang (hangChoGui.ts guiMot) */
         if (res.status === 403 && j.code === 'CAN_XAC_MINH') await suaTin(db, id, { trangThai: 'can_xac_minh', loi: undefined });
         else if (res.status === 429 && j.code === 'CAN_XAC_MINH_THEM') await suaTin(db, id, { trangThai: 'can_xac_minh_them', loi: undefined });
+        /* ND-115: vé xác minh số hết hạn — đợi bà con xác minh lại trên trang (hangChoGui.ts) */
+        else if (res.status === 403 && j.code === 'CAN_XAC_MINH_SDT') await suaTin(db, id, { trangThai: 'can_xac_minh_sdt', loi: undefined });
         else if (!thuLai) await suaTin(db, id, { trangThai: 'loi', loi: loiMayChu || `Máy chủ từ chối (mã ${res.status}).` });
         else {
           const n = (ban.soLanThu || 0) + 1;

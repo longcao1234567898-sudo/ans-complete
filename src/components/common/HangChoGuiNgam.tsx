@@ -16,14 +16,51 @@ import { CloudOff, Loader2, Trash2 } from 'lucide-react';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import Turnstile, { captchaEnabled } from './Turnstile';
 import LopPhu from './LopPhu';
-import OXacMinhNguoiMay from '../FeedbackForm/OXacMinhNguoiMay';
+import OXacMinhNguoiMay, { useCoVe } from '../FeedbackForm/OXacMinhNguoiMay';
+import XacMinhSoDienThoai from '../FeedbackForm/XacMinhSoDienThoai';
 import {
-  coHangCho, dangGuiHangCho, dsKetQua, dsTinCho, guiTinCho, SU_KIEN_HANG_CHO, xoaKetQua, xoaTinCho,
+  coHangCho, dangGuiHangCho, dsKetQua, dsTinCho, guiTinCho, SU_KIEN_HANG_CHO, xoaKetQua, xoaTinCho, soCuaTinCho, ganVeSdt,
   type KetQuaGuiNgam, type TinChoTomTat,
 } from '../../services/hangChoGui';
 import { saveTrackingCode } from '../../hooks/useTrackingHistory';
 
 const CHU_KY_MS = 20_000;
+
+/**
+ * ND-115: tin chờ bị máy chủ đòi xác minh số lại (vé 30 phút hết hạn lúc chờ mạng). Nhận mã
+ * mới về ĐÚNG số đã điền trong tin — chỉ hiện đuôi số (máy dùng chung) — rồi vé mới gắn vào
+ * tin và tin tự gửi tiếp. Chỉ tin của trang này (soCuaTinCho trả null với tin trang khác).
+ */
+function XacMinhLaiSo({ id, onXong }: { id: string; onXong: () => void }) {
+  const { t } = useNgonNgu();
+  const [tin, setTin] = useState<{ soDienThoai: string; phieuMoForm: string } | null>(null);
+  const { coVe, daCoVe } = useCoVe();
+  const [loi, setLoi] = useState('');
+  useEffect(() => {
+    let conSong = true;
+    soCuaTinCho(id).then((x) => { if (conSong) setTin(x); }).catch(() => {});
+    return () => { conSong = false; };
+  }, [id]);
+  if (!tin) return null;
+  return (
+    <div data-hd="xac-minh-lai-so" className="mt-1">
+      <p className="text-xs text-amber-900 dark:text-amber-200">
+        {t('hcg.canXacMinhSdt')} <b className="font-mono">…{tin.soDienThoai.slice(-3)}</b>.
+      </p>
+      <div className="mt-2">
+        {!coVe ? <OXacMinhNguoiMay coVe={false} onCoVe={daCoVe} /> : (
+          <XacMinhSoDienThoai
+            soDienThoai={tin.soDienThoai}
+            soHopLe
+            phieuMoForm={tin.phieuMoForm}
+            onXacMinh={(ve) => { void ganVeSdt(id, ve).then((ok) => { if (ok) onXong(); else setLoi(t('hcg.xacMinhLaiHong')); }); }}
+          />
+        )}
+      </div>
+      {loi && <p role="alert" className="mt-1 text-xs text-rose-700 dark:text-rose-300">{loi}</p>}
+    </div>
+  );
+}
 
 export default function HangChoGuiNgam() {
   const { t } = useNgonNgu();
@@ -93,7 +130,7 @@ export default function HangChoGuiNgam() {
     <>
       {ds.length > 0 && (
         <div data-hd="thanh-tin-cho" role="status"
-          className="fixed inset-x-3 bottom-[calc(var(--tab-bar-h,0px)+12px)] z-[60] mx-auto max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm shadow-soft dark:border-amber-800 dark:bg-slate-900">
+          className="fixed inset-x-3 bottom-[calc(var(--tab-bar-h,0px)+12px)] z-[60] mx-auto max-h-[75vh] max-w-md overflow-y-auto rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm shadow-soft dark:border-amber-800 dark:bg-slate-900">
           <p className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200">
             {dangGui ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudOff className="h-4 w-4" />}
             {dangGui ? t('hcg.dangGui') : `${ds.length} ${t('hcg.dangCho')}`}
@@ -113,6 +150,7 @@ export default function HangChoGuiNgam() {
                   {captchaEnabled && <div className="mt-2 flex justify-center"><Turnstile onToken={(tk) => { if (tk) void gui(tk, true); }} /></div>}
                 </>
               )}
+              {x.trangThai === 'can_xac_minh_sdt' && <XacMinhLaiSo id={x.id} onXong={() => { void docLai(); }} />}
               {x.trangThai === 'cho' && x.loi && (
                 <p data-hd="loi-lan-thu" className="text-xs text-amber-900 dark:text-amber-200">{t('hcg.lanThuTruoc')} {x.loi}</p>
               )}

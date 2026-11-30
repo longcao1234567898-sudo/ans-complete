@@ -150,12 +150,14 @@ export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
 }
 
 /** `kenh`: chỉ khi bà con tự chọn ("Gửi qua SMS"); để trống thì máy chủ dùng kênh đầu (Zalo) */
-export function guiMaSdt(soDienThoai: string, kenh?: string) {
+/* `phieu`: phiếu mở form riêng (tin chờ xác minh lại — ND-115: trang hiện tại có thể không
+   phải trang gửi ý kiến, phiếu của chính tin đó còn hạn) */
+export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string) {
   return apiFetch<{ ok: true; kenh: string; hetHanPhut: number; phien: string; maThu?: string }>('/api/xac-minh-sdt/gui-ma', {
     method: 'POST',
     body: JSON.stringify({
       soDienThoai: soDienThoai.trim(),
-      phieuMoForm,
+      phieuMoForm: phieu || phieuMoForm,
       veVaoCua: layVe(),
       /* Mã máy: máy chủ giới hạn 3 mã/giờ cho mỗi máy. Chỉ gửi ở tin có danh tính */
       deviceId: layMaThietBi(),

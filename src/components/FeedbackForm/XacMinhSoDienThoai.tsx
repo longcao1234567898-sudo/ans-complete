@@ -28,12 +28,14 @@ interface Props {
   onDaGuiMa?: () => void;
   /** Nhóm này cho gửi ẩn danh (tố giác) — nhắc chọn ẩn danh TRƯỚC khi xin mã */
   coTheAnDanh?: boolean;
+  /** Phiếu mở form của tin chờ (ND-115) — dùng thay phiếu của trang */
+  phieuMoForm?: string;
 }
 
 /* speedsms (P135) cũng là tin nhắn SMS với bà con — chỉ khác nhà cung cấp */
 const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenhSms', speedsms: 'xms.kenhSms', thu: 'xms.kenhThu' };
 
-export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh }: Props) {
+export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh, phieuMoForm }: Props) {
   const { t } = useNgonNgu();
   const { data: tt } = useQuery({ queryKey: ['xac-minh-sdt'], queryFn: trangThaiXacMinhSdt, staleTime: 5 * 60_000 });
   const qc = useQueryClient();
@@ -89,7 +91,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     if (!tt) return;
     setDang(true); setLoi('');
     try {
-      const r = await guiMaSdt(soDienThoai, kenh ?? tt.kenh[0]);
+      const r = await guiMaSdt(soDienThoai, kenh ?? tt.kenh[0], phieuMoForm);
       setKenhDaGui(r.kenh);
       setPhien(r.phien);
       setMaThu(r.maThu ?? '');
