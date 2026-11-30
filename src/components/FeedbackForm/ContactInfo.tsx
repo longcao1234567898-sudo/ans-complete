@@ -105,7 +105,9 @@ export default function ContactInfo({ value, onChange, onNext, onBack, onVeBuocD
       : value.phone.trim() && !phoneValid
         ? getPhoneError(value.phone)
         : '';
-  const emailError = attempted && !value.email.trim()
+  /* ND-107: chỉ đòi email khi BẬT xác thực email — cùng điều kiện với nhãn ô và khung
+     "Còn thiếu". Tắt thì email không bắt buộc, chỉ báo khi gõ sai dạng. */
+  const emailError = attempted && BAT_XAC_THUC_EMAIL && !value.email.trim()
     ? 'Vui lòng nhập email để nhận mã xác thực'
     : value.email.trim() && !emailValid
       ? 'Email không đúng định dạng'
@@ -495,7 +497,8 @@ export default function ContactInfo({ value, onChange, onNext, onBack, onVeBuocD
       </div>
       )}
 
-      {attempted && !anon && !otpVerified && (
+      {/* ND-107: chỉ khi BẬT xác thực email (khối nhập mã ở trên cũng chỉ hiện khi bật) */}
+      {attempted && !anon && BAT_XAC_THUC_EMAIL && !otpVerified && (
         <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
           {t('ci.vuiLongXacThuc')}
         </p>
