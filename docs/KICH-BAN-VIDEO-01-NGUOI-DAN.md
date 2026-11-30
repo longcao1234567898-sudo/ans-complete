@@ -335,7 +335,8 @@ tay:
 | Hình | Máy tự bấm trên **bản chạy thử** của trang, khổ điện thoại 460 điểm. Ở khổ này tên trang trên đầu không bị tràn chữ (ND-108 chỉ hiện ở máy hẹp hơn) |
 | Dữ liệu | **Máy chủ giả** chạy ngay trên máy dựng, chỉ trả dữ liệu mẫu (mã `H7M2QX`, PIN `418526`, họ tên "Nguyễn Văn Mẫu"). **Không gửi gì lên trang thật**, không gọi ra ngoài (trừ ảnh nền bản đồ OpenStreetMap như trang thật) |
 | Che | Số điện thoại mẫu và số trực ban chưa xác nhận được **làm mờ**. Góc màn hình luôn có nhãn "Hình minh hoạ · dữ liệu mẫu" |
-| Tiếng | **Chưa có giọng đọc**: máy dựng không tải được giọng đọc tiếng Việt. Video có phụ đề lớn, kèm `phu-de.srt` và `loi-doc.txt` (lời đọc theo mốc giờ) để thu giọng sau rồi ghép vào |
+| Tiếng | **Giọng đọc máy** tiếng Việt: Piper, giọng `vais1000`, giấy phép CC BY 4.0, ghi nguồn ở thẻ cuối. Đọc chậm, khoảng 3,5 tiếng mỗi giây. Số 113 đọc "một một ba"; QR đọc "kiu a"; Zalo đọc "Da lô". **Nhạc nền tự soạn bằng máy** (không dùng nhạc của ai, không vướng bản quyền khi đăng). Nhạc tự hạ khi có lời; **tắt hẳn ở cảnh gọi 113 và cảnh lưu mã**. Có tiếng "vút" khi sang chương, tiếng chuông khi hiện tên chương, tiếng "tách" khi bấm. Muốn thay bằng giọng người thật thì thu theo `loi-doc.txt` (mốc giờ khớp bản có giọng) |
+| Hiệu ứng | 17 thẻ chương, mỗi chương một màu và một biểu tượng, có thanh tiến độ chia chương ở đầu khung. Màn hình tự phóng to về chỗ bấm, có bàn tay chỉ và vòng gợn. Chữ trượt lên. Chuyển cảnh nhiều kiểu: mở vòng tròn, quét, trượt, phóng, gợn, lát cắt… |
 | Chỗ phải điền | Thẻ cuối có **[TÊN MIỀN]** và **[SỐ TRỰC BAN]** chữ vàng — cố ý để không ai đăng nhầm bản nháp. Điền xong thì dựng lại, khoảng vài phút |
 
 **Khác với trang thật (bà con có thể gặp mà video không chiếu):**
@@ -345,5 +346,4 @@ tay:
   lý, câu chữ sẽ khác.
 - Số liệu bản đồ an ninh và ba điểm đen giao thông là **mẫu** (cảnh 17, 18).
 
-Các tệp công cụ dựng (máy chủ giả, kịch bản quay, khuôn khung hình, lời đọc) nằm trong gói
-`cong-cu-dung-video.zip` giao kèm video. Chúng không đưa vào kho mã vì không thuộc trang web.
+Các tệp công cụ dựng nằm trong gói `cong-cu-dung-video.zip` giao kèm video, gồm: máy chủ giả, kịch bản quay, khuôn khung hình, lời đọc, giọng máy, nhạc, ghép chuyển cảnh. Chúng không đưa vào kho mã vì không thuộc trang web.
