@@ -4,7 +4,7 @@
  * VÌ SAO CẦN: không phải lúc nào cũng kịp gõ form. Tình huống khẩn cấp
  * (đang bị đe doạ, chứng kiến vụ việc nghiêm trọng) cần gọi điện NGAY.
  *
- * Bấm nút -> mở bảng chọn: Gọi 113 / Gọi trực ban Công an thị xã.
+ * Bấm nút -> mở bảng chọn: Gọi 113 / Gọi trực ban công an phường.
  * Trên điện thoại, thẻ <a href="tel:..."> mở thẳng trình quay số.
  * (Góc dưới PHẢI đã có chatbox AI nên nút này nằm bên TRÁI.)
  */
@@ -76,7 +76,7 @@ export default function EmergencyButton() {
                 </span>
                 <span>
                   <span className="block text-sm font-bold leading-tight text-slate-700 dark:text-slate-200">{UNIT.hotline}</span>
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">Trực ban {UNIT.shortName ?? 'Công an thị xã'}</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">Trực ban {UNIT.shortName ?? 'Công an phường'}</span>
                 </span>
               </a>
             )}
