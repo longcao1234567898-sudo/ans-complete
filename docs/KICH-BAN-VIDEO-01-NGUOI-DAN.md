@@ -143,18 +143,21 @@ Mỗi cảnh: **Hình** (quay gì) · **Lời đọc** · **Chữ trên hình** 
 ### Cảnh 7 — Bước 4: Cách liên hệ (2:55 – 3:45)
 
 - **Hình:** **"Bước 4 trên 5 — Cách liên hệ"**. Gõ **Họ và tên: Nguyễn Văn Mẫu**, số điện thoại (**làm mờ
-  lúc dựng**). Chọn **Địa bàn xảy ra vụ việc**. Lướt qua khung **Xác minh số điện thoại (không bắt
-  buộc)**. Ô **"Tôi không phải người máy"** tự hiện dấu tích. Cận ô **"Gửi ẩn danh — không cung cấp danh
+  lúc dựng**). Chọn **Địa bàn xảy ra vụ việc**. Khung **Xác minh số điện thoại (không bắt buộc)**: bấm
+  **Gửi mã qua tin nhắn SMS** → ô nhập mã 6 số → **Xác nhận** → **"Đã xác minh số điện thoại"**. Ô **"Tôi không phải người máy"** tự hiện dấu tích. Cận ô **"Gửi ẩn danh — không cung cấp danh
   tính"** (không bật).
 - **Lời đọc:** "Bước bốn, bà con ghi họ tên và số điện thoại để cán bộ gọi lại báo kết quả. Email thì
   không bắt buộc. Bà con yên tâm: họ tên và số điện thoại được mã hoá; cán bộ chỉ thấy tên đã che bớt,
-  và mỗi lần ai xem đầy đủ đều bị ghi lại. Ô 'Tôi không phải người máy' thường tự tích sau vài giây —
+  và mỗi lần ai xem đầy đủ đều bị ghi lại. Muốn xác minh số thì bấm Gửi mã qua tin nhắn SMS, điện thoại
+  nhận tin có mã sáu số, nhập mã rồi bấm Xác nhận. Bước này không bắt buộc. Ô 'Tôi không phải người máy' thường tự tích sau vài giây —
   đó là để chặn máy tự động gửi tin rác. Còn ô Gửi ẩn danh: chỉ có ở nhóm tố giác tội phạm, không cần
   tên, không cần số điện thoại, cán bộ không thể biết ai gửi. Cách gửi ẩn danh cho thật an toàn, chúng
   tôi hướng dẫn kỹ ở video sau."
 - **Chữ trên hình:** Họ tên, số điện thoại: **được mã hoá** · Ẩn danh: chỉ nhóm **Tố giác** → xem video 2
-- **Ghi chú:** **Không bấm "Gửi mã qua Zalo"** khi quay. Trang có lời dặn: muốn ẩn danh thì đừng xin mã
-  (xin mã là để lại số điện thoại và giờ nhận mã ở Zalo, nhà mạng) — dành nói kỹ ở video 2. Ô xác minh
+- **Ghi chú:** Theo người vận hành (30/11/2026): **mã xác minh gửi bằng SMS**. Trang tự ghi đúng kênh máy
+  chủ đang bật: nút là "Gửi mã qua tin nhắn SMS" khi máy chủ bật SMS. Máy chủ để Zalo đứng đầu thì nút
+  ghi "Gửi mã qua Zalo", nên kiểm cấu hình kênh trước khi đăng video. Quay trên trang thật thì **không bấm
+  gửi mã** (tốn tiền SMS, để lại số ở nhà mạng). Trang có lời dặn: muốn ẩn danh thì đừng xin mã — dành nói kỹ ở video 2. Ô xác minh
   không tự tích thì đợi vài giây hoặc tải lại trang trước khi quay tiếp.
 
 ### Cảnh 8 — Bước 5: Gửi và LƯU MÃ (3:45 – 4:35) ← cảnh quan trọng nhất
@@ -181,7 +184,7 @@ Mỗi cảnh: **Hình** (quay gì) · **Lời đọc** · **Chữ trên hình** 
   tiếp nhận, đang xử lý, đã giải quyết — nếu bị từ chối thì có ghi lý do. Không muốn gõ thì bấm biểu
   tượng QR rồi chọn ảnh phiếu đã lưu. Cán bộ cần hỏi thêm thì bà con nhập mã PIN để vào phòng trao đổi;
   còn trong ba ngày đầu sau khi gửi, bà con bổ sung thêm thông tin, thêm ảnh cũng tại đây."
-- **Chữ trên hình:** Hạn xử lý: Tố giác **20 ngày** · Khiếu nại **30** · Phản ánh **15** · Đề xuất **10**
+- **Chữ trên hình:** (không đọc hạn xử lý — người vận hành chốt 30/11/2026: hạn xử lý là việc nội bộ của cơ quan, không đưa lên video)
 - **Ghi chú:** "Ba ngày đầu" = 72 giờ kể từ lúc gửi, bổ sung tối đa 5 lần, cần mã PIN. Trang tra cứu tự
   nhớ các mã đã gửi trên máy đó — dùng máy chung thì bấm **Xoá hết** (nói ở video 3).
 
@@ -271,10 +274,14 @@ nói sai.
 
 - **Hình:** Trang **Điểm đen giao thông** (vào từ nút ba gạch hoặc chân trang): bản đồ các điểm hay tai nạn,
   đoạn hay ngập. Mỗi điểm ghi số vụ, số người thương vong, lời khuyên khi đi qua.
-- **Lời đọc (ý chính):** Khi trời sắp mưa lớn, trang hiện cảnh báo đường hay ngập.
+- **Lời đọc (ý chính):** Đường đang ngập (cán bộ đã xác nhận) hiện ngay trên cùng, có giờ xác nhận.
+  Dưới đó là **dự báo mưa 24 giờ tới**: sắp mưa to thì báo mức cảnh báo và kể tên tuyến có nguy cơ ngập.
+  Trên trang, chữ "ĐANG NGẬP" là cán bộ đã xác nhận, còn "Nguy cơ ngập" là mới theo dự báo.
 - **Ghi chú:** Kho dữ liệu thật **chưa có điểm đen nào** (bảng `traffic_hotspots` chưa nhập số liệu).
   Bản dựng tự động dùng **ba điểm minh hoạ**, tên ghi rõ "minh hoạ". Trước khi đăng: đơn vị nhập điểm
-  đen thật rồi quay lại cảnh này, hoặc cắt cảnh này ra.
+  đen thật rồi quay lại cảnh này, hoặc cắt cảnh này ra. Bản dựng cũng dùng **dự báo mưa mẫu** (mức Cảnh
+  báo) và một đường "đang ngập" mẫu. Lý do: nếu máy chủ không lấy được dự báo, trang chỉ hiện khung "chưa
+  lấy được dự báo", và người vận hành không muốn khung đó lên video.
 
 ### Cảnh 19 — Giới thiệu
 
@@ -320,7 +327,6 @@ nói sai.
 | Thanh 5 nút dưới đáy điện thoại | `src/components/Layout/MobileTabBar.tsx` |
 | Nút SOS đỏ, số 113 và trực ban | `src/components/common/EmergencyButton.tsx`, `UNIT` trong `src/utils/constants.ts` |
 | Tra cứu, quét QR, mốc tiến độ, phòng trao đổi, bổ sung 72 giờ | `src/components/Tracking/` |
-| Hạn xử lý 20/30/15/10 ngày | `database/TRON_BO_DATABASE_V5.sql` (`sla_days`) |
 | Hướng dẫn in phát cho bà con (cùng nội dung, dạng giấy) | `docs/tai-lieu-word/15_HUONG_DAN_NGUOI_DAN.docx` |
 
 ---
