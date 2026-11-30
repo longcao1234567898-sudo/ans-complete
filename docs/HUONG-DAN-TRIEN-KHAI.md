@@ -582,7 +582,22 @@ lượt là né được. Lớp đó chỉ giữ người dùng thật khỏi b�
 > lý tin; đặt thời gian lưu nhật ký ngắn nhất mà eSMS/Zalo cho phép; không xuất danh sách gửi tin.
 
 **Tắt gấp** (nghi bị phá, hết tiền): xoá dòng `KENH_XAC_MINH_SDT` rồi khởi động lại — ô xác minh
-biến mất, gửi ý kiến vẫn bình thường.
+biến mất, gửi ý kiến vẫn bình thường. ⚠️ Nếu đang bật `XAC_MINH_SDT_BAT_BUOC=1` thì **phải đặt cả
+`XAC_MINH_SDT_BAT_BUOC=0`** — không thì máy chủ từ chối mọi tin có tên (xem dưới).
+
+**Bắt buộc xác minh với tin có tên (P134):** thêm `XAC_MINH_SDT_BAT_BUOC=1` vào `cong-khai.env`,
+khởi động lại. `journalctl` phải có `... — BẮT BUỘC với tin có tên`. Từ đó tin **có tên** phải nhập
+đúng mã gửi về số đó mới gửi được (vé sống 30 phút; quá hạn thì trang tự đưa bà con về bước liên hệ
+để xác minh lại). **Tố giác ẩn danh không bao giờ bị đòi.**
+
+- Bật mà kênh gửi mã **không chạy** (chưa khai `KENH_XAC_MINH_SDT`, khai sai, thiếu Turnstile) thì
+  máy chủ **từ chối** tin có tên, báo "tố giác gửi ẩn danh được, khẩn cấp gọi 113", và `journalctl` có
+  dòng đỏ `🔴 XAC_MINH_SDT_BAT_BUOC đang bật mà kênh gửi mã TẮT`. Máy chủ **không tự cho qua**: tự cho
+  qua thì kẻ muốn mạo danh số người khác chỉ cần đốt trần tin/ngày là hết bắt buộc.
+- **Nhà cung cấp hết tiền / lỗi** (bà con báo không nhận được mã): đặt `XAC_MINH_SDT_BAT_BUOC=0`,
+  `systemctl restart hop-thu-cong-khai` — tin có tên đi qua, vẫn xác minh được nếu muốn (nhãn như cũ).
+  Nạp tiền xong thì đặt lại `1`.
+- Máy cán bộ (ki-ốt tại trụ sở) nhập tin hộ bà con **không** bị đòi — đi đường khác, có cán bộ đứng cạnh.
 
 ### B9d. (Tuỳ chọn) Báo người dân khi cán bộ nhắn, cả khi đã đóng trang — Web Push (ADR-009)
 

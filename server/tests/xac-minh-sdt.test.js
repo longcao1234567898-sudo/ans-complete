@@ -305,11 +305,11 @@ test('P89 — lượt bị chặn theo máy KHÔNG ăn hạn mức của số n�
 
 test('P89 — trạng thái cho giao diện biết kênh nào đang mở (để hiện/ẩn nút "Gửi qua SMS")', { skip: BO_QUA }, async () => {
   process.env.KENH_XAC_MINH_SDT = 'zalo';
-  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo'] });
+  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo'], batBuoc: false });
   process.env.KENH_XAC_MINH_SDT = 'zalo,sms';
-  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo', 'sms'] });
+  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo', 'sms'], batBuoc: false });
   delete process.env.KENH_XAC_MINH_SDT;
-  assert.deepEqual((await goi('/trang-thai')).body, { bat: false, kenh: [] });
+  assert.deepEqual((await goi('/trang-thai')).body, { bat: false, kenh: [], batBuoc: false });   // P134: thêm trường batBuoc (công tắc tắt)
 });
 
 test('P89 — chỉ mở Zalo: Zalo từ chối thì báo chưa gửi được, KHÔNG tự sang SMS', { skip: BO_QUA }, async () => {

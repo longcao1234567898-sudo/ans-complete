@@ -283,6 +283,12 @@ export default function SendFeedbackPage() {
         if (code === 'DA_XEP_HANG') { clearDraft(); setDaXepHang((err as { maMo?: string }).maMo || ''); return; }
         if (code === 'CAN_XAC_MINH_THEM' && !xacMinhThem) { setCanXacMinhThem(true); return; }
         if (code === 'CAN_XAC_MINH' && !daLayVeMoi) { setCanVeMoi(true); return; }
+        /* P134: đang bắt buộc xác minh số mà vé hết hạn (30 phút) / đổi số -> bỏ vé cũ,
+           về lại bước liên hệ để xác minh lại; nội dung đã điền giữ nguyên */
+        if (code === 'CAN_XAC_MINH_SDT') {
+          setDraft((d) => ({ ...d, contact: { ...d.contact, veSdt: undefined } }));
+          setStep(4);
+        }
         /* Để lâu hơn mặc định: câu có số 113 phải đọc kịp */
         toast.error(err instanceof Error ? err.message : LOI_GUI_THAT_BAI, { duration: 10_000 });
       },

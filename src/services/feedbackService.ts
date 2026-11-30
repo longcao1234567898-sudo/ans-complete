@@ -125,15 +125,22 @@ export async function batDauDienDon(): Promise<void> {
 /* ===== XÁC MINH SỐ ĐIỆN THOẠI BẰNG MÃ GỬI QUA ZALO / SMS (P89) =====
    Chỉ cho tin có danh tính. Máy chủ quyết kênh nào mở và giới hạn bao nhiêu mã;
    giao diện chỉ hỏi và hiện kết quả (luật 2). */
-export interface TrangThaiXacMinhSdt { bat: boolean; kenh: string[] }
+/* batBuoc (P134): máy chủ bật XAC_MINH_SDT_BAT_BUOC — tin có tên phải xác minh số.
+   Giao diện chỉ dùng để nói trước và chặn bước Tiếp; chốt thật ở máy chủ (luật 2). */
+export interface TrangThaiXacMinhSdt { bat: boolean; kenh: string[]; batBuoc: boolean }
 
 export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
-  if (!hasBackend) return { bat: false, kenh: [] };
+  if (!hasBackend) return { bat: false, kenh: [], batBuoc: false };
   try {
-    const r = await apiFetch<{ bat?: boolean; kenh?: unknown }>('/api/xac-minh-sdt/trang-thai');
-    return { bat: r.bat === true, kenh: Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [] };
+    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean }>('/api/xac-minh-sdt/trang-thai');
+    return {
+      bat: r.bat === true,
+      kenh: Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [],
+      batBuoc: r.batBuoc === true,
+    };
   } catch {
-    return { bat: false, kenh: [] };
+    /* Không hỏi được: không chặn ở giao diện — máy chủ vẫn chốt lúc gửi (403/503 có lời rõ) */
+    return { bat: false, kenh: [], batBuoc: false };
   }
 }
 
