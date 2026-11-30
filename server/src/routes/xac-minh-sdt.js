@@ -197,12 +197,16 @@ export function moTaXacMinhSdt(env = process.env) {
 
 /* Giao diện cần biết kênh nào mở (nút "Gửi qua SMS") và có bắt buộc không — cấu
    hình công khai, không có gì bí mật */
+/* P135: kênh đầu là SpeedSMS với brandname mặc định "Verify" -> người gửi KHÔNG phải tên
+   công an. Giao diện nói điều đó với bà con, nên bước gửi mã PHẢI giữ đúng lời hứa (xem
+   /gui-ma). Zalo OA, brandname riêng thì vẫn cảnh báo tên đơn vị. */
+const nguoiGuiTrungTinh = (tt) => tt.bat && tt.danhSach[0] === 'speedsms'
+  && !String(process.env.SPEEDSMS_SENDER || '').trim();
+
 router.get('/trang-thai', (_req, res) => {
   const tt = trangThai();
-  /* P135: kênh đầu là SpeedSMS với brandname mặc định "Verify" -> người gửi KHÔNG phải
-     tên công an. Giao diện cần biết để nói ĐÚNG cho bà con (Zalo OA, brandname riêng
-     thì vẫn cảnh báo tên đơn vị). Chỉ gửi khi đúng, giữ nguyên dạng trả lời cũ. */
-  const trungTinh = tt.bat && tt.danhSach[0] === 'speedsms' && !String(process.env.SPEEDSMS_SENDER || '').trim();
+  /* Chỉ gửi trường này khi đúng — giữ nguyên dạng trả lời cũ */
+  const trungTinh = nguoiGuiTrungTinh(tt);
   res.json({
     bat: tt.bat, kenh: tt.bat ? tt.danhSach : [], batBuoc: cheDoBatBuoc().batBuoc,
     ...(trungTinh ? { tenGuiTrungTinh: true } : {}),
@@ -246,6 +250,10 @@ router.post('/gui-ma', async (req, res) => {
       return res.status(400).json({ error: 'Kênh gửi mã này chưa mở.', code: 'KENH_CHUA_MO' });
     }
     danhSachGui = [body.kenh];
+  } else if (nguoiGuiTrungTinh(tt)) {
+    /* /security-review P135+P136: đã báo bà con người gửi là "Verify" thì SpeedSMS từ chối
+       (hết tiền...) KHÔNG được rơi sang Zalo / brandname hiện tên đơn vị trên màn hình khoá */
+    danhSachGui = ['speedsms'];
   }
 
   try {

@@ -13,7 +13,7 @@
  * ở đây chỉ để bà con khỏi bấm phí lượt (luật 2).
  */
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Send, Smartphone } from 'lucide-react';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import type { KhoaChu } from '../../i18n/chu';
@@ -36,6 +36,7 @@ const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenh
 export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh }: Props) {
   const { t } = useNgonNgu();
   const { data: tt } = useQuery({ queryKey: ['xac-minh-sdt'], queryFn: trangThaiXacMinhSdt, staleTime: 5 * 60_000 });
+  const qc = useQueryClient();
 
   const [kenhDaGui, setKenhDaGui] = useState('');
   const [ma, setMa] = useState('');
@@ -80,11 +81,15 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     );
   }
 
+  /* Luôn gửi ĐÚNG kênh trang đang hiện (/security-review P135+P136): máy chủ không tự đổi sang
+     kênh khác với điều đã nói cho bà con (vd "người gửi là Verify"). Lãnh đạo vừa đổi kênh thì
+     máy chủ trả KENH_CHUA_MO -> hỏi lại trạng thái, bà con bấm gửi lại */
   async function gui(kenh?: string) {
     if (!soHopLe) { setLoi(t('xms.nhapSoTruoc')); return; }
+    if (!tt) return;
     setDang(true); setLoi('');
     try {
-      const r = await guiMaSdt(soDienThoai, kenh);
+      const r = await guiMaSdt(soDienThoai, kenh ?? tt.kenh[0]);
       setKenhDaGui(r.kenh);
       setPhien(r.phien);
       setMaThu(r.maThu ?? '');
@@ -92,7 +97,12 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       setDemNguoc(60);
       onDaGuiMa?.();
     } catch (e) {
-      setLoi(e instanceof Error ? e.message : String(e));
+      if ((e as { code?: string })?.code === 'KENH_CHUA_MO') {
+        qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
+        setLoi(t('xms.kenhVuaDoi'));
+      } else {
+        setLoi(e instanceof Error ? e.message : String(e));
+      }
     } finally {
       setDang(false);
     }
@@ -185,7 +195,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           </div>
           <button
             type="button"
-            onClick={() => gui(kenhDaGui === 'sms' ? 'sms' : undefined)}
+            onClick={() => gui(kenhDaGui)}
             disabled={demNguoc > 0 || dang}
             className="min-h-[44px] w-full text-xs font-semibold text-primary-600 transition hover:underline disabled:text-slate-400 disabled:no-underline dark:text-primary-300"
           >

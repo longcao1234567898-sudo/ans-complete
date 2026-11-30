@@ -214,3 +214,32 @@ test('router chỉ lãnh đạo khai ở router.use(authorize(...LANH_DAO)); má
     assert.match(fs.readFileSync(path.join(goc, t), 'utf8'), /^\s*batNapCauHinhGuiMa\(pool\);/m, `${t} không nạp lại cấu hình gửi mã`);
   }
 });
+
+/* ---- /security-review P135+P136: đã hứa người gửi "Verify" thì không rơi sang kênh lộ tên đơn vị ---- */
+let speedTuChoi = false;
+dangKyKenh('speedsms', {
+  guiMa: async ({ soDienThoai, ma }) => {
+    if (speedTuChoi) return { ok: false, lyDo: 'speedsms_300' };
+    daGui.push('speedsms'); maDaGui.set(soDienThoai, ma); return { ok: true };
+  },
+});
+
+test('đã báo bà con người gửi là "Verify": SpeedSMS từ chối (hết tiền) thì KHÔNG tự gửi sang Zalo của đơn vị', { skip: BO_QUA }, async () => {
+  process.env.KENH_XAC_MINH_SDT = 'speedsms,zalo';
+  speedTuChoi = true;
+  try {
+    assert.equal((await nguoiDan('/xac-minh-sdt/trang-thai', null, 'GET')).body.tenGuiTrungTinh, true);
+    const r = await guiMa(donCoTen(0).phone);
+    assert.equal(r.status, 502, JSON.stringify(r.body));
+    assert.deepEqual(daGui, [], 'đã gửi qua kênh hiện tên đơn vị sau khi hứa "Verify"');
+  } finally { speedTuChoi = false; }
+});
+
+test('trang còn giữ kênh cũ (speedsms) mà lãnh đạo vừa đổi sang Zalo: xin mã kèm kênh cũ -> 400 KENH_CHUA_MO, không gửi', { skip: BO_QUA }, async () => {
+  process.env.KENH_XAC_MINH_SDT = 'speedsms,zalo';
+  assert.equal((await canBo(TRUONG, 'PUT', { kenh: 'zalo' })).status, 200);
+  const r = await nguoiDan('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(1).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), kenh: 'speedsms' });
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(r.body.code, 'KENH_CHUA_MO');
+  assert.deepEqual(daGui, []);
+});

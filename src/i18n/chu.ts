@@ -394,6 +394,7 @@ export const VI = {
   'xms.khongBatBuoc': '(không bắt buộc)',
   /* P134 — XAC_MINH_SDT_BAT_BUOC bật: tin có tên phải xác minh số */
   'xms.batBuoc': '(bắt buộc)',
+  'xms.kenhVuaDoi': 'Hệ thống vừa đổi cách gửi mã. Bà con đọc lại dòng hướng dẫn rồi bấm gửi mã lần nữa.',
   'xms.tenNguoiGuiVerify': 'Tin nhắn hiện người gửi "Verify" (không ghi tên công an), nội dung chỉ có mã số. Người cầm điện thoại của bà con vẫn đọc được tin.',
   'xms.moTaBatBuoc': 'Nhận mã 6 số gửi về số này để cán bộ biết số là của bà con. Ý kiến có tên phải xác minh số mới gửi được.',
   'xms.tenNguoiGuiBatBuoc': 'Tin nhắn đến từ tài khoản chính thức của đơn vị công an — ai cầm điện thoại của bà con cũng thấy tên người gửi này. Không muốn người khác biết: tố giác thì bật "Gửi ẩn danh" ở trên (không cần xác minh), việc khẩn cấp gọi 113.',
@@ -813,6 +814,7 @@ export const EN: Partial<Record<KhoaChu, string>> = {
   'xms.tieuDe': 'Verify your phone number',
   'xms.khongBatBuoc': '(optional)',
   'xms.batBuoc': '(required)',
+  'xms.kenhVuaDoi': 'The way codes are sent has just changed. Please read the note again and request the code once more.',
   'xms.tenNguoiGuiVerify': 'The message shows the sender "Verify" (not the police name) and contains only the code. Anyone holding your phone can still read it.',
   'xms.moTaBatBuoc': 'Get a 6-digit code on this number so officers know the number is yours. Reports with your name require a verified number.',
   'xms.tenNguoiGuiBatBuoc': 'The message comes from the police unit\'s official account — anyone holding your phone can see the sender. If you don\'t want others to know: for a crime report, turn on "Send anonymously" above (no verification needed); for emergencies call 113.',
