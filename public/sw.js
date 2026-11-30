@@ -334,3 +334,41 @@ self.addEventListener('sync', (event) => {
       : guiTinChoNgam()
   );
 });
+
+/* ==========================================================================
+   THÔNG BÁO KHI CÁN BỘ NHẮN (P133, ADR-009)
+
+   Máy chủ gửi thông báo đẩy RỖNG (không nội dung, lib/thong-bao-day.js) — ở đây tự
+   hiện câu trung tính. Không có chữ "Công an", "cán bộ", "tố giác", không có mã tra
+   cứu: thông báo hiện trên màn hình khoá, ai cầm máy cũng đọc được.
+   ⚠️ Hai câu phải khớp src/utils/thongBaoTinMoi.ts (TIEU_DE_THONG_BAO, NOI_DUNG_THONG_BAO).
+
+   Mỗi lần nhận phải hiện một thông báo (đăng ký userVisibleOnly) — không hiện thì
+   trình duyệt tự hiện câu chung chung và có thể thu quyền nhận của trang.
+   ========================================================================== */
+const TIEU_DE_THONG_BAO = 'Tin nhắn mới';
+const NOI_DUNG_THONG_BAO = 'Bạn có một tin nhắn mới. Mở trang để xem.';
+
+self.addEventListener('push', (event) => {
+  /* Cùng tag: cán bộ nhắn nhiều tin lúc máy tắt thì chỉ còn một thông báo.
+     Không đặt icon: biểu tượng trang có thể lộ hơn câu chữ. */
+  event.waitUntil(self.registration.showNotification(TIEU_DE_THONG_BAO, {
+    body: NOI_DUNG_THONG_BAO, tag: 'tin-moi', renotify: true,
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    /* Tab tra cứu đang mở thì đưa lên — phòng trao đổi trong đó còn vé, đọc được ngay */
+    const ds = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const tab = ds.find((c) => {
+      try { return new URL(c.url).pathname === '/tra-cuu'; } catch { return false; }
+    });
+    if (tab && 'focus' in tab) return tab.focus();
+    /* Mở trang tra cứu TRƠN, không kèm ?ma=: thông báo không biết hồ sơ nào (đẩy rỗng),
+       và địa chỉ có mã sẽ nằm lại trong bộ nhớ đệm / lịch sử máy (ND-078). Bà con chọn
+       mã trong "Mã đã gửi từ máy này" hoặc gõ lại, rồi nhập PIN. */
+    return self.clients.openWindow('/tra-cuu');
+  })());
+});

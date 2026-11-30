@@ -90,6 +90,8 @@ nguồn này luôn là **bản trống**.
 | `ESMS_ZALO_OAID`, `ESMS_ZALO_TEMPID` | Kênh Zalo của B9c | — |
 | `ESMS_BRANDNAME` | Kênh SMS của B9c | — |
 | `ESMS_SANDBOX` | `1` khi thử B9c (không gửi tin thật) — **bỏ** khi chạy thật | — |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Bật báo người dân khi cán bộ nhắn, cả khi đã đóng trang (B9d). **Cùng một cặp ở cả `cong-khai.env` và `can-bo.env`** | 🔒 (khoá riêng) |
+| `VAPID_SUBJECT` | Đi kèm B9d — `mailto:` hộp thư kỹ thuật của đơn vị | — |
 | `RESEND_API_KEY`, `MAIL_FROM` | Thay Brevo bằng Resend | 🔒 (khoá) |
 | `MAIL_PASS` | Thay Brevo bằng Gmail (App Password) | 🔒 |
 

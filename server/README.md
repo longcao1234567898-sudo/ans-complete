@@ -30,6 +30,7 @@ Sau đó đăng nhập: username `admin`, password vừa đặt.
 | POST | `/api/submissions` | Gửi ý kiến — cần `otpToken` hợp lệ, chống spam server |
 | GET  | `/api/admin/qr-points` | Danh sách điểm QR định vị (đọc công khai để quét tại hiện trường) |
 | POST | `/api/ai/chat` \| `/analyze` \| `/moderate-image` | AI proxy (giấu key Gemini) |
+| GET \| POST \| DELETE | `/api/chat/thong-bao` | Xem / bật / tắt thông báo khi cán bộ nhắn (Web Push, người dân tự bật — ADR-009). Cần vé PIN phòng trao đổi |
 
 ### Xác thực cán bộ
 | Method | Path | Chức năng |

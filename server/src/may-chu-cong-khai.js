@@ -18,6 +18,7 @@ import 'dotenv/config';
 import { pool } from './db.js';
 import { batTuDonDauNoi } from './lib/vong-doi-dau-noi.js';
 import { batGiuThuc } from './lib/giu-thuc.js';
+import { batThongBaoDay } from './lib/thong-bao-day.js';
 import { loadBannedWords } from './lib/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { taoApp, ganDuoi, ganDocThan, diaChiNghe } from './nen-tang.js';
@@ -77,6 +78,9 @@ async function start() {
   batTuDonDauNoi(pool);
   /* Render gói miễn phí: tự gọi chính mình để không ngủ sau 15 phút vắng — chỉ khi GIU_THUC=1 (lib/giu-thuc.js). */
   batGiuThuc();
+  /* Web Push tự chọn bật (ADR-009): báo cấu hình VAPID, tự xoá địa chỉ nhận thông báo hết
+     dùng mỗi giờ — chạy cả khi tính năng tắt. Xem lib/thong-bao-day.js. */
+  batThongBaoDay(pool);
   try {
     await pool.query('SELECT 1');
     console.log('✅ [công khai] Kết nối MySQL thành công');

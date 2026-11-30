@@ -584,6 +584,50 @@ lượt là né được. Lớp đó chỉ giữ người dùng thật khỏi b�
 **Tắt gấp** (nghi bị phá, hết tiền): xoá dòng `KENH_XAC_MINH_SDT` rồi khởi động lại — ô xác minh
 biến mất, gửi ý kiến vẫn bình thường.
 
+### B9d. (Tuỳ chọn) Báo người dân khi cán bộ nhắn, cả khi đã đóng trang — Web Push (ADR-009)
+
+**Để làm gì:** cán bộ hỏi thêm trong phòng trao đổi thì điện thoại / máy tính của người dân hiện
+thông báo **"Tin nhắn mới"**. Có hai mức, người dân tự bật trong phòng trao đổi:
+
+- **Khi trang còn mở** — luôn có, **không cần làm gì ở máy chủ**.
+- **Cả khi đã đóng trang** — cần các bước dưới. Không làm thì mức này tự ẩn.
+
+Mức thứ hai bắt máy chủ giữ **địa chỉ nhận thông báo** của trình duyệt (mã hoá, tự xoá khi hồ sơ khép
+lại hoặc sau 30 ngày) và thông báo đi qua máy chủ của Google / Apple / Mozilla / Microsoft. Người dân
+đọc lời nói rõ điều đó trước khi bật. Thông báo **không mang nội dung**, câu chữ không có "Công an".
+
+1. **Chạy nâng cấp CSDL** `nang_cap_v41.sql` (xem C4). Chạy trước hay sau khi cập nhật mã đều được.
+2. **Tạo cặp khoá** (một lần, trên máy chủ):
+   ```bash
+   cd /opt/hop-thu/server && npm run tao-khoa-vapid
+   ```
+   In ra ba dòng `VAPID_PUBLIC_KEY=`, `VAPID_PRIVATE_KEY=`, `VAPID_SUBJECT=`. Sửa dòng cuối thành hộp
+   thư **kỹ thuật** của đơn vị (`mailto:kythuat@...`), không dùng email cá nhân của cán bộ — hãng trình
+   duyệt thấy địa chỉ này.
+3. **Chép CẢ BA dòng vào CẢ HAI tệp** `/etc/hop-thu/cong-khai.env` và `/etc/hop-thu/can-bo.env` —
+   **cùng một cặp**. Máy công khai nhận đăng ký, máy cán bộ gửi thông báo; lệch cặp thì mọi thông báo
+   bị hãng từ chối và máy chủ tự xoá đăng ký. `VAPID_PRIVATE_KEY` là **bí mật**: không gửi qua chat,
+   **không bao giờ** đặt vào biến `VITE_*`.
+4. **Khởi động lại** `systemctl restart hop-thu-cong-khai hop-thu-can-bo`, rồi
+   `journalctl -u hop-thu-can-bo -n 30` phải có dòng **`🔔 Thông báo khi đã đóng trang (Web Push):
+   BẬT`**. Dòng đỏ `🔴 Thông báo khi đã đóng trang: ... — TẮT` thì đọc lý do (khai thiếu, sai dạng,
+   hai khoá không cùng cặp, `VAPID_SUBJECT` còn để mẫu).
+5. **Máy chủ cán bộ phải ra được Internet** (HTTPS, cổng 443) tới `fcm.googleapis.com`,
+   `web.push.apple.com`, `updates.push.services.mozilla.com`, `*.notify.windows.com`. Trên CS1 (B4:
+   `ufw default allow outgoing`) là được sẵn. Sau này tách máy chủ cán bộ vào mạng nội bộ không có
+   Internet (B11) thì mức này **không gửi được** — tin vẫn lưu, người dân vẫn thấy khi mở trang; nhật
+   ký có dòng `[THÔNG BÁO ĐẨY] không gửi được (mạng)`.
+6. **Thử:** trên điện thoại Android (Chrome), gửi một ý kiến thử, vào phòng trao đổi bằng mã PIN, bấm
+   **Bật thông báo** → **Báo cả khi đã đóng trang** → **Tôi hiểu, bật**. Đóng trình duyệt. Ở trang cán
+   bộ, nhắn vào hồ sơ đó: điện thoại hiện "Tin nhắn mới". iPhone/iPad chỉ nhận khi đã **Thêm vào Màn
+   hình chính** và mở trang từ biểu tượng đó (iOS 16.4 trở lên).
+
+**Thay khoá về sau** (lộ khoá riêng): tạo cặp mới, thay ở cả hai tệp, khởi động lại. Đăng ký cũ hỏng
+hết — máy chủ tự xoá khi hãng báo lỗi; người dân muốn nhận tiếp thì bật lại.
+
+**Tắt hẳn:** xoá ba dòng `VAPID_*` ở cả hai tệp rồi khởi động lại — nút bật mức hai biến mất; địa chỉ
+đã lưu vẫn tự xoá theo hạn (vòng dọn chạy cả khi tính năng tắt).
+
 ### B10. Cập nhật mã nguồn về sau
 
 Mỗi khi có bản mới trên `master`:
