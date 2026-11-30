@@ -48,6 +48,7 @@ import { danhGiaThoiGianDien } from '../lib/phieu-mo-form.js';
 import { bamPin, kiemPin } from '../lib/bam-pin.js';
 import { giuLuot } from '../lib/dem-gioi-han.js';
 import { cauHinhKenh, guiQuaKenh, NOI_DUNG_MA } from '../lib/kenh-gui-ma.js';
+import { chonKenh, tranHieuLuc } from '../lib/cau-hinh-gui-ma.js';
 import '../lib/kenh/esms.js';
 import '../lib/kenh/speedsms.js';   // P135: SMS qua SpeedSMS, brandname mặc định "Verify"
 import { layMaThietBi } from '../lib/chan-spam.js';
@@ -84,11 +85,16 @@ export function trangThai(env = process.env) {
     return { bat: false, danhSach: [], lyDo: 'chưa khai TURNSTILE_SECRET_KEY — không gửi mã khi chưa có chống máy tự động' };
   }
   if (tranNgay(env) === null) return { bat: false, danhSach: [], lyDo: 'XAC_MINH_TRAN_NGAY phải là số nguyên dương — TẮT gửi mã' };
-  return kenh;
+  /* P136: lãnh đạo chọn MỘT kênh trong số máy chủ cho phép, đặt trần trong 0..trần máy chủ
+     (lib/cau-hinh-gui-ma.js). Trần 0 = tạm dừng gửi mã. */
+  if (tranHieuLuc(tranNgay(env)) === 0) {
+    return { bat: false, danhSach: [], lyDo: 'lãnh đạo đặt trần 0 tin/ngày trên trang cán bộ — tạm dừng gửi mã' };
+  }
+  return { ...kenh, danhSach: chonKenh(kenh.danhSach) };
 }
 
 /** Ngày theo giờ Việt Nam — trần tính theo ngày ở phường, không theo UTC */
-const ngayVN = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+export const ngayVN = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 const daBaoTran = new Set();
 
@@ -244,7 +250,7 @@ router.post('/gui-ma', async (req, res) => {
 
   try {
     const sdtBam = bamRieng('sdt', so);
-    const tran = tranNgay();
+    const tran = tranHieuLuc(tranNgay());   // P136: trần lãnh đạo đặt, không vượt trần máy chủ
 
     /* Thứ tự: theo mạng và theo phiếu TRƯỚC, theo số SAU — lượt bị chặn ở lớp
        trước không được ăn hạn mức của số. Không thế thì kẻ xấu dùng một mạng đã

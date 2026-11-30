@@ -20,6 +20,7 @@ export const TRANG_CHI_LANH_DAO: readonly string[] = [
   '/quan-tri/nhat-ky',          // routes/admin/logs.js
   '/quan-tri/bao-cao',          // routes/admin/reports.js
   '/quan-tri/ban-do',           // routes/admin/reports.js (/map)
+  '/quan-tri/gui-ma-xac-minh',  // routes/admin/cau-hinh-gui-ma.js (P136)
 ];
 
 /** So theo TỪNG ĐOẠN: /quan-tri/to-giac không bị nhầm là /quan-tri/to-giac-mat. */

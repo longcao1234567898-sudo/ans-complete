@@ -95,6 +95,7 @@ mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v38.sql           #    M
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v39.sql           #    Nhãn "đã xác minh số điện thoại" cho tin có danh tính (P89) — thêm cột sdt_xac_minh; chưa chạy thì vẫn nhận ý kiến, chỉ không lưu nhãn
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v40.sql           #    Gửi lại cùng một lần không tạo đơn trùng (P91) — 3 cột lan_gui_* trên submissions (chỉ giữ băm, tự xoá sau 24 giờ và khi xoá danh tính); chưa chạy thì vẫn nhận ý kiến, chỉ không nhận ra lần gửi lại
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v41.sql           #    Báo người dân khi cán bộ nhắn, cả khi đã đóng trang (P133, ADR-009) — bảng dang_ky_thong_bao (địa chỉ Web Push mã hoá, tự xoá); chạy lúc nào cũng được, chưa chạy thì chỉ báo khi trang còn mở
+mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v42.sql           #    Lãnh đạo đổi kênh gửi mã xác minh số (Zalo / SMS) và trần tin/ngày trên trang cán bộ (P136) — bảng cau_hinh; chạy lúc nào cũng được, chưa chạy thì gửi mã theo biến môi trường như cũ
 ```
 **Máy chạy thật (cài mới):** tệp nền có sẵn 4 hồ sơ mẫu `DEMO01`–`DEMO04` (tên giả) cho máy thử. Cài xong thì xoá:
 `mysql -u root -p hop_thu_an_ninh_so < database/xoa_ho_so_mau.sql` — chỉ xoá đúng hồ sơ mẫu, không đụng hồ sơ thật (ND-085).

@@ -586,6 +586,19 @@ VAT): 450đ/tin nhóm giáo dục, y tế; 790đ/tin nhóm thông thường; tra
 6. Máy chủ phải ra được `api.speedsms.vn` (HTTPS). Token chỉ đi trong header — đừng dán ví dụ curl
    của SpeedSMS (để token trên địa chỉ) vào nhật ký hay chat.
 
+**Đổi kênh và trần tin/ngày ngay trên trang cán bộ (P136):** chạy `nang_cap_v42.sql`, rồi khai
+`KENH_XAC_MINH_SDT` là **mọi kênh muốn có thể dùng** (vd `zalo,speedsms` — mỗi kênh phải đủ khoá ở
+trên), khởi động lại. Từ đó Trưởng / Phó vào **Trang cán bộ → Gửi mã xác minh số**:
+- Chọn **một** kênh (Zalo hoặc SMS) → **Lưu**. Máy chủ người dân áp dụng trong vòng 30 giây, chỉ
+  gửi qua đúng kênh đó (không còn nút "gửi qua SMS" dự phòng).
+- Sửa **Tối đa bao nhiêu tin mỗi ngày** (0 đến `XAC_MINH_TRAN_NGAY`; 0 = tạm dừng gửi mã). Trang
+  hiện số tin đã gửi hôm nay.
+- Mỗi lần lưu ghi vào **Nhật ký** (nhóm "Cấu hình hệ thống": ai đổi, từ gì sang gì). Cán bộ thường
+  không thấy mục này. Trang chỉ chọn được kênh có trong `KENH_XAC_MINH_SDT` và không đặt vượt
+  `XAC_MINH_TRAN_NGAY` — tài khoản cán bộ bị chiếm cũng không mở thêm kênh, không đốt quá trần.
+- Đang bật `XAC_MINH_SDT_BAT_BUOC=1` mà đặt trần 0 hoặc chọn kênh hết tiền thì tin có tên bị từ chối
+  (tố giác ẩn danh vẫn nhận) — đặt lại trần / đổi kênh, hoặc tắt bắt buộc như mục trên.
+
 **Giới hạn đã cài sẵn (máy chủ kiểm):** mỗi số 3 mã/giờ (cách nhau ít nhất 1 phút, tối đa 5
 mã/ngày), mỗi mạng 10 mã/giờ, mỗi vé "không phải người máy" 3 mã, chỉ số di động Việt Nam; cả hệ thống
 tối đa `XAC_MINH_TRAN_NGAY` tin/ngày (mặc định 500) — chạm trần thì ngừng gửi mã tới hết ngày, **vẫn

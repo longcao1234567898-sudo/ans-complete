@@ -85,7 +85,7 @@ nguồn này luôn là **bản trống**.
 | Biến | Dùng khi | Bí mật |
 |---|---|---|
 | `GEMINI_FALLBACK_MODEL` | Muốn đổi model dự phòng của trợ lý | — |
-| `KENH_XAC_MINH_SDT` | Bật mã xác minh số điện thoại (B9c). Để trống = tắt | — |
+| `KENH_XAC_MINH_SDT` | Bật mã xác minh số điện thoại (B9c). Để trống = tắt. Từ P136 là **danh sách kênh được phép** — lãnh đạo chọn một kênh trên trang cán bộ | — |
 | `ESMS_API_KEY`, `ESMS_SECRET_KEY` | Đi kèm `KENH_XAC_MINH_SDT` (B9c) | 🔒 |
 | `ESMS_ZALO_OAID`, `ESMS_ZALO_TEMPID` | Kênh Zalo của B9c | — |
 | `ESMS_BRANDNAME` | Kênh SMS của B9c | — |

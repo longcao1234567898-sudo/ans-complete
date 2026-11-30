@@ -44,6 +44,7 @@ Sau đó đăng nhập: username `admin`, password vừa đặt.
 | Method | Path | Quyền | Chức năng |
 |--------|------|-------|-----------|
 | GET | `/api/admin/dashboard/stats` | mọi cán bộ | Thống kê tổng quan |
+| GET \| PUT | `/api/admin/gui-ma` | lãnh đạo | Xem / đổi kênh gửi mã xác minh số và trần tin/ngày (P136); chỉ trong giới hạn máy chủ, ghi nhật ký |
 | GET | `/api/admin/submissions` | mọi cán bộ | Danh sách (lọc, phân trang, tìm kiếm) |
 | GET | `/api/admin/submissions/:id` | mọi cán bộ | Chi tiết + ảnh + timeline |
 | POST | `/api/admin/submissions/:id/reveal` | admin, hoặc cán bộ được phân công hồ sơ đó | Xem danh tính người gửi (ghi audit log) |

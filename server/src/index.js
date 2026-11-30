@@ -17,6 +17,7 @@ import { layIpThat } from './lib/helpers.js';
 import { batTuDonDauNoi } from './lib/vong-doi-dau-noi.js';
 import { batGiuThuc } from './lib/giu-thuc.js';
 import { batThongBaoDay } from './lib/thong-bao-day.js';
+import { batNapCauHinhGuiMa } from './lib/cau-hinh-gui-ma.js';
 import { loadBannedWords } from './lib/security.js';
 import { aiAvailable } from './lib/ai.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -209,6 +210,8 @@ async function start() {
   /* Web Push tự chọn bật (ADR-009): báo cấu hình VAPID, tự xoá địa chỉ nhận thông báo hết
      dùng mỗi giờ — chạy cả khi tính năng tắt. Xem lib/thong-bao-day.js. */
   batThongBaoDay(pool);
+  /* P136: kênh gửi mã / trần tin/ngày lãnh đạo đặt trên trang cán bộ — đọc lại mỗi 30 giây */
+  batNapCauHinhGuiMa(pool);
   try {
     await pool.query('SELECT 1');
     console.log('✅ Kết nối MySQL thành công');
