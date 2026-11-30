@@ -154,7 +154,7 @@ Mỗi cảnh: **Hình** (quay gì) · **Lời đọc** · **Chữ trên hình** 
   tên, không cần số điện thoại, cán bộ không thể biết ai gửi. Cách gửi ẩn danh cho thật an toàn, chúng
   tôi hướng dẫn kỹ ở video sau."
 - **Chữ trên hình:** Họ tên, số điện thoại: **được mã hoá** · Ẩn danh: chỉ nhóm **Tố giác** → xem video 2
-- **Ghi chú:** Theo người vận hành (30/11/2026): **mã xác minh gửi bằng SMS**. Trang tự ghi đúng kênh máy
+- **Ghi chú:** Theo người vận hành (30/11/2026): xác minh số điện thoại là **BẮT BUỘC**. Lời đọc và dải chữ vàng nói "phải xác minh". Nhưng trang web hiện vẫn ghi "(không bắt buộc)" và vẫn cho bỏ qua (ND-115). Sửa trang xong thì quay lại cảnh này cho khớp màn hình. **Mã xác minh gửi bằng SMS**. Trang tự ghi đúng kênh máy
   chủ đang bật: nút là "Gửi mã qua tin nhắn SMS" khi máy chủ bật SMS. Máy chủ để Zalo đứng đầu thì nút
   ghi "Gửi mã qua Zalo", nên kiểm cấu hình kênh trước khi đăng video. Quay trên trang thật thì **không bấm
   gửi mã** (tốn tiền SMS, để lại số ở nhà mạng). Trang có lời dặn: muốn ẩn danh thì đừng xin mã — dành nói kỹ ở video 2. Ô xác minh
@@ -343,6 +343,7 @@ tay:
 | Che | Số điện thoại mẫu và số trực ban chưa xác nhận được **làm mờ**. Góc màn hình luôn có nhãn "Hình minh hoạ · dữ liệu mẫu" |
 | Tiếng | **Giọng đọc máy** tiếng Việt: Piper, giọng `vais1000`, giấy phép CC BY 4.0, ghi nguồn ở thẻ cuối. Đọc chậm, khoảng 3,5 tiếng mỗi giây. Số 113 đọc "một một ba"; QR đọc "kiu a"; Zalo đọc "Da lô". **Nhạc nền tự soạn bằng máy** (không dùng nhạc của ai, không vướng bản quyền khi đăng). Nhạc tự hạ khi có lời; **tắt hẳn ở cảnh gọi 113 và cảnh lưu mã**. Có tiếng "vút" khi sang chương, tiếng chuông khi hiện tên chương, tiếng "tách" khi bấm. Muốn thay bằng giọng người thật thì thu theo `loi-doc.txt` (mốc giờ khớp bản có giọng) |
 | Hiệu ứng | 17 thẻ chương, mỗi chương một màu và một biểu tượng, có thanh tiến độ chia chương ở đầu khung. Màn hình tự phóng to về chỗ bấm, có bàn tay chỉ và vòng gợn. Chữ trượt lên. Chuyển cảnh nhiều kiểu: mở vòng tròn, quét, trượt, phóng, gợn, lát cắt… |
+| Bộ CapCut | Video tách từng đoạn: bộ có chữ và bộ không chữ, mỗi đoạn có sẵn giọng đọc. Kèm nhạc nền rời, tiếng hiệu ứng rời, phụ đề SRT, bảng thời gian, dải chữ vàng dạng ảnh trong suốt. Cách dùng: `HUONG-DAN-CAPCUT.txt` trong gói |
 | Chỗ phải điền | Thẻ cuối có **[TÊN MIỀN]** và **[SỐ TRỰC BAN]** chữ vàng — cố ý để không ai đăng nhầm bản nháp. Điền xong thì dựng lại, khoảng vài phút |
 
 **Khác với trang thật (bà con có thể gặp mà video không chiếu):**
