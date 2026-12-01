@@ -599,10 +599,10 @@ trên), khởi động lại. Từ đó Trưởng / Phó vào **Trang cán bộ 
 - Đang bật `XAC_MINH_SDT_BAT_BUOC=1` mà đặt trần 0 hoặc chọn kênh hết tiền thì tin có tên bị từ chối
   (tố giác ẩn danh vẫn nhận) — đặt lại trần / đổi kênh, hoặc tắt bắt buộc như mục trên.
 
-**Giới hạn đã cài sẵn (máy chủ kiểm):** mỗi số 3 mã/giờ (cách nhau ít nhất 1 phút, tối đa 5
+**Giới hạn đã cài sẵn (máy chủ kiểm):** mỗi số 3 mã/giờ (cách nhau ít nhất 30 giây, tối đa 5
 mã/ngày), mỗi mạng 10 mã/giờ, mỗi vé "không phải người máy" 3 mã, chỉ số di động Việt Nam; cả hệ thống
 tối đa `XAC_MINH_TRAN_NGAY` tin/ngày (mặc định 500) — chạm trần thì ngừng gửi mã tới hết ngày, **vẫn
-nhận ý kiến**. Mỗi máy 3 mã/giờ cũng có, nhưng mã máy do trình duyệt tự sinh: máy tự động đổi mã mỗi
+nhận ý kiến**. Mỗi máy 3 mã trong 20 phút, cách nhau ít nhất 30 giây (Zalo và SMS cộng chung) cũng có, nhưng mã máy do trình duyệt tự sinh: máy tự động đổi mã mỗi
 lượt là né được. Lớp đó chỉ giữ người dùng thật khỏi bấm phí lượt — **khi tính tiền tối đa có thể mất,
 đừng tính nó**; chặn chi phí thật là theo mạng, vé, trần ngày và số tiền nạp trước (bước 1).
 
