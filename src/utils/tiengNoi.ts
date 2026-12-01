@@ -828,7 +828,17 @@ function phatGhiAm(tep: string, duPhong: () => DieuKhienDoc, onXong?: () => void
   audio.addEventListener('ended', ketThuc);
   audio.addEventListener('error', sangGiongMay);
   dangChay = dieuKhien;
-  audio.play().catch(sangGiongMay);
+  audio.play().catch((e: unknown) => {
+    /* Trình duyệt CHẶN TỰ PHÁT (bà con chưa chạm trang — bước 1 của vòng hướng dẫn tự đọc
+       khi vừa mở): tệp không lỗi. KHÔNG đổi sang giọng máy — Chrome cũng chặn giọng máy,
+       máy khác thì đọc giọng máy thay giọng thu. Dừng êm, nút "Nghe lại" sẵn sàng; bà con
+       bấm là nghe giọng thu (đã có thao tác của người dùng) */
+    if ((e as { name?: string } | null)?.name === 'NotAllowedError') {
+      if (!xong && dangChay === dieuKhien) { audio.pause(); ketThuc(); }
+      return;
+    }
+    sangGiongMay();
+  });
   return dieuKhien;
 }
 
