@@ -9,7 +9,7 @@
  *
  * Kênh: máy chủ báo kênh nào đang mở (đang thử nghiệm chỉ Zalo). Nút "Gửi qua
  * SMS" chỉ hiện khi máy chủ mở SMS — SMS tốn tiền hơn, chỉ gửi khi bà con cần.
- * Mọi giới hạn (mỗi máy 3 mã/20 phút, mỗi số 3 mã/giờ; cả hai cách nhau 30 giây) do máy chủ kiểm; đếm ngược 30 giây
+ * Mọi giới hạn (3 mã/giờ cho mỗi máy, mỗi số) do máy chủ kiểm; đếm ngược 60 giây
  * ở đây chỉ để bà con khỏi bấm phí lượt (luật 2).
  */
 import { useEffect, useState } from 'react';
@@ -98,7 +98,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       setPhien(r.phien);
       setMaThu(r.maThu ?? '');
       setMa('');
-      setDemNguoc(30);
+      setDemNguoc(60);
       onDaGuiMa?.();
     } catch (e) {
       if ((e as { code?: string })?.code === 'KENH_CHUA_MO') {

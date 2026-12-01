@@ -140,13 +140,11 @@ test('CSDL không giữ số điện thoại thật, không giữ mã thật', {
   assert.ok(!bang.includes(ma), 'lộ mã trong CSDL');
 });
 
-/* P140: khoảng cách giữa hai mã cho một số hạ từ 60 xuống 30 giây (khớp luật theo máy) */
-test('lớp 3: cùng một số — chờ 30 giây giữa hai mã, tối đa 3 mã/giờ', { skip: BO_QUA }, async () => {
+test('lớp 3: cùng một số — chờ 60 giây giữa hai mã, tối đa 3 mã/giờ', { skip: BO_QUA }, async () => {
   const so = sdtMoi();
   assert.equal((await guiMa(so)).status, 200);
   assert.equal((await guiMa(so)).status, 429, 'gửi lại ngay');
-  ctl.troiQua(0.4); assert.equal((await guiMa(so)).status, 429, 'mới 24 giây');
-  ctl.troiQua(0.15); assert.equal((await guiMa(so)).status, 200, 'đã 33 giây');
+  ctl.troiQua(1.1); assert.equal((await guiMa(so)).status, 200);
   ctl.troiQua(1.1); assert.equal((await guiMa(so)).status, 200);
   ctl.troiQua(1.1); assert.equal((await guiMa(so)).status, 429, 'mã thứ 4 trong giờ');
   assert.equal(daGui.length, 3);
@@ -285,29 +283,15 @@ test('P89 — thiếu hoặc sai mã thiết bị thì không gửi mã (bot kh�
   assert.equal(daGui.length, 0);
 });
 
-/* P140 (người vận hành): mỗi máy tối đa 3 mã trong 20 phút, mỗi lần cách nhau ≥ 30 giây — dù
-   mỗi lần một số khác, một mạng khác, Zalo hay SMS (một bộ đếm chung cho mọi kênh) */
-test('P140 — cùng một máy: mỗi lần cách ≥ 30 giây, tối đa 3 mã / 20 phút, Zalo + SMS cộng chung', { skip: BO_QUA }, async () => {
-  process.env.KENH_XAC_MINH_SDT = 'zalo,sms';
+test('P89 — cùng một máy: tối đa 3 mã/giờ dù mỗi lần một số khác, một mạng khác', { skip: BO_QUA }, async () => {
   const may = crypto.randomUUID();
-  const gui = (them = {}) => guiMa(sdtMoi(), ipMoi(), { deviceId: may, ...them });
-  assert.equal((await gui()).status, 200);
-  const ngay = await gui({ kenh: 'sms' });
-  assert.equal(ngay.status, 429, 'xin mã thứ hai ngay (số khác, mạng khác, kênh SMS)');
-  assert.equal(ngay.body.code, 'CHO_GUI_LAI');
-  assert.match(ngay.body.error, /30 giây/);
-  ctl.troiQua(0.4); assert.equal((await gui()).status, 429, 'mới 24 giây');
-  ctl.troiQua(0.15); assert.equal((await gui({ kenh: 'sms' })).status, 200, 'đã 33 giây — mã thứ 2 (SMS)');
-  ctl.troiQua(0.55); assert.equal((await gui()).status, 200, 'mã thứ 3 (Zalo)');
-  ctl.troiQua(0.55);
-  const thu4 = await gui({ kenh: 'sms' });
-  assert.equal(thu4.status, 429, 'mã thứ 4 trong 20 phút');
-  assert.equal(thu4.body.code, 'QUA_NHIEU_MA');
-  assert.match(thu4.body.error, /20 phút/);
+  const ma = [];
+  for (let k = 0; k < 5; k++) ma.push((await guiMa(sdtMoi(), ipMoi(), { deviceId: may })).status);
+  assert.deepEqual(ma, [200, 200, 200, 429, 429]);
   assert.equal(daGui.length, 3);
   assert.equal((await guiMa(sdtMoi(), ipMoi(), { deviceId: may.toUpperCase() })).status, 429, 'viết hoa vẫn là cùng một máy');
-  ctl.troiQua(18); assert.equal((await gui()).status, 429, 'mới khoảng 19,7 phút kể từ mã đầu');
-  ctl.troiQua(1); assert.equal((await gui()).status, 200, 'qua 20 phút thì xin lại được');
+  ctl.troiQua(61);
+  assert.equal((await guiMa(sdtMoi(), ipMoi(), { deviceId: may })).status, 200, 'qua 1 giờ thì gửi lại được');
 });
 
 test('P89 — lượt bị chặn theo máy KHÔNG ăn hạn mức của số nạn nhân', { skip: BO_QUA }, async () => {

@@ -176,7 +176,7 @@ export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string) {
       soDienThoai: soDienThoai.trim(),
       phieuMoForm: phieu || phieuMoForm,
       veVaoCua: layVe(),
-      /* Mã máy: máy chủ giới hạn mỗi máy 3 mã/20 phút, cách nhau 30 giây. Chỉ gửi ở tin có danh tính */
+      /* Mã máy: máy chủ giới hạn 3 mã/giờ cho mỗi máy. Chỉ gửi ở tin có danh tính */
       deviceId: layMaThietBi(),
       ...(kenh ? { kenh } : {}),
     }),

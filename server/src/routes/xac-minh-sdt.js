@@ -23,11 +23,10 @@
  *   1. Cổng "không phải người máy" (Turnstile, lib/cong-vao.js) trước khi gửi
  *   2. Phiếu mở form đã đủ 15 giây (đang điền ý kiến thật, không gọi thẳng API);
  *      mỗi phiếu / mỗi vé vào cửa xin tối đa 3 mã. Máy thật thiếu Turnstile -> TẮT
- *   3. Theo máy (P140, người vận hành đặt): mỗi mã thiết bị (bắt buộc gửi kèm) tối đa
- *      3 mã trong 20 phút, mỗi lần cách nhau ≥ 30 giây — Zalo và SMS cộng chung một bộ
- *      đếm. Mã do trình duyệt tự sinh nên máy tự động đổi mã mỗi lượt là né — lớp này giữ
- *      người dùng thật, KHÔNG phải lớp chặn chi phí (đó là lớp 1, 2, 4, 6). Theo số:
- *      1 mã/30 giây (P140, khớp luật theo máy), 3 mã/giờ, 5 mã/ngày
+ *   3. Theo máy: 3 mã/giờ cho mỗi mã thiết bị (bắt buộc gửi kèm). Mã do trình duyệt
+ *      tự sinh nên máy tự động đổi mã mỗi lượt là né — lớp này giữ người dùng thật,
+ *      KHÔNG phải lớp chặn chi phí (đó là lớp 1, 2, 4, 6). Theo số: 1 mã/60 giây,
+ *      3 mã/giờ, 5 mã/ngày
  *   4. Theo mạng: 10 mã/giờ/IP (đã băm)
  *   5. Chỉ số di động Việt Nam 10 số — không bao giờ gửi ra số quốc tế
  *   6. Trần tin cả hệ thống mỗi ngày (XAC_MINH_TRAN_NGAY, mặc định 500).
@@ -272,16 +271,13 @@ router.post('/gui-ma', async (req, res) => {
     if (!(await giuLuot(pool, `phieu:${bamRieng('phieu', body.phieuMoForm).slice(0, 40)}`, 3, 86400))) return res.status(429).json(loiNhieu);
     if (typeof body.veVaoCua === 'string' && body.veVaoCua
         && !(await giuLuot(pool, `ve:${bamRieng('ve', body.veVaoCua).slice(0, 40)}`, 3, 6 * 3600))) return res.status(429).json(loiNhieu);
-    // Lớp 3 — theo máy, TRƯỚC theo số: máy hết lượt không được ăn hạn mức số người khác.
-    // P140: cách nhau ≥ 30 giây, tối đa 3 mã / 20 phút; một bộ đếm cho mọi kênh (Zalo + SMS)
-    const loiCho = { error: 'Bà con vừa yêu cầu mã. Vui lòng chờ 30 giây rồi thử lại.', code: 'CHO_GUI_LAI' };
-    const tb = bamRieng('tb', maMay).slice(0, 40);
-    if (!(await giuLuot(pool, `thiet-bi-30s:${tb}`, 1, 30))) return res.status(429).json(loiCho);
-    if (!(await giuLuot(pool, `thiet-bi-20p:${tb}`, 3, 20 * 60))) {
-      return res.status(429).json({ error: `Máy này đã yêu cầu 3 mã trong 20 phút. Vui lòng thử lại sau${loiMoi(batBuoc)}`, code: 'QUA_NHIEU_MA' });
+    // Lớp 3 — theo máy, TRƯỚC theo số: máy hết lượt không được ăn hạn mức số người khác
+    if (!(await giuLuot(pool, `thiet-bi-gio:${bamRieng('tb', maMay).slice(0, 40)}`, 3, 3600))) {
+      return res.status(429).json({ error: `Máy này đã yêu cầu 3 mã trong 1 giờ. Vui lòng thử lại sau${loiMoi(batBuoc)}`, code: 'QUA_NHIEU_MA' });
     }
-    // Lớp 3 — theo số (P140: 30 giây, khớp luật theo máy)
-    if (!(await giuLuot(pool, `sdt-30s:${sdtBam}`, 1, 30))) return res.status(429).json(loiCho);
+    // Lớp 3 — theo số
+    const loiCho = { error: 'Bà con vừa yêu cầu mã. Vui lòng chờ 1 phút rồi thử lại.', code: 'CHO_GUI_LAI' };
+    if (!(await giuLuot(pool, `sdt-phut:${sdtBam}`, 1, 60))) return res.status(429).json(loiCho);
     if (!(await giuLuot(pool, `sdt-gio:${sdtBam}`, 3, 3600))) return res.status(429).json(loiNhieu);
     if (!(await giuLuot(pool, `sdt-ngay:${sdtBam}`, 5, 86400))) return res.status(429).json(loiNhieu);
 
