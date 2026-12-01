@@ -785,9 +785,61 @@ export function docHuongDan(
   tieuDe: string,
   noiDung: string,
   onXong?: () => void,
-  ma: 'vi' | 'en' = 'vi'
+  ma: 'vi' | 'en' = 'vi',
+  ghiAm?: string | null
 ): DieuKhienDoc {
+  if (ghiAm && typeof Audio !== 'undefined') return phatGhiAm(ghiAm, () => docVoiNhip({ tieuDe, noiDung }, onXong, ma), onXong);
   return docVoiNhip({ tieuDe, noiDung }, onXong, ma);
+}
+
+/**
+ * Phát bản ghi giọng thật (P137, utils/giongHuongDan.ts). Cùng cơ chế "đang đọc" với
+ * giọng máy: bấm dừng, chuyển bước, đọc đoạn khác đều tắt được. Tệp không tải được
+ * hoặc trình duyệt chặn phát -> chuyển sang giọng máy, bà con vẫn nghe được lời.
+ */
+function phatGhiAm(tep: string, duPhong: () => DieuKhienDoc, onXong?: () => void): DieuKhienDoc {
+  dungLuongCu();
+  const audio = new Audio(tep);
+  let xong = false;
+  let dkDuPhong: DieuKhienDoc | null = null;
+  const ketThuc = () => {
+    if (xong) return;
+    xong = true;
+    if (dangChay === dieuKhien) dangChay = null;
+    onXong?.();
+  };
+  const dieuKhien: DieuKhienDoc = {
+    dung: () => {
+      audio.pause();
+      audio.removeAttribute('src');
+      dkDuPhong?.dung();
+      ketThuc();
+    },
+  };
+  const sangGiongMay = () => {
+    if (xong || dangChay !== dieuKhien) return;   // đã dừng / đã có đoạn khác thì thôi
+    /* Nhả quyền "đang chạy" TRƯỚC: giọng máy gọi dungLuongCu(), nếu còn là mình thì
+       nó dừng mình -> onXong chạy sớm, trang tưởng đã đọc xong */
+    xong = true;
+    dangChay = null;
+    audio.pause();
+    dkDuPhong = duPhong();   // giọng máy tự gọi onXong khi đọc xong / khi bị dừng
+  };
+  audio.addEventListener('ended', ketThuc);
+  audio.addEventListener('error', sangGiongMay);
+  dangChay = dieuKhien;
+  audio.play().catch((e: unknown) => {
+    /* Trình duyệt CHẶN TỰ PHÁT (bà con chưa chạm trang — bước 1 của vòng hướng dẫn tự đọc
+       khi vừa mở): tệp không lỗi. KHÔNG đổi sang giọng máy — Chrome cũng chặn giọng máy,
+       máy khác thì đọc giọng máy thay giọng thu. Dừng êm, nút "Nghe lại" sẵn sàng; bà con
+       bấm là nghe giọng thu (đã có thao tác của người dùng) */
+    if ((e as { name?: string } | null)?.name === 'NotAllowedError') {
+      if (!xong && dangChay === dieuKhien) { audio.pause(); ketThuc(); }
+      return;
+    }
+    sangGiongMay();
+  });
+  return dieuKhien;
 }
 
 /**
