@@ -33,6 +33,7 @@ import { docHuongDan, type DieuKhienDoc } from '../../utils/tiengNoi';
 import type { KhoaChu } from '../../i18n/chu';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import { duocTuHienHuongDan } from '../../utils/huongDan';
+import { ghiAmCho } from '../../utils/giongHuongDan';
 
 /** Khoá nhớ đã xem hướng dẫn. */
 const KHOA = STORAGE_KEYS.daXemHuongDan ?? 'ans_da_xem_huong_dan';
@@ -953,7 +954,9 @@ export default function HuongDanBanDau() {
         dich(b.khoaTieuDe),
         dich(b.khoaNoiDung),
         () => setDangDoc(false),
-        ngonNgu
+        ngonNgu,
+        /* P137: giọng người vận hành tự thu, đúng câu đang hiện; không thì giọng máy */
+        ghiAmCho(b.khoaNoiDung, dich(b.khoaTieuDe), dich(b.khoaNoiDung), ngonNgu)
       );
     }, 420);
     return () => { clearTimeout(t); dungDoc(); };
@@ -1088,7 +1091,8 @@ export default function HuongDanBanDau() {
       dich(b.khoaTieuDe),
       dich(b.khoaNoiDung),
       () => setDangDoc(false),
-      ngonNgu
+      ngonNgu,
+      ghiAmCho(b.khoaNoiDung, dich(b.khoaTieuDe), dich(b.khoaNoiDung), ngonNgu)
     );
   }
 
