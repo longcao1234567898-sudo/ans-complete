@@ -30,12 +30,54 @@ const bo_dau = (t) =>
     .replace(/Đ/g, 'D')
     .toLowerCase();
 
-/* Các dãy phím nằm cạnh nhau — rê tay là ra đúng thứ tự này */
+/* Các dãy phím nằm cạnh nhau — rê tay là ra đúng thứ tự này.
+   ĐÃ BỎ dãy số '1234567890' (P143): số điện thoại, số tài khoản của kẻ gian trong tin tố giác
+   lừa đảo hay có 5 số liền nhau ("0901234567", "123456789") — bị cộng 40 điểm "rê tay". Gõ bừa
+   toàn số đã có rào "hầu như không có chữ cái" bắt. */
 const DAY_PHIM = [
   'qwertyuiop', 'asdfghjkl', 'zxcvbnm',
-  '1234567890', 'qwerty', 'asdfgh', 'zxcvbn',
+  'qwerty', 'asdfgh', 'zxcvbn',
   'poiuytrewq', 'lkjhgfdsa', 'mnbvcxz',
 ];
+
+/* Chữ viết tắt viết HOA, 2–6 chữ cái: TP, TPHCM, UBND, CSGT, CCCD, KCN, BHXH… Không phải "tiếng"
+   nên không xét theo luật ghép vần (P143: "TP. Thủ Đức", "TPHCM" bị tính là không đọc được).
+   Dài hơn 6 chữ thì vẫn xét — chữ HOA gõ bừa dài không được miễn. */
+const laVietTat = (tuGoc) => /^\p{Lu}{2,6}$/u.test(tuGoc);
+
+/* Độ đa dạng từ: số từ khác nhau / tổng số từ. Văn bản dài thì tỉ lệ này TỰ GIẢM (hư từ "của, là,
+   và", "đối tượng", "xe máy" lặp lại khi kể chi tiết) nên văn bản trên 30 từ tính TRUNG BÌNH TRƯỢT
+   trên từng khung 30 từ — tin dài, kỹ không bị coi là lặp chỉ vì dài (P143). */
+function doDaDang(cacTu) {
+  const KHUNG = 30;
+  if (cacTu.length <= KHUNG) return new Set(cacTu).size / cacTu.length;
+  let tong = 0, soKhung = 0;
+  for (let i = 0; i + KHUNG <= cacTu.length; i += 5) {
+    tong += new Set(cacTu.slice(i, i + KHUNG)).size / KHUNG;
+    soKhung += 1;
+  }
+  return tong / soKhung;
+}
+
+/* Đoạn LẶP LIỀN NHAU dài nhất: một cụm 1–4 từ lặp sát nhau bao nhiêu lần ("không có gì không
+   có gì không có gì"). Trả { soLan, n, cum }. Chỉ tính lặp LIỀN — "đối tượng A … đối tượng B …
+   đối tượng C" là cách kể bình thường, không phải lặp (P143). */
+function doanLapLienNhau(cacTu) {
+  const N = cacTu.length;
+  const giong = (a, b, n) => { for (let k = 0; k < n; k += 1) if (cacTu[a + k] !== cacTu[b + k]) return false; return true; };
+  let tot = { soLan: 1, n: 1, cum: '' };
+  for (let n = 1; n <= 4; n += 1) {
+    let i = 0;
+    while (i + n <= N) {
+      let soLan = 1;
+      while (i + (soLan + 1) * n <= N && giong(i, i + soLan * n, n)) soLan += 1;
+      if (soLan * n > tot.soLan * tot.n) tot = { soLan, n, cum: cacTu.slice(i, i + n).join(' ') };
+      /* Bỏ qua phần đã nằm trong đoạn lặp: bắt đầu giữa đoạn không dài hơn -> tuyến tính theo độ dài */
+      i += soLan > 1 ? (soLan - 1) * n + 1 : 1;
+    }
+  }
+  return tot;
+}
 
 /* Từ tiếng Việt thông dụng — dùng để xác nhận đây là câu tiếng Việt thật.
    Chỉ cần khớp vài từ là đủ kết luận không phải gõ bừa. */
@@ -102,11 +144,15 @@ export function kiemTraNoiDungNham(vanBanGoc) {
 
   const chuCai = t.replace(/[^a-z]/g, '');
   const cacTu = t.split(/[^a-z0-9]+/).filter(Boolean);
+  /* Cụm chữ GIỮ NGUYÊN chữ hoa/thường — để nhận ra chữ viết tắt (TPHCM, UBND) */
+  const tuGoc = goc.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
-  /* ---- 1. Lặp cùng một ký tự quá nhiều lần liên tiếp ------------------
-     "aaaaaa" — người viết thật không bao giờ gõ quá 3 ký tự giống nhau
-     liên tiếp (trừ vài trường hợp nhấn mạnh như "hlepppp"). */
-  const lapKyTu = t.match(/(.)\1{3,}/g);
+  /* ---- 1. Lặp cùng một CHỮ CÁI quá nhiều lần liên tiếp ----------------
+     "aaaaaa" — người viết thật không bao giờ gõ quá 3 chữ giống nhau
+     liên tiếp (trừ vài trường hợp nhấn mạnh như "hlepppp").
+     Chỉ xét CHỮ CÁI, trừ 'x' (P143): số tiền viết liền "5000000 đồng", số điện thoại che
+     bớt "0909xxxx12", "!!!!" lúc hoảng đều là cách viết của người thật. */
+  const lapKyTu = t.match(/([a-wyz])\1{3,}/g);
   if (lapKyTu) {
     diem += 40;
     chiTiet.push(`lặp ký tự "${lapKyTu[0][0]}" ${lapKyTu[0].length} lần liên tiếp`);
@@ -133,7 +179,7 @@ export function kiemTraNoiDungNham(vanBanGoc) {
   /* ---- 4. Lặp lại cùng một từ ----------------------------------------
      "test test test test" — đếm tỷ lệ từ khác nhau trên tổng số từ. */
   if (cacTu.length >= 4) {
-    const tyLeKhacNhau = new Set(cacTu).size / cacTu.length;
+    const tyLeKhacNhau = doDaDang(cacTu);
     if (tyLeKhacNhau <= 0.25) {
       /* Rất ít từ khác nhau -> đủ mạnh để chặn một mình.
          Trước đây chỉ cộng 35, chưa tới ngưỡng 60 nên
@@ -154,25 +200,15 @@ export function kiemTraNoiDungNham(vanBanGoc) {
      mỗi từ đều là tiếng Việt hợp lệ, tỷ lệ nguyên âm bình thường, không có
      dãy phím liền. Nhưng cả câu rõ ràng vô nghĩa.
 
-     Cách làm: cắt câu thành các cụm 2, 3, 4 từ liền nhau rồi đếm cụm nào
-     lặp nhiều lần. Một cụm lặp từ 3 lần trở lên gần như chắc chắn là spam. */
+     Cách làm (P143): tìm đoạn một cụm 1–4 từ lặp LIỀN NHAU từ 3 lần trở lên, và đoạn lặp đó
+     chiếm ít nhất nửa số từ của cả tin. Bản cũ đếm một cụm 2–4 từ xuất hiện 3 lần Ở BẤT KỲ
+     ĐÂU — tin tố giác càng chi tiết càng hay nhắc lại "đối tượng", "xe máy", "màu đen", nên
+     chặn nhầm đúng những tin có giá trị nhất (P143: tin cướp giật của người vận hành). */
   if (cacTu.length >= 6) {
-    let lapNhieuNhat = 0;
-    let cumLap = '';
-    for (let n = 2; n <= 4; n += 1) {
-      if (cacTu.length < n * 3) break;   // không đủ dài để lặp 3 lần
-      const dem = new Map();
-      for (let i = 0; i + n <= cacTu.length; i += 1) {
-        const cum = cacTu.slice(i, i + n).join(' ');
-        dem.set(cum, (dem.get(cum) || 0) + 1);
-      }
-      for (const [cum, soLan] of dem) {
-        if (soLan > lapNhieuNhat) { lapNhieuNhat = soLan; cumLap = cum; }
-      }
-    }
-    if (lapNhieuNhat >= 3) {
+    const lap = doanLapLienNhau(cacTu);
+    if (lap.soLan >= 3 && (lap.soLan * lap.n) / cacTu.length >= 0.5) {
       diem += 60;
-      chiTiet.push(`cụm "${cumLap}" lặp lại ${lapNhieuNhat} lần`);
+      chiTiet.push(`cụm "${lap.cum}" lặp liền nhau ${lap.soLan} lần`);
     }
   }
 
@@ -213,8 +249,13 @@ export function kiemTraNoiDungNham(vanBanGoc) {
   }
 
   /* ---- 9. Phụ âm liên tiếp quá dài ------------------------------------
-     Tiếng Việt tối đa 3 phụ âm liền ("ngh"). Từ 5 trở lên là gõ bừa. */
-  if (/[bcdfghjklmnpqrstvwxz]{5,}/.test(chuCai)) {
+     Tiếng Việt tối đa 3 phụ âm liền ("ngh"). Từ 5 trở lên là gõ bừa.
+     Xét TRONG TỪNG CỤM CHỮ (P143). Bản cũ xét trên chữ cái đã ghép liền cả câu, nên chỗ
+     nối giữa hai từ cũng thành "phụ âm liền": "482.xx (không" -> "xxxkh", "TP. Thủ" -> "tpth".
+     Bỏ qua cụm có chữ số (biển số, mã) và chữ viết tắt viết HOA (TPHCM). */
+  const coCumPhuAm = tuGoc.some((w) => !/\p{N}/u.test(w) && !laVietTat(w)
+    && /[bcdfghjklmnpqrstvwxz]{5,}/.test(bo_dau(w)));
+  if (coCumPhuAm) {
     diem += 30;
     chiTiet.push('có chuỗi phụ âm liên tiếp không đọc được');
   }
@@ -222,7 +263,8 @@ export function kiemTraNoiDungNham(vanBanGoc) {
   /* ---- 10. Tỷ lệ "tiếng" đọc được theo luật tiếng Việt ----------------
      Rào mạnh nhất, và là rào DUY NHẤT bắt được chuỗi ngắn như "Aaaabdjiwma".
      Chỉ xét các cụm toàn chữ cái; cụm có số (biển số xe, ngày tháng) bỏ qua. */
-  const tuChuCai = cacTu.filter((w) => /^[a-z]+$/.test(w));
+  /* Chữ viết tắt viết HOA không phải "tiếng" — không tính vào tỉ lệ (P143) */
+  const tuChuCai = tuGoc.filter((w) => !laVietTat(w)).map(bo_dau).filter((w) => /^[a-z]+$/.test(w));
   if (tuChuCai.length > 0) {
     const soDocDuoc = tuChuCai.filter(tiengDocDuoc).length;
     const tyLe = soDocDuoc / tuChuCai.length;
