@@ -73,7 +73,15 @@ Hai bên tách rời hoàn toàn, chỉ nói chuyện qua API.
 
 **Việc phân loại KHÔNG dùng AI.** Đây là lựa chọn có chủ đích, không phải hạn chế kỹ thuật.
 
-Hệ thống dùng bộ từ khoá song ngữ Việt – Anh: **hơn 2.400 từ khoá, 33 nhóm chủ đề**, đối sánh trên văn bản đã chuẩn hoá dấu và chính tả (`server/src/lib/phan-loai.js`).
+Hệ thống dùng bộ từ khoá song ngữ Việt – Anh theo 4 nhóm xử lý và các chủ đề chi tiết
+(`server/src/lib/phan-loai.js`). Số chủ đề không chép vào đây — đếm bằng lệnh:
+`cd server && node -e "import('./src/lib/phan-loai.js').then((m) => console.log(m.danhSachChuDe().length))"`.
+
+Từ khoá khớp theo **trọn từng tiếng** và **theo dấu** (`server/src/lib/khop-tu-khoa.js`, P144):
+bà con gõ có dấu thì phải đúng dấu, gõ không dấu thì vẫn khớp như cũ. Trước P144 máy so chuỗi
+con trên chữ đã bỏ dấu, nên "bổ sung" bị hiểu là "súng", "tư vấn" là "tự vẫn", "đã gặp" là "đá
+gà" — tin thủ tục bình thường thành tố giác vũ khí, mức khẩn cấp. Kho câu thử
+`server/tests/kho-cau-phan-loai.js` giữ các ca đó để không tái phát.
 
 Ba lý do:
 

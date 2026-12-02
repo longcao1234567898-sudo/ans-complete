@@ -28,6 +28,9 @@
  * ("trom cap" khớp được cả "trộm cắp", "trom cap", "TRỘM CẮP").
  */
 
+import { chuanBi, demKhop, coKhop } from './khop-tu-khoa.js';
+
+/* Bỏ dấu tiếng Việt — còn dùng cho phần "đủ rõ" (kiemTraDuRo) và câu hỏi trong văn bản gốc */
 const bo_dau = (t) =>
   String(t)
     .normalize('NFD')
@@ -84,7 +87,7 @@ const TU_KHOA_EN = {
     { diem: 10, chuDe: 'trộm cắp', tu: [
       'theft', 'stolen', 'burglary', 'robbery', 'pickpocket', 'break in', 'broke into',
       'stole my', 'shoplifting'
-    , 'be khoa','cay khoa','pha khoa','dot nhap','leo rao','lay cap','mat xe','mat dien thoai','mat vi','trom cho','vat nuoi bi mat'] },
+    , 'be khoa','cay khoa','pha khoa','dot nhap','leo rao','lay cap','mat xe','mat dien thoai','mất ví','trom cho','vat nuoi bi mat'] },
     { diem: 10, chuDe: 'cướp', tu: [
       'mugging', 'mugged', 'armed robbery', 'snatch', 'snatched'
     ] },
@@ -204,36 +207,50 @@ const BANG_TU_KHOA = {
   to_giac: {
     ten: 'Tố giác tin báo',
     nhom: [
-      { diem: 10, chuDe: 'ma tuý', tu: ['ma tuy', 'chich hut', 'hut chich', 'choi da', 'bay lac', 'tang tru ma tuy', 'buon ban ma tuy', 'hang trang', 'con nghien', 'tiem chich', 'ke da', 'hang trang', 'di banh', 'thuoc lac', 'co my', 'bong cuoi', 'khi cuoi', 'bom keo', 'nuoc vui', 'tem giay', 'ban le ma tuy', 'tu diem ma tuy'] },
-      { diem: 10, chuDe: 'cờ bạc', tu: ['danh bac', 'da ga', 'ghi de', 'ca do', 'xoc dia', 'lo de',
+      { diem: 10, chuDe: 'ma tuý', tu: ['ma tuy', 'chich hut', 'hut chich', 'choi da', 'bay lac', 'tang tru ma tuy', 'buon ban ma tuy', 'hang trang', 'con nghien', 'tiem chich', 'ke da', 'hang trang', 'di banh', 'thuoc lac', 'co my', 'bong cuoi', 'khi cuoi', 'bom keo', 'nuoc vui', 'tem giay', 'ban le ma tuy', 'tu diem ma tuy',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'ma tuy tong hop', 'ketamine', 'keo ma tuy', 'nam thuc than', 'hong phien', 'ma tuy da'] },
+      { diem: 10, chuDe: 'cờ bạc', tu: ['danh bac', 'đá gà', '!cá độ', 'ca do bong da', 'choi ca do', 'danh ca do', 'ca do online', 'ca do tren mang', 'nha cai', 'xoc dia', '!lô đề', 'danh lo de', 'choi lo de', 'ghi lo de', 'ban lo de', 'lo de online',
         /* ĐÃ BỎ 'so de' — cụm này nằm lọt trong "hồ sơ để lâu" (ho so de lau),
            là cách nói rất hay gặp trong đơn khiếu nại, khiến đơn khiếu nại bị
            xếp nhầm sang nhóm Tố giác với chủ đề Cờ bạc.
            Thay bằng các cụm dài hơn, không thể nhầm: */
-        'choi so de', 'danh so de', 'ghi so de', 'so de online', 'bao so de', 'ca cuoc', 'sat phat', 'song bac'] },
+        'choi so de', 'danh so de', 'ghi so de', 'so de online', 'bao so de', 'ca cuoc', 'sat phat', 'song bac',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'tai xiu', 'no hu', 'game bai doi thuong', 'ban ca doi thuong', 'casino online', 'xo so online', 'danh bai an tien', 'choi bai an tien', 'bao lo', 'web ca do', 'app ca do'] },
       { diem: 10, chuDe: 'trộm cướp', tu: ['trom cap', 'trom xe', 'an trom', 'an cap', 'cuop', 'cuop giat', 'mat trom', 'be khoa', 'dot nhap', 'trom do'] },
-      { diem: 10, chuDe: 'tín dụng đen', tu: ['cho vay nang lai', 'tin dung den', 'doi no thue', 'xiet no', 'lai suat cat co', 'khung bo doi no', 'tat den',
-        'cho vay lai nang', 'vay lai nang', 'lai nang', 'rai to roi', 'to roi cho vay',
-        'vay khong the chap', 'bat no', 'de doa con no', 'tat son', 'nem chat ban', 'vay app', 'app den', 'bom no', 'khung bo tinh than', 'goi cho nguoi than doi no', 'dang anh len mang doi no', 'ghep anh boi nho', 'giu giay to the chan'] },
-      { diem: 10, chuDe: 'lừa đảo', tu: ['lua dao', 'chiem doat', 'da cap', 'lua tien', 'gia mao', 'lua dao qua mang', 'gia danh cong an', 'gia danh can bo',
+      { diem: 10, chuDe: 'tín dụng đen', tu: ['cho vay nang lai', 'tin dung den', 'doi no thue', 'xiet no', 'lai suat cat co', 'khung bo doi no', 'tat mam tom', 'nem mam tom', 'tat chat ban', 'tat dau nhot',
+        'cho vay lai nang', 'vay lai nang', '!lãi nặng', 'rai to roi', 'to roi cho vay',
+        'vay khong the chap', 'bat no', 'de doa con no', 'tat son', 'nem chat ban', 'vay app', 'app den', '!bom nợ', 'khung bo tinh than', 'goi cho nguoi than doi no', 'dang anh len mang doi no', 'ghep anh boi nho', 'giu giay to the chan',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'boc ho', 'vay boc ho', 'vay qua app', 'phi giai ngan', 'vay online lai cao'] },
+      { diem: 10, chuDe: 'lừa đảo', tu: ['lua dao', 'chiem doat', '!đa cấp', 'kinh doanh da cap', 'ban hang da cap', 'lua dao da cap', 'mo hinh da cap', 'lua tien', 'gia mao', 'lua dao qua mang', 'gia danh cong an', 'gia danh can bo',
         /* Giả danh cơ quan nhà nước — thủ đoạn phổ biến nhất hiện nay */
         'tu xung cong an', 'tu xung can bo', 'tu xung toa an', 'tu xung vien kiem sat',
         'gia danh toa an', 'gia danh vien kiem sat', 'gia danh ngan hang', 'gia danh dien luc',
-        'chuyen tien de xac minh', 'phong toa tai khoan', 'dinh an', 'lien quan duong day',
+        'chuyen tien de xac minh', 'phong toa tai khoan', '!dính án', 'bi dinh an', 'dinh an hinh su', 'lien quan duong day',
         /* Chiếm đoạt mã xác thực, tài khoản */
         'ma otp', 'cung cap otp', 'ma xac thuc', 'cai app la', 'quet ma qr la',
         'mat tien trong tai khoan', 'chiem quyen dieu khien',
         /* Dụ dỗ qua mạng */
         'viec nhe luong cao', 'cam ket loi nhuan', 'san dau tu', 'dau tu ao',
-        'trung thuong', 'nhan thuong', 'coc tien', 'tuyen cong tac vien'] },
-      { diem: 10, chuDe: 'bạo lực', tu: ['danh nhau', 'dam chem', 'chem nguoi', 'hanh hung', 'gay thuong tich', 'con do', 'xa hoi den', 'bao hanh', 'danh vo', 'danh con', 'danh dap',
+        'trung thuong', 'nhan thuong', 'lua coc', 'mat tien coc', 'lua dat coc', 'tuyen cong tac vien',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'vneid gia', 'cai ung dung vneid', 'cai app vneid', 'cap nhat sinh trac hoc qua link', 'link cap nhat sinh trac', 'dong bo du lieu dan cu', 'dong bo dinh danh', 'chuan hoa thue bao', 'khoa sim', 'gia danh nha mang', 'hoan tien don hang', 'don hang khong dat', 'shipper gia', 'nap tien lam nhiem vu', 'lam nhiem vu kiem tien', 'chot don hang', 'tha tim kiem tien', 'cong tac vien online', 'dau tu tien ao', 'tien dien tu', 'san forex', 'san ngoai hoi', 'nhom kin dau tu', 'phim hang chung khoan', 'goi video gia mao', 'deepfake', 'ghep mat', 'gia giong', 'hack facebook', 'hack zalo', 'bi hack', 'muon tien qua facebook', 'nhan tin muon tien', 'bat coc online', 'bat coc truc tuyen', 'lay lai tien bi lua', 'ho tro lay lai tien', 'pha bang tai khoan', 'nang han muc the', 'mo the tin dung', 'tai ung dung la', 'file apk', 'chia se man hinh', 'ung dung dieu khien tu xa'] },
+      { diem: 10, chuDe: 'bạo lực', tu: ['danh nhau', 'dam chem', 'chem nguoi', 'hanh hung', 'gay thuong tich', '!côn đồ', 'bon con do', 'nhom con do', 'dam con do', 'thanh nien con do', 'xa hoi den', 'bao hanh', 'danh vo', 'danh con', 'danh dap',
         /* Bà con thường kể lại sự việc chứ không dùng từ chuyên môn */
-        'chong danh', 'vo danh', 'cha danh', 'me danh', 'danh me', 'danh cha',
+        'chong danh', '!vợ đánh', 'bi vo danh', 'cha danh', 'me danh', 'danh me', 'danh cha',
         'danh nguoi gia', 'nhot con', 'khoc thet', 'keu cuu', 'say ruou danh',
-        'duoi ra khoi nha', 'doa giet vo', 'hanh ha'] },
-      { diem: 10, chuDe: 'xâm hại', tu: ['hiep dam', 'xam hai', 'dam o', 'quay roi tinh duc', 'xam hai tre em', 'du do tre'] },
+        'duoi ra khoi nha', 'doa giet vo', 'hanh ha',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'quay clip danh', 'bao luc hoc duong', 'danh hoi dong'] },
+      { diem: 10, chuDe: 'xâm hại', tu: ['hiep dam', 'xam hai', '!dâm ô', 'hanh vi dam o', 'dam o tre em', 'dam o be gai', 'dam o hoc sinh', 'quay roi tinh duc', 'xam hai tre em', 'du do tre',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'quay len', 'clip nong', 'anh nong', 'phat tan clip', 'tong tien anh nong', 'xam hai qua mang', 'du do qua mang'] },
       { diem: 10, chuDe: 'mại dâm', tu: ['mai dam', 'gai goi', 'chua chap mai dam', 'mua ban dam', 'kich duc'] },
-      { diem: 10, chuDe: 'buôn lậu, hàng cấm', tu: ['buon lau', 'hang cam', 'hang gia', 'thuoc la lau', 'phao lau', 'xang gia', 'thuc pham ban', 'hang nhai'] },
+      { diem: 10, chuDe: 'buôn lậu, hàng cấm', tu: ['buon lau', 'hang cam', 'hang gia', 'thuoc la lau', 'phao lau', 'xang gia', 'thuc pham ban', 'hang nhai',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'thuoc la dien tu', 'thuoc la nung nong', 'vape', 'xang dau lau', 'dong vat hoang da'] },
       /* Chiếm đoạt tài nguyên, tài sản công — là hành vi VI PHẠM PHÁP LUẬT
          nên thuộc nhóm Tố giác, không phải Phản ánh. Trước đây thiếu hẳn. */
       { diem: 10, chuDe: 'chiếm đoạt tài nguyên', tu: [
@@ -242,9 +259,11 @@ const BANG_TU_KHOA = {
         'khai thac go trai phep', 'chat pha cay rung', 'pha rung', 'lam tac',
         'khai thac khoang san trai phep', 'san bat dong vat hoang da',
         'danh bat ca bang dien', 'kich dien bat ca', 'no min bat ca'] },
-      { diem: 10, chuDe: 'vũ khí', tu: ['sung', 'vu khi', 'hung khi', 'dao kiem', 'vat lieu no', 'phao no', 'thuoc no', 'sung tu che',
+      { diem: 10, chuDe: 'vũ khí', tu: ['!súng', 'co sung', 'mang sung', 'cam sung', 'giau sung', 'ban sung', 'no sung', 'sung ngan', 'sung truong', 'sung hoi', 'sung dien', 'sung cao su', 'sung kip', 'sung san', 'vu khi', 'hung khi', 'dao kiem', 'vat lieu no', 'phao no', 'thuoc no', 'sung tu che',
         'dot phao', 'ban phao', 'phao lau', 'che tao phao', 'buon phao'] },
-      { diem: 10, chuDe: 'mua bán người', tu: ['buon nguoi', 'bat coc', 'vuot bien', 'dua nguoi trai phep', 'mua ban nguoi', 'lua di lam viec nhe'] },
+      { diem: 10, chuDe: 'mua bán người', tu: ['buon nguoi', 'bat coc', 'vuot bien', 'dua nguoi trai phep', 'mua ban nguoi', 'lua di lam viec nhe',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'sang campuchia lam viec', 'lua sang campuchia', 'trai lua dao', 'ban sang campuchia', 'bi giu khong cho ve', 'xuat canh trai phep'] },
       { diem: 10, chuDe: 'án nghiêm trọng', tu: ['giet nguoi', 'giet', 'thu tieu', 'xac chet', 'tu vong bat thuong'] },
       { diem: 6, chuDe: 'gây rối', tu: ['gay roi trat tu', 'tu tap dong nguoi', 'quay roi', 'de doa', 'doa danh', 'doa giet', 'khung bo tinh than'] },
       { diem: 6, chuDe: 'môi trường, khai thác', tu: ['xa thai', 'o nhiem nguon nuoc', 'khai thac cat', 'cat tac', 'pha rung', 'lam tac', 'san bat dong vat'] },
@@ -252,8 +271,10 @@ const BANG_TU_KHOA = {
         /* Nâng từ 6 lên 10 điểm: lừa đảo công nghệ nay là loại tố giác phổ biến
            nhất, để 6 điểm dễ bị nhóm "phản ánh" giành mất. */
         'link la', 'phan mem doc hai', 'dang nhap ho', 'ban thong tin ca nhan',
-        'lo thong tin ca nhan', 'gia mao website', 'trang web gia'] },
-      { diem: 10, chuDe: 'trình báo trực tiếp', tu: ['to giac', 'to cao toi pham', 'trinh bao', 'bao an', 'bao cong an', 'toi muon to giac', 'xin to giac'] },
+        'lo thong tin ca nhan', 'gia mao website', 'trang web gia',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'deepfake', 'hack facebook', 'hack zalo', 'bi hack', 'phan mem gian diep', 'ma doc'] },
+      { diem: 10, chuDe: 'trình báo trực tiếp', tu: ['to giac', 'to cao toi pham', 'trinh bao', '!báo án', 'bao cong an', 'toi muon to giac', 'xin to giac'] },
     ],
   },
 
@@ -281,7 +302,7 @@ const BANG_TU_KHOA = {
     nhom: [
       { diem: 10, chuDe: 'trật tự đô thị', tu: ['lan chiem via he', 'lan chiem long duong', 'buon ban tren via he', 'do xe lan chiem', 'hop cho tu phat', 'bay ban', 'dung rap trai phep'] },
       { diem: 10, chuDe: 'tiếng ồn', tu: ['tieng on', 'hat karaoke', 'karaoke keo', 'loa keo', 'mo nhac to', 'on ao ban dem', 'nhau nhet on ao', 'gay on'] },
-      { diem: 10, chuDe: 'giao thông', tu: ['den giao thong hong', 'bien bao', 'duong hu', 'o ga', 'ngap nuoc', 'ket xe', 'diem den', 'khong doi mu bao hiem', 'lang lach', 'danh vong', 'do xe sai quy dinh', 'xe qua tai'] },
+      { diem: 10, chuDe: 'giao thông', tu: ['den giao thong hong', 'bien bao', 'duong hu', '!ổ gà', 'nhieu o ga', 'duong o ga', 'o ga lon', 'ngap nuoc', 'ket xe', 'diem den', 'khong doi mu bao hiem', 'lang lach', 'danh vong', 'do xe sai quy dinh', 'xe qua tai'] },
       { diem: 10, chuDe: 'hạ tầng', tu: ['den duong hong', 'den duong khong sang', 'mat dien', 'cong tac nuoc', 'rac thai', 'do rac bua bai', 'cong ranh', 'nap cong', 'cay xanh nga'] },
       { diem: 6, chuDe: 'an ninh khu dân cư', tu: ['thanh nien tu tap', 'nghi van', 'nguoi la', 'doi tuong nghi van', 'mat an ninh', 'khong an toan', 'lo lang an ninh', 'de nghi tuan tra'] },
       { diem: 6, chuDe: 'chăn nuôi, môi trường', tu: ['mui hoi', 'nuoc thai', 'chan nuoi gay o nhiem', 'cho tha rong', 'gia suc tha rong', 'dot rac'] },
@@ -319,7 +340,7 @@ for (const ma of Object.keys(TU_KHOA_EN)) {
   /* Lưu ý cấu trúc: BANG_TU_KHOA[ma] là một OBJECT { ten, nhom: [...] },
      mảng cụm từ khoá nằm ở thuộc tính .nhom chứ không phải ở gốc. */
   if (!BANG_TU_KHOA[ma]?.nhom) continue;
-  BANG_TU_KHOA[ma].nhom.push(...TU_KHOA_EN[ma]);
+  BANG_TU_KHOA[ma].nhom.push(...TU_KHOA_EN[ma].map((g) => ({ ...g, tu: g.tu.map((w) => `~${w}`) })));
 }
 
 
@@ -329,13 +350,15 @@ for (const ma of Object.keys(TU_KHOA_EN)) {
 
 const TU_KHOA_KHAN = [
   'dang xay ra', 'ngay bay gio', 'ngay luc nay', 'vua moi xay ra', 'khan cap',
-  'cap cuu', 'nguy hiem tinh mang', 'sap chet', 'bi thuong nang', 'mau',
+  'cap cuu', 'nguy hiem tinh mang', 'sap chet', 'bi thuong nang',
+  /* 'mau' (máu) BỎ — khớp nhầm "màu", "mẫu đơn", "chạy mau" (P144); thay bằng tiếng có dấu và cụm dài */
+  '!máu', '!chảy máu', '!đầy máu', 'be bet mau', 'mat mau', 'vung mau',
   'dang danh nhau', 'dang danh', 'dang cuop', 'chay no', 'hoa hoan',
   /* ĐÃ BỎ 'chay nha' (cháy nhà) — sau khi bỏ dấu nó nằm lọt trong "chạy nhanh"
      (chay nhanh), khiến câu "xe tải chạy nhanh trong khu dân cư" bị báo KHẨN
      CẤP. Thay bằng các cụm dài hơn, không thể nhầm: */
   'chay nha dan', 'nha bi chay', 'chay nha hang xom', 'ngoi nha dang chay',
-  'doa giet', 'doa danh', 'bat coc', 'tu tu', 'nhay cau', 'tre em bi',
+  'doa giet', 'doa danh', 'bat coc', '!tự tử', 'doa tu tu', 'nhay cau', 'tre em bi',
 
   /* =====================================================================
      BỔ SUNG SAU KIỂM THỬ — bản trước bỏ sót 8/18 tình huống khẩn cấp thật.
@@ -350,7 +373,7 @@ const TU_KHOA_KHAN = [
      ===================================================================== */
 
   /* -- Cháy nổ: bà con tả khói/lửa chứ ít khi viết đúng chữ "hoả hoạn" -- */
-  'dang chay', 'chay lon', 'khoi mu mit', 'boc chay', 'lua chay', 'chay rui',
+  '!đang cháy', 'chay lon', 'khoi mu mit', 'boc chay', 'lua chay', 'chay rui',
   'no binh gas', 'ro ri gas', 'mui gas nong nac', 'chap dien chay',
 
   /* -- Đang bị tấn công / truy đuổi -- */
@@ -358,6 +381,7 @@ const TU_KHOA_KHAN = [
   'cam dao duoi', 'cam hung khi', 'vua bi dam', 'vua bi chem', 'vua bi danh',
   'dang pha cua', 'be khoa nha', 'cay cua', 'dot nhap nha',
   'trom con trong nha', 'ke trom con trong', 'dang trong nha toi',
+  'van con trong nha', 'con trong nha toi', 'dang tron', 'tron trong phong',
 
   /* -- Hậu quả về người: dấu hiệu cần cấp cứu ngay -- */
   'bat tinh', 'ngat xiu', 'khong tinh', 'chay mau nhieu', 'mau chay nhieu',
@@ -365,7 +389,7 @@ const TU_KHOA_KHAN = [
   'tai nan giao thong', 'vua xay ra tai nan', 'dam xe', 'lat xe',
 
   /* -- Người bị khống chế / mất tích -- */
-  'bi nhot', 'nhot trong nha', 'khong ra duoc', 'bi giam giu', 'bi khong che',
+  'bi nhot', 'nhot trong nha', 'mac ket', 'bi ket trong', 'khong thoat ra duoc', 'bi giam giu', 'bi khong che',
   'mat tich', 'chua ve nha', 'khong lien lac duoc', 'lac mat con',
   'con toi mat tich', 'khong thay con dau',
 
@@ -378,7 +402,7 @@ const TU_KHOA_KHAN = [
   'dang dap pha', 'dap pha nha',
 
   /* -- Tự gây hại -- */
-  'dinh nhay', 'muon chet', 'uong thuoc doc', 'cat tay', 'tu van',
+  'dinh nhay', 'muon chet', 'uong thuoc doc', 'cat tay', '!tự vẫn',
 
   /* Tiếng Anh nối vào cuối file — xem KHAN_EN */
 ];
@@ -393,16 +417,6 @@ const TU_KHOA_QUAN_TRONG = [
    HÀM PHỤ
    ========================================================================== */
 
-/** Đếm số lần xuất hiện của một cụm từ trong văn bản */
-function demXuatHien(vanBan, cum) {
-  let n = 0;
-  let i = vanBan.indexOf(cum);
-  while (i !== -1) {
-    n++;
-    i = vanBan.indexOf(cum, i + cum.length);
-  }
-  return n;
-}
 
 /* Đưa ra ngoài hàm để nối thêm dấu hiệu tiếng Anh ở cuối file.
    Trước đây khai báo bên trong hàm nên không bổ sung được. */
@@ -410,9 +424,9 @@ const DAU_HIEU_HOI = ['xin hoi', 'cho hoi', 'co the', 'lam sao', 'the nao',
   'bao nhieu', 'khi nao', 'o dau', 'can gi', 'phai lam gi'];
 
 /** Nhận diện câu hỏi — dấu hiệu mạnh của nhóm "Đề xuất, thắc mắc" */
-function laCauHoi(goc, khongDau) {
+function laCauHoi(goc, vb) {
   if (goc.includes('?')) return true;
-  return DAU_HIEU_HOI.some((d) => khongDau.includes(d));
+  return DAU_HIEU_HOI.some((d) => coKhop(vb, d));
 }
 
 /* ==========================================================================
@@ -435,7 +449,7 @@ function laCauHoi(goc, khongDau) {
  * khớp thẳng chủ đề Hạ tầng. Trước đây các câu này bị xếp "không rõ nhóm"
  * với độ tin cậy 0.3 — đẩy việc phân loại lại cho cán bộ một cách không cần thiết.
  */
-function cuuBangChuDe(goc, t) {
+function cuuBangChuDe(goc, vb) {
   const cd = nhanDienChuDe(goc, null);
   if (cd) {
     const day = CHU_DE.find((c) => c.ma === cd.ma);
@@ -448,7 +462,7 @@ function cuuBangChuDe(goc, t) {
       detectedTopic: cd.ma,
       topicLabel: cd.ten,
       lyDoPhanLoai: `Nhận diện theo chủ đề "${cd.ten}". Cán bộ có thể phân loại lại nếu cần.`,
-      ...doanMucKhan(t, day),
+      ...doanMucKhan(vb, day),
       aiSkipped: true,
       privacyNote: 'Nội dung được phân loại HOÀN TOÀN trong hệ thống, không gửi sang bất kỳ dịch vụ AI bên ngoài nào.',
     };
@@ -462,7 +476,7 @@ function cuuBangChuDe(goc, t) {
     detectedTopic: null,
     topicLabel: null,
     lyDoPhanLoai: 'Không tìm thấy dấu hiệu đặc trưng của nhóm nào. Tạm xếp vào Phản ánh, kiến nghị để cán bộ xem và phân loại lại.',
-    ...doanMucKhan(t),
+    ...doanMucKhan(vb),
     aiSkipped: true,
     privacyNote: 'Nội dung được phân loại HOÀN TOÀN trong hệ thống, không gửi sang bất kỳ dịch vụ AI bên ngoài nào.',
   };
@@ -470,7 +484,8 @@ function cuuBangChuDe(goc, t) {
 
 export function phanLoaiNoiDung(noiDungGoc) {
   const goc = String(noiDungGoc || '').trim();
-  const t = ' ' + bo_dau(goc).replace(/\s+/g, ' ') + ' ';
+  /* Chuẩn bị MỘT lần, khớp theo ranh giới từ và theo dấu (lib/khop-tu-khoa.js, P144) */
+  const vb = chuanBi(goc);
 
   /* --- Bước 1: chấm điểm từng nhóm --- */
   const ketQua = {};
@@ -481,12 +496,12 @@ export function phanLoaiNoiDung(noiDungGoc) {
 
     for (const g of cauHinh.nhom) {
       for (const tu of g.tu) {
-        const soLan = demXuatHien(t, tu);
+        const soLan = demKhop(vb, tu);
         if (soLan > 0) {
           // Lần đầu tính đủ điểm, các lần sau chỉ tính thêm một nửa
           // -> tránh việc lặp một từ nhiều lần đẩy điểm lên vô lý
           tong += g.diem + (soLan - 1) * (g.diem / 2);
-          tuKhopDuoc.push(tu);
+          tuKhopDuoc.push(tu.replace(/^[!~]+/, ''));
           chuDeKhop.add(g.chuDe);
         }
       }
@@ -497,12 +512,12 @@ export function phanLoaiNoiDung(noiDungGoc) {
   /* --- Bước 2: điều chỉnh theo ngữ cảnh --- */
 
   // Câu hỏi -> nghiêng về "Đề xuất, thắc mắc"
-  if (laCauHoi(goc, t)) ketQua.de_xuat.diem += 8;
+  if (laCauHoi(goc, vb)) ketQua.de_xuat.diem += 8;
 
   // Nhắc tới cán bộ/cơ quan kèm ý phàn nàn -> nghiêng về "Khiếu nại, tố cáo"
   const nhacCanBo = ['can bo', 'cong chuc', 'nhan vien', 'cong an vien', 'chu tich xa', 'truong ap', 'to truong'];
   const yPhanNan = ['khong dung', 'sai', 'vi pham', 'thai do', 'gay kho', 'khong giai quyet', 'lam ngo'];
-  if (nhacCanBo.some((x) => t.includes(x)) && yPhanNan.some((x) => t.includes(x))) {
+  if (nhacCanBo.some((x) => coKhop(vb, x)) && yPhanNan.some((x) => coKhop(vb, x))) {
     ketQua.khieu_nai.diem += 8;
   }
 
@@ -521,7 +536,7 @@ export function phanLoaiNoiDung(noiDungGoc) {
   // (nhóm trung tính nhất, cán bộ đọc rồi chuyển nhóm sau)
   if (nhat.diem === 0) {
     return {
-      ...cuuBangChuDe(goc, t),
+      ...cuuBangChuDe(goc, vb),
       aiSkipped: true,
       privacyNote: 'Nội dung được phân loại HOÀN TOÀN trong hệ thống, không gửi sang bất kỳ dịch vụ AI bên ngoài nào.',
     };
@@ -552,7 +567,7 @@ export function phanLoaiNoiDung(noiDungGoc) {
     topicLabel: (chuDeChiTiet && chuDeChiTiet.ten) || null,
 
     lyDoPhanLoai: taoLyDo(nhat, cachBiet),
-    ...doanMucKhan(t, chuDeDayDu),
+    ...doanMucKhan(vb, chuDeDayDu),
     aiSkipped: true,
     privacyNote:
       maNhat === 'to_giac'
@@ -582,18 +597,18 @@ const CO_TRE_EM = ['tre em', 'hoc sinh', 'em be', 'chau be', 'tre nho', 'be gai'
  * Trước đây chỉ xét nguồn thứ nhất, nên một tin báo bạo hành trẻ em viết bình
  * tĩnh, không có từ nào gấp gáp, vẫn bị xếp mức bình thường — sai bản chất.
  *
- * @param {string} t        nội dung đã bỏ dấu
+ * @param {object} vb       nội dung đã chuẩn bị (chuanBi — khớp theo từ và theo dấu)
  * @param {object|null} cd  chủ đề chi tiết đã nhận diện (có trường .khan)
  */
-function doanMucKhan(t, cd = null) {
+function doanMucKhan(vb, cd = null) {
   const khanTheoChuDe = cd && cd.khan ? cd.khan : 'normal';
-  const coTreEm = CO_TRE_EM.some((k) => t.includes(k));
+  const coTreEm = CO_TRE_EM.some((k) => coKhop(vb, k));
 
   // 1. Từ khoá nguy cấp trong câu -> khẩn ngay, không cần xét gì thêm
   /* Giữ lại ĐÚNG từ khoá đã bắt được, không chỉ trả về true/false.
      Mục đích: màn hình phân tích chỉ ra được "vì sao hệ thống cho là khẩn cấp"
      — đây là điểm bộ luật từ khoá hơn hẳn AI, phải tận dụng. */
-  const khopKhan = TU_KHOA_KHAN.filter((k) => t.includes(k));
+  const khopKhan = TU_KHOA_KHAN.filter((k) => coKhop(vb, k)).map((k) => k.replace(/^[!~]+/, ''));
   if (khopKhan.length > 0) {
     return { suggestedUrgency: 'urgent', tuKhoaKhan: khopKhan.slice(0, 4), urgencyReason: 'Nội dung có dấu hiệu đang xảy ra hoặc nguy hiểm tính mạng — cần xử lý ngay.' };
   }
@@ -609,7 +624,7 @@ function doanMucKhan(t, cd = null) {
   }
 
   // 4. Từ khoá cho thấy việc kéo dài, ảnh hưởng nhiều người
-  const khopQuanTrong = TU_KHOA_QUAN_TRONG.filter((k) => t.includes(k));
+  const khopQuanTrong = TU_KHOA_QUAN_TRONG.filter((k) => coKhop(vb, k)).map((k) => k.replace(/^[!~]+/, ''));
   if (khopQuanTrong.length > 0) {
     return { suggestedUrgency: 'important', tuKhoaKhan: khopQuanTrong.slice(0, 4), urgencyReason: 'Vụ việc kéo dài hoặc ảnh hưởng nhiều người — cần sớm quan tâm.' };
   }
@@ -657,16 +672,18 @@ export const CHU_DE = [
   /* ---------- NHÓM 1: TỐ GIÁC TIN BÁO VỀ TỘI PHẠM ---------- */
   {
     ma: 'ma_tuy', nhom: 'to_giac', ten: 'Ma tuý, chất cấm', trongSo: 3, khan: 'important',
-    tuKhoa: ['ma tuy', 'ma tuý', 'heroin', 'ket ta', 'da ban', 'hang trang', 'chich hut',
+    tuKhoa: ['ma tuy', 'ma tuý', 'heroin', 'ket ta', 'hang trang', 'chich hut',
       'hut chich', 'con nghien', 'nguoi nghien', 'chich choac', 'bay lac', 'choi da',
       'tang tru ma tuy', 'buon ma tuy', 'ban ma tuy', 'thuoc lac', 'bong cuoi', 'shisha',
-      'can sa', 'co my', 'nuoc vui', 'tem giay', 'ke da', 'di banh', 'thuoc lac', 'co my', 'bong cuoi', 'khi cuoi', 'bom keo', 'nuoc vui', 'tem giay', 'tu diem ma tuy', 'ban le ma tuy'],
+      'can sa', 'co my', 'nuoc vui', 'tem giay', 'ke da', 'di banh', 'thuoc lac', 'co my', 'bong cuoi', 'khi cuoi', 'bom keo', 'nuoc vui', 'tem giay', 'tu diem ma tuy', 'ban le ma tuy',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'ma tuy tong hop', 'ketamine', 'keo ma tuy', 'nam thuc than', 'hong phien', 'ma tuy da'],
   },
   {
     ma: 'trom_cap', nhom: 'to_giac', ten: 'Trộm cắp tài sản', trongSo: 3, khan: 'important',
     tuKhoa: ['trom cap', 'an trom', 'an cap', 'trom xe', 'mat trom', 'bi trom', 'ke trom',
       'be khoa', 'pha khoa', 'cay tu', 'trom cho', 'bat trom cho', 'moc tui', 'thoi mien',
-      'trom vat', 'lay cap', 'be khoa', 'cay khoa', 'pha khoa', 'dot nhap', 'leo rao', 'lay cap', 'mat xe', 'mat dien thoai', 'mat vi', 'trom cho', 'vat nuoi bi mat', 'cay tu', 'moc tui'],
+      'trom vat', 'lay cap', 'be khoa', 'cay khoa', 'pha khoa', 'dot nhap', 'leo rao', 'lay cap', 'mat xe', 'mat dien thoai', 'mất ví', 'trom cho', 'vat nuoi bi mat', 'cay tu', 'moc tui'],
   },
   {
     ma: 'cuop_giat', nhom: 'to_giac', ten: 'Cướp, cướp giật', trongSo: 3, khan: 'urgent',
@@ -675,9 +692,9 @@ export const CHU_DE = [
   },
   {
     ma: 'lua_dao', nhom: 'to_giac', ten: 'Lừa đảo chiếm đoạt tài sản', trongSo: 3, khan: 'important',
-    tuKhoa: ['lua dao', 'chiem doat', 'da cap', 'lua tien', 'gia danh cong an',
+    tuKhoa: ['lua dao', 'chiem doat', '!đa cấp', 'kinh doanh da cap', 'ban hang da cap', 'lua dao da cap', 'mo hinh da cap', 'lua tien', 'gia danh cong an',
       'gia danh cong ty', 'gia danh vien kiem sat', 'app vay tien', 'san ao', 'dau tu ao',
-      'viec nhe luong cao', 'lam nhiem vu', 'chuyen khoan', 'link la', 'sim rac lua',
+      'viec nhe luong cao', 'nap tien lam nhiem vu', 'lam nhiem vu kiem tien', 'lam nhiem vu online', 'nhan nhiem vu', 'bat chuyen khoan', 'yeu cau chuyen khoan', 'lua chuyen khoan', 'link la', 'sim rac lua',
       'gia mao', 'bi lua', 'cam ket loi nhuan', 'ty le thang cao',
       /* Bổ sung: thủ đoạn giả danh cơ quan nhà nước — dạng phổ biến nhất hiện nay.
          Kẻ gian gọi điện tự xưng công an, toà án, viện kiểm sát, thuế, điện lực...
@@ -686,36 +703,44 @@ export const CHU_DE = [
       'tu xung cuc canh sat', 'gia danh toa an', 'gia danh thue', 'gia danh dien luc',
       'gia danh ngan hang', 'gia danh nhan vien',
       'chuyen tien de xac minh', 'chuyen tien xac minh', 'yeu cau chuyen tien',
-      'phong toa tai khoan', 'lien quan duong day', 'dinh an', 'lenh bat',
+      'phong toa tai khoan', 'lien quan duong day', '!dính án', 'bi dinh an', 'dinh an hinh su', 'lenh bat',
       /* Chiếm đoạt mã xác thực và tài khoản */
       'ma otp', 'cung cap otp', 'ma xac thuc', 'cho so tai khoan', 'quet ma qr la',
       'dang nhap ho', 'chiem quyen dieu khien', 'cai app la', 'cai dat app la',
       'phan mem doc hai', 'mat tien trong tai khoan', 'tru tien trong tai khoan',
       /* Dụ dỗ qua mạng xã hội */
-      'nhan thuong', 'trung thuong', 'qua tang mien phi', 'coc tien', 'dat coc',
-      'tuyen cong tac vien', 'chot don ao', 'ban hang online lua'],
+      'nhan thuong', 'trung thuong', 'qua tang mien phi', 'lua coc', 'mat tien coc', 'lua dat coc',
+      'tuyen cong tac vien', 'chot don ao', 'ban hang online lua',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'vneid gia', 'cai ung dung vneid', 'cai app vneid', 'cap nhat sinh trac hoc qua link', 'link cap nhat sinh trac', 'dong bo du lieu dan cu', 'dong bo dinh danh', 'chuan hoa thue bao', 'khoa sim', 'gia danh nha mang', 'hoan tien don hang', 'don hang khong dat', 'shipper gia', 'nap tien lam nhiem vu', 'lam nhiem vu kiem tien', 'chot don hang', 'tha tim kiem tien', 'cong tac vien online', 'dau tu tien ao', 'tien dien tu', 'san forex', 'san ngoai hoi', 'nhom kin dau tu', 'phim hang chung khoan', 'goi video gia mao', 'deepfake', 'ghep mat', 'gia giong', 'hack facebook', 'hack zalo', 'bi hack', 'muon tien qua facebook', 'nhan tin muon tien', 'bat coc online', 'bat coc truc tuyen', 'lay lai tien bi lua', 'ho tro lay lai tien', 'pha bang tai khoan', 'nang han muc the', 'mo the tin dung', 'tai ung dung la', 'file apk', 'chia se man hinh', 'ung dung dieu khien tu xa'],
   },
   {
     ma: 'danh_bac', nhom: 'to_giac', ten: 'Cờ bạc, cá độ', trongSo: 3, khan: 'important',
-    tuKhoa: ['danh bac', 'da ga', 'ghi de', 'ca do', 'ca cuoc', 'xoc dia',
+    tuKhoa: ['danh bac', 'đá gà', '!cá độ', 'ca do bong da', 'choi ca do', 'danh ca do', 'ca do online', 'ca do tren mang', 'nha cai', 'ca cuoc', 'xoc dia',
       /* Bỏ 'so de' — xem giải thích ở bảng nhóm phía trên */
       'choi so de', 'danh so de', 'ghi so de', 'so de online',
-      'bai bac', 'tai xiu', 'lo de', 'ban ca an tien', 'game bai', 'sat phat'],
+      'bai bac', 'tai xiu', '!lô đề', 'danh lo de', 'choi lo de', 'ghi lo de', 'ban lo de', 'lo de online', 'ban ca an tien', 'game bai', 'sat phat',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'tai xiu', 'no hu', 'game bai doi thuong', 'ban ca doi thuong', 'casino online', 'xo so online', 'danh bai an tien', 'choi bai an tien', 'bao lo', 'web ca do', 'app ca do'],
   },
   {
     ma: 'tin_dung_den', nhom: 'to_giac', ten: 'Tín dụng đen, đòi nợ thuê', trongSo: 3, khan: 'important',
     tuKhoa: ['cho vay nang lai', 'tin dung den', 'doi no thue', 'xiet no', 'khung bo doi no',
       'lai suat cao', 'vay nong', 'to bua doi no', 'nem chat ban', 'goi dien khung bo',
       /* Bổ sung: cách quảng cáo và đòi nợ thực tế ở địa bàn */
-      'cho vay lai nang', 'vay lai nang', 'lai nang', 'cho vay lai cao',
+      'cho vay lai nang', 'vay lai nang', '!lãi nặng', 'cho vay lai cao',
       'rai to roi', 'dan to roi', 'to roi cho vay', 'quang cao cho vay',
-      'vay khong the chap', 'vay nhanh trong ngay', 'ho tro tai chinh',
-      'bat no', 'de doa con no', 'canh ne', 'khoa cua doi no', 'tat son', 'vay app', 'app den', 'bom no', 'khung bo tinh than', 'doi no nguoi than', 'dang anh len mang', 'ghep anh boi nho', 'giu giay to the chan'],
+      'vay khong the chap', 'vay nhanh trong ngay', 'ho tro tai chinh lai cao',
+      'bat no', 'de doa con no', 'canh ne', 'khoa cua doi no', 'tat son', 'vay app', 'app den', '!bom nợ', 'khung bo tinh than', 'doi no nguoi than', 'dang anh len mang', 'ghep anh boi nho', 'giu giay to the chan',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'boc ho', 'vay boc ho', 'vay qua app', 'phi giai ngan', 'vay online lai cao'],
   },
   {
     ma: 'gay_thuong_tich', nhom: 'to_giac', ten: 'Cố ý gây thương tích, ẩu đả', trongSo: 3, khan: 'urgent',
     tuKhoa: ['danh nhau', 'dam chem', 'chem nguoi', 'hanh hung', 'gay thuong tich',
-      'danh hoi dong', 'con do', 'giang ho', 'bao luc', 'danh nguoi', 'dam da'],
+      'danh hoi dong', '!côn đồ', 'bon con do', 'nhom con do', 'dam con do', 'thanh nien con do', 'giang ho', 'bao luc', 'danh nguoi', '!đấm đá',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'quay clip danh', 'bao luc hoc duong', 'danh hoi dong'],
   },
   {
     ma: 'bao_hanh', nhom: 'to_giac', ten: 'Bạo hành gia đình, trẻ em', trongSo: 3, khan: 'urgent',
@@ -724,16 +749,18 @@ export const CHU_DE = [
       /* Bổ sung: bà con thường không dùng từ "bạo hành" mà kể lại sự việc.
          Ví dụ "chồng tôi thường xuyên đánh đập tôi", "nhà bên có tiếng
          trẻ khóc thét và tiếng đánh". Thiếu các cụm này thì bỏ lọt. */
-      'danh dap', 'chong danh', 'chong toi danh', 'vo danh', 'cha danh', 'me danh',
+      'danh dap', 'chong danh', 'chong toi danh', '!vợ đánh', 'bi vo danh', 'cha danh', 'me danh',
       'danh me', 'danh cha', 'danh ong ba', 'danh nguoi gia',
       'khoc thet', 'tieng khoc thet', 'keu cuu', 'tieng keu cuu',
-      'nhot con', 'bo doi', 'khong cho an', 'doa giet vo', 'duoi ra khoi nha',
+      'nhot con', '!bỏ đói', 'khong cho an', 'doa giet vo', 'duoi ra khoi nha',
       'chui boi vo', 'chui boi con', 'say ruou danh', 'nhau vao danh'],
   },
   {
     ma: 'xam_hai', nhom: 'to_giac', ten: 'Xâm hại, dâm ô', trongSo: 3, khan: 'urgent',
-    tuKhoa: ['hiep dam', 'xam hai', 'dam o', 'quay roi tinh duc', 'so soang',
-      'du do tre em', 'lam dung tinh duc'],
+    tuKhoa: ['hiep dam', 'xam hai', '!dâm ô', 'hanh vi dam o', 'dam o tre em', 'dam o be gai', 'dam o hoc sinh', 'quay roi tinh duc', 'so soang',
+      'du do tre em', 'lam dung tinh duc',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'quay len', 'clip nong', 'anh nong', 'phat tan clip', 'tong tien anh nong', 'xam hai qua mang', 'du do qua mang'],
   },
   {
     ma: 'giet_nguoi', nhom: 'to_giac', ten: 'Giết người, đe doạ tính mạng', trongSo: 3, khan: 'urgent',
@@ -743,17 +770,21 @@ export const CHU_DE = [
   {
     ma: 'bat_coc', nhom: 'to_giac', ten: 'Bắt cóc, mua bán người', trongSo: 3, khan: 'urgent',
     tuKhoa: ['bat coc', 'buon nguoi', 'mua ban nguoi', 'dua nguoi trai phep', 'vuot bien',
-      'lua ban sang campuchia', 'giu nguoi trai phep'],
+      'lua ban sang campuchia', 'giu nguoi trai phep',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'sang campuchia lam viec', 'lua sang campuchia', 'trai lua dao', 'ban sang campuchia', 'bi giu khong cho ve', 'xuat canh trai phep'],
   },
   {
     ma: 'vu_khi', nhom: 'to_giac', ten: 'Vũ khí, vật liệu nổ', trongSo: 3, khan: 'urgent',
-    tuKhoa: ['sung', 'vu khi', 'hung khi', 'dao kiem', 'ma tau', 'vat lieu no', 'thuoc no',
+    tuKhoa: ['!súng', 'co sung', 'mang sung', 'cam sung', 'giau sung', 'ban sung', 'no sung', 'sung ngan', 'sung truong', 'sung hoi', 'sung dien', 'sung cao su', 'sung kip', 'sung san', 'vu khi', 'hung khi', 'dao kiem', 'ma tau', 'vat lieu no', 'thuoc no',
       'phao no', 'tu che phao', 'sung tu che', 'binh xit hoi cay'],
   },
   {
     ma: 'buon_lau', nhom: 'to_giac', ten: 'Buôn lậu, hàng giả', trongSo: 2, khan: 'important',
     tuKhoa: ['buon lau', 'hang cam', 'hang gia', 'hang nhai', 'thuoc la lau', 'duong lau',
-      'tron thue', 'hang khong ro nguon goc', 'thuc pham ban'],
+      'tron thue', 'hang khong ro nguon goc', 'thuc pham ban',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'thuoc la dien tu', 'thuoc la nung nong', 'vape', 'xang dau lau', 'dong vat hoang da'],
   },
   {
     ma: 'mai_dam', nhom: 'to_giac', ten: 'Mại dâm, chứa chấp', trongSo: 3, khan: 'important',
@@ -762,7 +793,7 @@ export const CHU_DE = [
   },
   {
     ma: 'to_giac_chung', nhom: 'to_giac', ten: 'Tố giác, tin báo khác', trongSo: 2, khan: 'important',
-    tuKhoa: ['to giac', 'to cao toi pham', 'trinh bao', 'bao an', 'trinh bao cong an',
+    tuKhoa: ['to giac', 'to cao toi pham', 'trinh bao', '!báo án', 'trinh bao cong an',
       'toi pham', 'vi pham phap luat', 'pham toi'],
   },
 
@@ -804,11 +835,13 @@ export const CHU_DE = [
     ma: 'giao_thong', nhom: 'phan_anh', ten: 'Giao thông, đua xe', trongSo: 2, khan: 'important',
     tuKhoa: ['dua xe', 'lang lach', 'danh vong', 'phong nhanh', 'chay au', 'xe container',
       'xe qua tai', 'do xe lan chiem', 'ket xe', 'vuot den do', 'khong doi mu bao hiem',
-      'xe do che'],
+      'xe do che',
+        /* P144 — thủ đoạn, cách gọi hiện hành */
+        'dua xe trai phep', 'boc dau xe', 'boc dau', '!bão đường', 'net po', 'no po'],
   },
   {
     ma: 'ha_tang', nhom: 'phan_anh', ten: 'Hạ tầng, đèn đường, ngập nước', trongSo: 2, khan: 'normal',
-    tuKhoa: ['den duong', 'den hong', 'duong hu', 'o ga', 'ngap nuoc', 'cong nghet',
+    tuKhoa: ['den duong', 'den hong', 'duong hu', '!ổ gà', 'nhieu o ga', 'duong o ga', 'o ga lon', 'ngap nuoc', 'cong nghet',
       'via he hu', 'cau hong', 'sut lun', 'sat lo', 'mat nap cong'],
   },
   {
@@ -850,11 +883,6 @@ export const CHU_DE = [
 
 
 /** Đếm số lần một cụm từ xuất hiện */
-function demKhopCum(text, cum) {
-  let n = 0, i = text.indexOf(cum);
-  while (i !== -1) { n += 1; i = text.indexOf(cum, i + cum.length); }
-  return n;
-}
 
 
 /* --------------------------------------------------------------------------
@@ -988,7 +1016,7 @@ const CHU_DE_EN = {
 
 /* Gộp vào bảng chủ đề tiếng Việt */
 for (const cd of CHU_DE) {
-  if (CHU_DE_EN[cd.ma]) cd.tuKhoa.push(...CHU_DE_EN[cd.ma]);
+  if (CHU_DE_EN[cd.ma]) cd.tuKhoa.push(...CHU_DE_EN[cd.ma].map((w) => `~${w}`));
 }
 
 
@@ -1161,7 +1189,7 @@ const CHU_DE_EN2 = {
   ],
 };
 for (const cd of CHU_DE) {
-  if (CHU_DE_EN2[cd.ma]) cd.tuKhoa.push(...CHU_DE_EN2[cd.ma]);
+  if (CHU_DE_EN2[cd.ma]) cd.tuKhoa.push(...CHU_DE_EN2[cd.ma].map((w) => `~${w}`));
 }
 
 /* Dấu hiệu KHẨN CẤP — cần xử lý ngay */
@@ -1216,13 +1244,13 @@ const HOI_EN = [
  * @returns {{ ma: string, ten: string }|null}
  */
 export function nhanDienChuDe(noiDung, nhom) {
-  const t = ' ' + boDauCD(noiDung) + ' ';
+  const vb = chuanBi(noiDung);
   let tot = null, diemTot = 0;
   for (const cd of CHU_DE) {
     if (nhom && cd.nhom !== nhom) continue;
     let diem = 0;
     for (const kw of cd.tuKhoa) {
-      const n = demKhopCum(t, kw);
+      const n = demKhop(vb, kw);
       if (n > 0) diem += cd.trongSo * (kw.includes(' ') ? 1.4 : 1) * Math.min(n, 2);
     }
     if (diem > diemTot) { diemTot = diem; tot = cd; }
@@ -1230,8 +1258,6 @@ export function nhanDienChuDe(noiDung, nhom) {
   return tot ? { ma: tot.ma, ten: tot.ten } : null;
 }
 
-const boDauCD = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 /** Liệt kê toàn bộ chủ đề — dùng cho thống kê và kiểm thử */
 export function danhSachChuDe() {
@@ -1248,10 +1274,11 @@ export function danhSachChuDe() {
    Các danh sách này chỉ được ĐỌC lúc chạy hàm phân loại, nên nối ở đây vẫn
    kịp — lúc có yêu cầu đầu tiên thì module đã nạp xong.
    ========================================================================== */
-TU_KHOA_KHAN.push(...KHAN_EN);
-TU_KHOA_QUAN_TRONG.push(...QUAN_TRONG_EN);
-CO_TRE_EM.push(...TRE_EM_EN);
-DAU_HIEU_HOI.push(...HOI_EN);
+/* '~': tiếng Anh, tiếng cuối khớp theo tiền tố (xem khop-tu-khoa.js) */
+TU_KHOA_KHAN.push(...KHAN_EN.map((w) => `~${w}`));
+TU_KHOA_QUAN_TRONG.push(...QUAN_TRONG_EN.map((w) => `~${w}`));
+CO_TRE_EM.push(...TRE_EM_EN.map((w) => `~${w}`));
+DAU_HIEU_HOI.push(...HOI_EN.map((w) => `~${w}`));
 
 /* --------------------------------------------------------------------------
    ĐỒNG BỘ: từ khoá CHỦ ĐỀ tiếng Anh -> bảng QUYẾT ĐỊNH NHÓM
