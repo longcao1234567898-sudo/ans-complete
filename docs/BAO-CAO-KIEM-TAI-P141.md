@@ -1,7 +1,7 @@
 # Báo cáo đo tải — 80.000 người/ngày trên bản sao chạy thật (P141)
 
 Đo ngày **2026-12-02**, mã nguồn nhánh `claude/tender-bell-t2ds24` (ngày 1 trên `631bfed`; ngày 2
-trở đi có thêm P143, P144). Mọi con số dưới đây là **số đo của lần chạy đó** — chạy lại bằng
+trở đi có thêm P143, P144; ngày 4 có thêm P145). Mọi con số dưới đây là **số đo của lần chạy đó** — chạy lại bằng
 [`kiem-tai/`](../kiem-tai/README.md) để có số của bản mã hiện tại.
 
 > Câu hỏi của người vận hành: *"chạy đi chạy lại trong môi trường thử với dân số 80k người 1 ngày"*.
@@ -16,8 +16,9 @@ trở đi có thêm P143, P144). Mọi con số dưới đây là **số đo c�
    20–36 s, Nginx cạn kết nối, chỉ 78% người vào trang chủ tải đủ dữ liệu. Nguyên nhân: ba truy vấn quét theo số tin ở MỖI yêu cầu (bản đồ,
    dọn mã xác minh, thống kê trang chủ — ND-126..128) và `worker_connections` mặc định (ND-129).
    Với giả định nặng ở mục 3 (~10.000 tin/ngày) thì tới mức này sau 3 ngày; nếu thực tế chỉ
-   bằng 1/10 thì khoảng **một tháng**. **Phải sửa ND-126..129
-   trước khi quảng bá rộng.**
+   bằng 1/10 thì khoảng **một tháng**. **Đã sửa ở P145 và đo lại (ngày 4, CSDL 29.000 → 42.000
+   tin): 0 lỗi, 100% người vào trang chủ tải đủ, MySQL trung bình 32% (ngày 3: 65%)** — mục 4.
+   Máy Viettel cần cập nhật bản mới và chạy ba lệnh Nginx mới ở B9.
 3. **Không mất tin, không lộ danh tính — kể cả ngày 3 lúc quá tải.** Sau mỗi ngày, số tin trong CSDL khớp tuyệt đối số tin
    bộ sinh tải được nhận; 0 mã tra cứu trùng; 0 tin có tên chưa mã hoá; 0 IP thô; mọi lượt xem
    danh tính đều có nhật ký; máy chủ không sập lần nào. Ngày 3 có 1 deadlock — MySQL tự lùi một câu
@@ -129,6 +130,34 @@ Truy vấn tốn thời gian CSDL nhất trong ngày 3 (performance_schema):
 
 Ba truy vấn này nhanh khi bảng nhỏ (ngày 1–2) nên phép đo một ngày không thấy; chạy lặp mới lộ ra.
 
+### Ngày 4 — sau khi sửa ND-126..129 (P145)
+
+Y cấu hình ngày 3, mã có P145 (bộ nhớ tạm gộp yêu cầu cho bản đồ và số liệu trang chủ, dọn mã
+xác minh theo nhịp, Nginx `worker_connections 4096`). CSDL bắt đầu 29.038 tin, kết thúc 42.304.
+
+| | Ngày 3 | **Ngày 4** |
+|---|---|---|
+| Người / yêu cầu | 80.000 / 1.107.437 | 80.000 / 1.123.561 |
+| Lỗi đường truyền + 5xx (mã 0, 500) | 116.618 | **0** |
+| Vào trang chủ tải đủ dữ liệu | 78,4% | **100%** |
+| Gửi tin có tên / ẩn danh thành công | 83,3% / 97,5% | **93,0% / 98,6%** — phần hỏng chỉ còn 429 "vừa gửi rồi" (ND-118) và 4 số không phải di động |
+| CPU máy chủ TB / đỉnh; MySQL TB | 52% / 94%; 65% | 59% / 98%; **32%** |
+| Khung 10 s có p95 > 1 s | 131 / 289 | **30 / 289** — đều trong 20–22h giả lập |
+| p95 trung vị theo giờ, 8h–19h giả lập | 0,6–4 s | **0,11–0,43 s** |
+| Bản đồ công khai | ~415 ms mỗi lần gộp ở CSDL, gộp ở mọi lượt xem | p95 145 ms |
+| Nginx cạn `worker_connections` | 2.404 lần | **0** |
+| Toàn vẹn CSDL | đạt | **đạt** — 13.266 tin khớp tuyệt đối, 0 mã trùng, 0 danh tính chưa mã hoá, 0 deadlock |
+
+Thời gian CSDL nay rải đều, không còn truy vấn công khai nào quét theo số tin; nặng nhất còn lại
+là trang thống kê của cán bộ (~500 ms × 251 lần — cố ý để lại, ghi ở NO-KY-THUAT ND-128).
+
+**Trần kế tiếp là CPU, không phải CSDL.** Khung đỉnh tối 20–22h giả lập (~750 yêu cầu/giây khi
+tua 30 lần): hai nhân của máy chủ Node + Nginx 95–97%, MySQL ~33%; p95 lên 1–5 s, đuôi dài nhất
+rơi vào gửi tin và xin/nhập mã (p95 gửi tin 29 s) — các lời gọi có băm scrypt (~82 ms CPU mỗi
+lần, cố ý chậm để chống dò PIN và mã). Ở tốc độ thật đỉnh tối chỉ ~25 yêu cầu/giây, tức khoảng
+1/30 mức này. Muốn chịu dồn dập gấp hàng chục lần (vụ việc nóng, phát QR đại trà) thì nâng máy
+lên 4 vCPU, không cần sửa mã.
+
 ## 5. Kiểm chức năng trên trình duyệt thật (Playwright)
 
 | Kiểm | Kết quả |
@@ -142,10 +171,10 @@ Ba truy vấn này nhanh khi bảng nhỏ (ngày 1–2) nên phép đo một ng�
 
 | Mã | Việc | Đề nghị |
 |---|---|---|
-| **ND-126** | Bản đồ công khai gộp lại mọi tin 30 ngày ở mỗi lượt xem, không đệm | **Trước khi quảng bá rộng:** đệm kết quả theo phút như `thong-ke`, hoặc bảng tổng hợp sẵn |
-| **ND-127** | Mỗi lần xin mã xác minh lại quét cả bảng mã để dọn mã hết hạn | **Trước khi quảng bá rộng:** chỉ mục theo thời gian tạo, dọn định kỳ thay vì mỗi yêu cầu |
-| **ND-128** | Thống kê trang chủ: hết đệm thì mọi yêu cầu đồng thời cùng đếm lại toàn bảng | **Trước khi quảng bá rộng:** chỉ một yêu cầu tính lại, các yêu cầu khác chờ kết quả đó |
-| **ND-129** | Nginx để `worker_connections` mặc định 768 | Nâng (vd 4096) kèm `worker_rlimit_nofile` ở lần sửa B9 tới |
+| ND-126 | Bản đồ công khai gộp lại mọi tin 30 ngày ở mỗi lượt xem, không đệm | **Đã sửa P145** (nhớ 5 phút, gộp yêu cầu) — đo lại ở ngày 4 |
+| ND-127 | Mỗi lần xin mã xác minh lại quét cả bảng mã để dọn mã hết hạn | **Đã sửa P145** (dọn theo nhịp 5 phút, chạy nền) |
+| ND-128 | Thống kê trang chủ: hết đệm thì mọi yêu cầu đồng thời cùng đếm lại toàn bảng | **Đã sửa P145** (một lần đếm cho mọi yêu cầu đang chờ) |
+| ND-129 | Nginx để `worker_connections` mặc định 768 | **Đã sửa tài liệu P145** (B9) — **máy Viettel phải tự chạy ba lệnh mới ở B9** |
 | ND-119 | Trần SMS 500/ngày hết sớm; quy mô 80.000 người/ngày cần ~10.000 tin SMS/ngày | Quyết định vận hành: nâng trần + nạp tiền tương ứng, hoặc tắt bắt buộc xác minh khi quá tải |
 | ND-120 | Cán bộ chung IP bị giới hạn đăng nhập / làm mới phiên | Sửa trong phiên riêng (đụng chống dò mật khẩu) |
 | ND-118 · BUG-062 | Kiểm trùng nguyên văn tính chung mọi người | Sửa trong phiên FIX |
@@ -163,6 +192,7 @@ Ba truy vấn này nhanh khi bảng nhỏ (ngày 1–2) nên phép đo một ng�
 - Dịch vụ ngoài là máy giả: độ trễ đặt theo mức điển hình, không đo được nhà cung cấp thật bị chậm
   hoặc sập. Kho dữ liệu cùng máy nên không tính độ trễ mạng tới vDBS.
 - Ngày 3: nhân của bộ sinh tải 70–92% trong giờ bão hoà, nhân MySQL 100% — nút thắt là CSDL, không
-  phải máy đo. Bảng đếm giới hạn (`dem_gioi_han`) lên ~215.000 dòng, lớn hơn bảng tin; chưa thấy nó
-  làm chậm, nhưng nên theo dõi khi xử lý ND-126..128.
+  phải máy đo. Bảng đếm giới hạn (`dem_gioi_han`) lên ~215.000 dòng (ngày 4: ~288.000) — do bốn ngày giả lập
+  dồn trong một ngày thật: máy chủ chỉ xoá dòng hết hạn quá 2 ngày THẬT (`lib/dem-gioi-han.js`).
+  Máy thật không gom như vậy; ngày 4 câu cập nhật bảng này vẫn ~3 ms.
 - Mẫu câu của bộ sinh tải ít hơn tiếng nói thật, nên số lượt "nội dung vừa gửi rồi" (ND-118) bị phóng đại.
