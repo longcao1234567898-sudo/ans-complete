@@ -24,13 +24,16 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { layIpThat, khoaIp } from '../lib/helpers.js';
+import { taoNhoTam } from '../lib/nho-tam.js';
 
 const router = Router();
 
 /* Nhớ kết quả trong bộ nhớ để không hỏi database mỗi lần có người vào trang.
-   Số thống kê không cần chính xác tới từng giây. */
-let cache = { luc: 0, du_lieu: null };
-const HAN_CACHE_MS = 60_000;
+   Số thống kê không cần chính xác tới từng giây.
+   P145 (ND-128): hết hạn thì CHỈ MỘT lần đếm chạy, các yêu cầu đến trong lúc đó
+   chờ chung — trước đây mọi yêu cầu cùng lúc đều tự đếm toàn bảng tin, đo P141
+   ở bảng ~25.000 tin là hàng chục câu ~480 ms chồng nhau mỗi phút. */
+const nhoTam = taoNhoTam({ hanMs: 60_000 });
 
 /* Giới hạn: một người mở nhiều trang nhanh vẫn chỉ ghi được chừng mực.
    Không chặn quá gắt vì đây là thao tác bình thường khi lướt web. */
@@ -72,10 +75,11 @@ router.post('/ghi-nhan', gioiHan, async (req, res) => {
 
 /** GET /api/thong-ke — số liệu tổng hợp để hiện ở trang chủ */
 router.get('/', async (_req, res) => {
-  if (cache.du_lieu && Date.now() - cache.luc < HAN_CACHE_MS) {
-    return res.json(cache.du_lieu);
-  }
+  res.json(await nhoTam.lay('trang-chu', tinhSoLieu));
+});
 
+/* Không bao giờ ném lỗi: phần nào hỏng thì để 0, trang chủ vẫn hiện được. */
+async function tinhSoLieu() {
   const kq = {
     tongYKien: 0,
     yKienDaXuLy: 0,
@@ -115,8 +119,7 @@ router.get('/', async (_req, res) => {
     /* Bảng chưa tạo -> để 0, trang vẫn hiện được phần số ý kiến. */
   }
 
-  cache = { luc: Date.now(), du_lieu: kq };
-  res.json(kq);
-});
+  return kq;
+}
 
 export default router;
