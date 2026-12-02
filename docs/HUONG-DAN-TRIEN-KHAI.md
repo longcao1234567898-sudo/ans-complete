@@ -473,6 +473,17 @@ server {
 }
 ```
 
+Nâng số kết nối mỗi tiến trình Nginx (mặc định Ubuntu chỉ 768 — máy 2 vCPU cả máy ~1.500 kết
+nối, mỗi yêu cầu chuyển vào máy chủ tốn hai). Đo P141: lúc máy chủ chậm, yêu cầu giữ kết nối
+lâu, Nginx cạn chỗ 2.404 lần trong một ngày và trả lỗi cho bà con (ND-129). Chạy lại nhiều lần
+không sao:
+
+```bash
+sed -i 's/^\(\s*\)worker_connections .*/\1worker_connections 4096;/' /etc/nginx/nginx.conf
+grep -q '^worker_rlimit_nofile' /etc/nginx/nginx.conf || sed -i '/^worker_processes/a worker_rlimit_nofile 8192;' /etc/nginx/nginx.conf
+grep -E 'worker_(connections|rlimit_nofile)' /etc/nginx/nginx.conf   # phải thấy 4096 và 8192
+```
+
 ```bash
 ln -s /etc/nginx/sites-available/hop-thu /etc/nginx/sites-enabled/hop-thu
 rm -f /etc/nginx/sites-enabled/default
@@ -488,7 +499,8 @@ certbot renew --dry-run   # kiểm việc tự gia hạn
 > **Đã cài theo bản cũ của mục này** (có `proxy_pass http://127.0.0.1:4000;`): thêm hai khối
 > `upstream` ở đầu tệp, đổi hai dòng `proxy_pass` sang `http://hop_thu_cong_khai` /
 > `http://hop_thu_can_bo`, thêm dòng `proxy_set_header Connection "";` vào cả hai, rồi
-> `nginx -t && systemctl reload nginx`. Không đụng các dòng certbot đã thêm.
+> `nginx -t && systemctl reload nginx`. Không đụng các dòng certbot đã thêm. Cài trước P145 thì
+> chạy thêm ba lệnh `worker_connections` ở trên rồi `nginx -t && systemctl reload nginx`.
 >
 > Vì sao `keepalive_timeout 4s`: máy chủ Node đóng kết nối rảnh sau 5 s; Nginx mặc định giữ
 > 60 s, có thể gửi yêu cầu vào đúng kết nối vừa bị đóng (lỗi 502). Lúc đo P72 chưa tái hiện được

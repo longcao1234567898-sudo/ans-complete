@@ -142,8 +142,11 @@ PY
 ln -sfn /etc/nginx/sites-available/hop-thu /etc/nginx/sites-enabled/hop-thu
 ln -sfn /etc/nginx/sites-available/hop-thu-giao-dien /etc/nginx/sites-enabled/hop-thu-giao-dien
 rm -f /etc/nginx/sites-enabled/default
-# Máy Viettel 2 vCPU: worker_processes auto = 2; ghim vào nhân 0,1. worker_connections để NGUYÊN mặc định Ubuntu.
+# Máy Viettel 2 vCPU: worker_processes auto = 2; ghim vào nhân 0,1.
 grep -q worker_cpu_affinity /etc/nginx/nginx.conf || sed -i 's/^worker_processes .*/worker_processes 2;\nworker_cpu_affinity 01 10;/' /etc/nginx/nginx.conf
+# worker_connections đúng như B9 của HUONG-DAN-TRIEN-KHAI.md (ND-129) — giữ hai chỗ giống nhau
+sed -i 's/^\(\s*\)worker_connections .*/\1worker_connections 4096;/' /etc/nginx/nginx.conf
+grep -q '^worker_rlimit_nofile' /etc/nginx/nginx.conf || sed -i '/^worker_processes/a worker_rlimit_nofile 8192;' /etc/nginx/nginx.conf
 
 echo "▶ 7. /etc/hosts, máy giả, hai máy chủ, Nginx"
 bash "$KT/bat-lai.sh" --chi-tien-trinh
