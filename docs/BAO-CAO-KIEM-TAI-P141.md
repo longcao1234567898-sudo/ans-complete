@@ -8,18 +8,26 @@ trở đi có thêm P143, P144). Mọi con số dưới đây là **số đo c�
 
 ## 1. Kết luận ngắn
 
-1. **Máy chủ chịu được dư dả.** Máy giả lập Viettel T1.Base 03 (2 vCPU) chạy cả ngày 80.000 người
-   ở tốc độ **gấp 30 lần thực tế**: CPU đỉnh 63% (ngày 1) và 91% (ngày 2, nhiều tin có tên hơn).
-   Ở tốc độ thật, giờ cao điểm chỉ dùng vài phần trăm CPU (mục 4).
-2. **Không mất tin, không lộ danh tính.** Sau mỗi ngày, số tin trong CSDL khớp tuyệt đối số tin
+1. **Những ngày đầu, máy chủ chịu được dư dả.** Máy giả lập Viettel T1.Base 03 (2 vCPU) chạy cả
+   ngày 80.000 người ở tốc độ **gấp 30 lần thực tế**: CPU đỉnh 63% (ngày 1) và 91% (ngày 2, nhiều
+   tin có tên hơn). Ở tốc độ thật, giờ cao điểm chỉ dùng vài phần trăm CPU (mục 4).
+2. **Chạy lại ngày thứ 3 thì hỏng — hệ thống chậm dần theo số tin tích luỹ.** Với ~29.000 tin,
+   MySQL bão hoà ở cả ba khung cao điểm (9–11h, 14–17h, 19–22h giả lập): p95 khoảng 3 s, p99
+   20–36 s, Nginx cạn kết nối, chỉ 78% người vào trang chủ tải đủ dữ liệu. Nguyên nhân: ba truy vấn quét theo số tin ở MỖI yêu cầu (bản đồ,
+   dọn mã xác minh, thống kê trang chủ — ND-126..128) và `worker_connections` mặc định (ND-129).
+   Với giả định nặng ở mục 3 (~10.000 tin/ngày) thì tới mức này sau 3 ngày; nếu thực tế chỉ
+   bằng 1/10 thì khoảng **một tháng**. **Phải sửa ND-126..129
+   trước khi quảng bá rộng.**
+3. **Không mất tin, không lộ danh tính — kể cả ngày 3 lúc quá tải.** Sau mỗi ngày, số tin trong CSDL khớp tuyệt đối số tin
    bộ sinh tải được nhận; 0 mã tra cứu trùng; 0 tin có tên chưa mã hoá; 0 IP thô; mọi lượt xem
-   danh tính đều có nhật ký; không deadlock; máy chủ không sập lần nào.
-3. **Thứ hỏng trước là các giới hạn nghiệp vụ, không phải phần cứng:**
+   danh tính đều có nhật ký; máy chủ không sập lần nào. Ngày 3 có 1 deadlock — MySQL tự lùi một câu
+   dọn dẹp, không mất tin.
+4. **Ở tốc độ thật, thứ chặn người dùng là các giới hạn nghiệp vụ:**
    - Trần mã xác minh **500 tin/ngày** hết từ sáng → cả ngày còn lại tin có tên bị từ chối
      (ngày 1: 491/10.488 người gửi được) — ND-119.
    - Cán bộ dùng chung IP cơ quan bị giới hạn đăng nhập/làm mới phiên theo IP — ND-120, số đo ở mục 4.
    - Kiểm trùng nguyên văn tính chung mọi người — ND-118 (BUG-062).
-4. **Đã sửa trong lúc đo:** bộ lọc nội dung nhảm chặn nhầm tin tố giác chi tiết (P143), bộ từ khoá
+5. **Đã sửa trong lúc đo (đã lên master, PR #4):** bộ lọc nội dung nhảm chặn nhầm tin tố giác chi tiết (P143), bộ từ khoá
    khớp nhầm "bổ sung" → súng, "tư vấn" → tự vẫn… (P144).
 
 ## 2. Môi trường
@@ -96,7 +104,30 @@ IP hơn cho địa bàn thì ít người bị chặn hơn.
 
 ### Ngày 3 (chạy lại y ngày 2 trên CSDL đã lớn)
 
-NGAY_3
+Chạy lại y cấu hình ngày 2 (bằng chính `kiem-tai/` trong repo), CSDL đã có ~18.500 tin lúc bắt đầu.
+
+| | Ngày 3 |
+|---|---|
+| Người / yêu cầu | 80.000 / 1.107.437 |
+| CPU máy chủ TB / đỉnh; MySQL đỉnh | 52% / 95%; **100%** |
+| p95 / p99 điển hình trong giờ bão hoà (khung 10 s) | **~3 s / 20–36 s** — 9–11h, 14–17h, 19–22h giả lập |
+| p95 / p99 khung 10 s tệ nhất | 13,5 s / 53,7 s |
+| Giờ vắng (0–7h, 12–13h, 18h) | p95 dưới 200 ms — hồi lại ngay khi tải giảm |
+| Vào trang chủ tải đủ dữ liệu | **78,4%** (ngày 1–2: 100%) |
+| Gửi tin có tên / ẩn danh thành công | 83,3% / 97,5% |
+| Gửi tin p50 | 9,4 s (ngày 2: 0,13 s) |
+| Nginx | 2.404 lần cạn `worker_connections` → trả 500 / cắt kết nối (ND-129) |
+| Toàn vẹn CSDL | **đạt hết** — 10.471 tin nhận khớp tuyệt đối; 1 deadlock, MySQL tự lùi một câu dọn dẹp, không mất tin |
+
+Truy vấn tốn thời gian CSDL nhất trong ngày 3 (performance_schema):
+
+| Truy vấn | Số lần | Trung bình | Dòng quét/lần |
+|---|---|---|---|
+| Bản đồ công khai `GET /api/ban-do` — gộp mọi tin 30 ngày, không đệm (ND-126) | 3.918 | 415 ms | ~26.000 |
+| Dọn mã xác minh ở mỗi lần xin mã — quét cả bảng (ND-127) | 2.927 | 234 ms | ~23.600 |
+| Thống kê trang chủ `GET /api/thong-ke` — đếm toàn bảng, đệm 60 s nhưng không gộp yêu cầu đồng thời (ND-128) | 797 | 478 ms | ~20.600 |
+
+Ba truy vấn này nhanh khi bảng nhỏ (ngày 1–2) nên phép đo một ngày không thấy; chạy lặp mới lộ ra.
 
 ## 5. Kiểm chức năng trên trình duyệt thật (Playwright)
 
@@ -111,6 +142,10 @@ NGAY_3
 
 | Mã | Việc | Đề nghị |
 |---|---|---|
+| **ND-126** | Bản đồ công khai gộp lại mọi tin 30 ngày ở mỗi lượt xem, không đệm | **Trước khi quảng bá rộng:** đệm kết quả theo phút như `thong-ke`, hoặc bảng tổng hợp sẵn |
+| **ND-127** | Mỗi lần xin mã xác minh lại quét cả bảng mã để dọn mã hết hạn | **Trước khi quảng bá rộng:** chỉ mục theo thời gian tạo, dọn định kỳ thay vì mỗi yêu cầu |
+| **ND-128** | Thống kê trang chủ: hết đệm thì mọi yêu cầu đồng thời cùng đếm lại toàn bảng | **Trước khi quảng bá rộng:** chỉ một yêu cầu tính lại, các yêu cầu khác chờ kết quả đó |
+| **ND-129** | Nginx để `worker_connections` mặc định 768 | Nâng (vd 4096) kèm `worker_rlimit_nofile` ở lần sửa B9 tới |
 | ND-119 | Trần SMS 500/ngày hết sớm; quy mô 80.000 người/ngày cần ~10.000 tin SMS/ngày | Quyết định vận hành: nâng trần + nạp tiền tương ứng, hoặc tắt bắt buộc xác minh khi quá tải |
 | ND-120 | Cán bộ chung IP bị giới hạn đăng nhập / làm mới phiên | Sửa trong phiên riêng (đụng chống dò mật khẩu) |
 | ND-118 · BUG-062 | Kiểm trùng nguyên văn tính chung mọi người | Sửa trong phiên FIX |
@@ -127,4 +162,7 @@ NGAY_3
   đó cao hơn thật.
 - Dịch vụ ngoài là máy giả: độ trễ đặt theo mức điển hình, không đo được nhà cung cấp thật bị chậm
   hoặc sập. Kho dữ liệu cùng máy nên không tính độ trễ mạng tới vDBS.
+- Ngày 3: nhân của bộ sinh tải 70–92% trong giờ bão hoà, nhân MySQL 100% — nút thắt là CSDL, không
+  phải máy đo. Bảng đếm giới hạn (`dem_gioi_han`) lên ~215.000 dòng, lớn hơn bảng tin; chưa thấy nó
+  làm chậm, nhưng nên theo dõi khi xử lý ND-126..128.
 - Mẫu câu của bộ sinh tải ít hơn tiếng nói thật, nên số lượt "nội dung vừa gửi rồi" (ND-118) bị phóng đại.
