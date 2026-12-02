@@ -98,6 +98,27 @@ export const ngayVN = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/H
 
 const daBaoTran = new Set();
 
+/* P145 (ND-127): dọn mã quá một ngày THEO NHỊP, không ở mỗi lần xin mã. Cột
+   tao_luc không có chỉ mục nên câu dọn quét cả bảng và khoá mọi dòng đã quét —
+   đo P141 ở 10.000 tin SMS/ngày: 2.927 lần × ~234 ms, tranh khoá với các lượt
+   xin mã khác. Giờ mỗi tiến trình dọn tối đa một lần mỗi 5 phút, chạy NỀN (lượt
+   xin mã không chờ). Đánh đổi: dòng "số nào nhận mã lúc nào" sống tối đa một
+   ngày + 5 phút (trước đây: một ngày). Vẫn chỉ dọn khi có người xin mã như cũ.
+   An toàn không phụ thuộc việc dọn: mã hết hạn bị chặn ở câu SELECT (het_han). */
+const NHIP_DON_MS = 5 * 60_000;
+let lanDonCuoi = 0;
+function donMaCuTheoNhip() {
+  const bayGio = Date.now();
+  if (bayGio - lanDonCuoi < NHIP_DON_MS) return;
+  lanDonCuoi = bayGio;   // đặt TRƯỚC khi chạy: yêu cầu đến cùng lúc không dọn chồng
+  pool.query('DELETE FROM ma_xac_minh_sdt WHERE tao_luc < NOW() - INTERVAL 1 DAY')
+    .catch((err) => {
+      /* Thiếu bảng thì chính lượt xin mã báo 503 ở câu kế tiếp; lỗi khác để lần sau */
+      if (err.code !== 'ER_NO_SUCH_TABLE') console.warn('[gửi mã] chưa dọn được mã cũ — nhịp sau thử lại:', err.message);
+    });
+}
+export function _datLaiNhipDonChoTest() { lanDonCuoi = 0; }
+
 /* BĂM RIÊNG CHO TÍNH NĂNG NÀY. Không dùng chung bản băm với submissions
    (ip_address, sender_phone_hash): dùng chung thì người đọc được CSDL nối
    "IP của một tin ẩn danh" -> bộ đếm gửi mã cùng giờ -> số điện thoại (mô hình
@@ -294,8 +315,8 @@ router.post('/gui-ma', async (req, res) => {
       return false;
     };
 
-    /* Không giữ lịch sử "số nào nhận mã lúc nào" quá một ngày */
-    await pool.query('DELETE FROM ma_xac_minh_sdt WHERE tao_luc < NOW() - INTERVAL 1 DAY');
+    /* Không giữ lịch sử "số nào nhận mã lúc nào" quá một ngày (+ nhịp dọn) */
+    donMaCuTheoNhip();
 
     // Huỷ mã cũ chưa dùng của số này, tạo mã mới
     await pool.query('UPDATE ma_xac_minh_sdt SET da_dung = 1 WHERE sdt_bam = ? AND da_dung = 0', [sdtBam]);

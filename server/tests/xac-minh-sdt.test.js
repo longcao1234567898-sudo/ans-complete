@@ -19,7 +19,7 @@ import { BO_QUA, dungCsdl } from './khung-sqlite.js';
 datBienMoiTruongHopLe();
 
 const { pool } = await import('../src/db.js');
-const { default: router, veSdtHopLe, tranNgay, trangThai } = await import('../src/routes/xac-minh-sdt.js');
+const { default: router, veSdtHopLe, tranNgay, trangThai, _datLaiNhipDonChoTest } = await import('../src/routes/xac-minh-sdt.js');
 const { dangKyKenh, cauHinhKenh } = await import('../src/lib/kenh-gui-ma.js');
 
 /* Kênh giả: ghi lại mọi tin "đã gửi" */
@@ -208,6 +208,9 @@ test('R1 — bộ đếm/bảng mã KHÔNG dùng chung bản băm với submissi
 test('R1 — mã cũ quá 1 ngày tự bị xoá (không giữ lịch sử ai nhận mã lúc nào)', { skip: BO_QUA }, async () => {
   await guiMa(sdtMoi());
   ctl.troiQua(25 * 60);
+  /* P145 (ND-127): dọn theo nhịp 5 phút đồng hồ THẬT; 25 giờ đã trôi thì nhịp chắc
+     chắn đã qua — đồng hồ ảo của CSDL không đẩy được Date.now(), nên đặt lại nhịp */
+  _datLaiNhipDonChoTest();
   await guiMa(sdtMoi());
   assert.equal(ctl.db.prepare('SELECT COUNT(*) n FROM ma_xac_minh_sdt').get().n, 1);
 });
