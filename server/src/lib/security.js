@@ -39,18 +39,49 @@ export function sanitizeText(text, maxLength = CONTENT_MAX_LENGTH) {
     .slice(0, maxLength);
 }
 
-/* ---------- Bộ lọc ngôn từ (nạp thêm từ DB) ---------- */
-const DEFAULT_BAD_PHRASES = [
+/* ---------- Bộ lọc ngôn từ (nạp thêm từ DB) ----------
+   P144 — làm mạnh theo cách nói hiện hành, và chặn các kiểu né:
+     · cách nói mới, viết tắt kiểu mạng: dkm, cmn, sml, vl, "mẹ kiếp", "đầu buồi"…
+     · chữ lặp ("vclllll", "lồnnnn"), chữ cách rời ("v c l", "đ m"), chữ toàn khổ ("ｖｃｌ"),
+       chữ Kirin/Hy Lạp trông như chữ Latinh ("vсl" với "с" Kirin).
+   Không thêm những từ chặn nhầm tin THẬT: "thiểu năng trí tuệ", "trẻ bại não" (mô tả người khuyết
+   tật bị xâm hại), "óc lợn" (món ăn), "con chó cái" (con vật nuôi bị mất), "cave" (hang động).
+   Và miễn những cụm hợp lệ có chứa từ cấm (CUM_HOP_LE) — thà bỏ lọt còn hơn chặn nhầm một tố giác.
+   ⚠️ src/utils/security.ts chép lại đúng các danh sách này (giao diện báo sớm) — test tu-cam soi
+   hai bên phải giống nhau. */
+export const DEFAULT_BAD_PHRASES = [
   'đụ', 'đù má', 'đù mẹ', 'địt', 'đjt', 'đéo', 'cặc', 'con cặc', 'lồn', 'cái lồn',
   'buồi', 'dái', 'đĩ', 'con đĩ', 'điếm', 'đm', 'đmm', 'đcm', 'đcmm', 'vãi lồn',
   'óc chó', 'chó đẻ', 'đồ chó', 'thằng chó', 'mẹ mày', 'má mày', 'bố mày',
   'câm mồm', 'khốn nạn', 'mất dạy', 'súc vật', 'đồ súc sinh', 'đồ ngu', 'ngu như bò',
   'fuck', 'fucking', 'shit', 'bitch', 'asshole', 'dick', 'pussy',
+  /* P144 */
+  'địt mẹ', 'địt con mẹ', 'đụ mẹ', 'đụ má', 'đù mé', 'vãi lìn', 'cái lìn', 'mặt lồn', 'sấp mặt lồn',
+  'đầu buồi', 'chó má', 'đồ chó má', 'thằng chó má', 'đồ khốn', 'thằng khốn', 'khốn kiếp', 'mẹ kiếp',
+  'tổ cha mày', 'tiên sư', 'tiên sư bố', 'mả mẹ', 'mả cha', 'ăn cứt', 'đồ ăn hại', 'thằng ngu', 'con ngu',
+  'cái đéo', 'đéo gì', 'đĩ điếm', 'con phò', 'đồ phò',
+  'motherfucker', 'bullshit', 'fuck you', 'son of a bitch', 'cunt', 'whore', 'slut',
 ];
-const DEFAULT_BAD_TOKENS = [
+export const DEFAULT_BAD_TOKENS = [
   'dm', 'dmm', 'dcm', 'dcmm', 'cmm', 'ccmnr', 'vcl', 'vkl', 'clgt',
   'loz', 'djt', 'cak', 'kak', 'cc', 'wtf', 'fck', 'fuk',
+  /* P144 */
+  'dkm', 'dmml', 'ditme', 'djtme', 'dume', 'dmvl', 'vcc', 'cmn', 'cmnr', 'clm', 'clmm', 'sml', 'vl',
+  'vloz', 'vlin', 'stfu', 'mtfk',
 ];
+/* Cụm HỢP LỆ có chứa từ cấm — gỡ ra trước khi soi. Có dấu: so trên chữ thường; không dấu: so
+   trên bản bỏ dấu (cho viết tắt "cc" = căn cước, "VL" = Vĩnh Long / vật liệu). */
+export const CUM_HOP_LE = ['dái tai', 'ổ điếm', 'gái điếm', 'chứa điếm', 'nhà điếm'];
+export const CUM_HOP_LE_KHONG_DAU = [
+  'lam cc', 'cap cc', 'cap lai cc', 'doi cc', 'the cc', 'so cc', 'mat cc', 'cc gan chip', 'cc cong dan',
+  'cc moi', 'cc cu', 'vl xd', 'vl xay dung', 'tinh vl',
+];
+/* Chữ Kirin/Hy Lạp trông như chữ Latinh — kẻ né bộ lọc gõ "vсl" (с Kirin) */
+const DONG_HINH = {
+  а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd', ӏ: 'l', ν: 'v', κ: 'k', ο: 'o', α: 'a',
+};
+const RE_DONG_HINH = new RegExp(`[${Object.keys(DONG_HINH).join('')}]`, 'g');
+
 const badPhrases = new Set(DEFAULT_BAD_PHRASES);
 const badTokens = new Set(DEFAULT_BAD_TOKENS);
 
@@ -74,22 +105,52 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/* Biên dịch một lần mỗi cụm (trước đây dựng lại RegExp cho từng cụm ở mỗi lần soi) */
+const boNhoRegex = new Map();
+function regexCum(phrase) {
+  let re = boNhoRegex.get(phrase);
+  if (!re) {
+    re = new RegExp(`(?:^|[^\\p{L}])${escapeRegex(phrase)}(?:[^\\p{L}]|$)`, 'u');
+    boNhoRegex.set(phrase, re);
+  }
+  return re;
+}
+
 function hasBadPhrase(haystack) {
   for (const phrase of badPhrases) {
-    if (new RegExp(`(?:^|[^\\p{L}])${escapeRegex(phrase)}(?:[^\\p{L}]|$)`, 'u').test(haystack)) return true;
+    if (regexCum(phrase).test(haystack)) return true;
   }
   return false;
 }
 
+/** Gỡ các cụm hợp lệ (theo ranh giới chữ) ra khỏi bản kiểm */
+function boCumHopLe(t, ds) {
+  let s = t;
+  for (const cum of ds) s = s.replace(new RegExp(`(^|[^\\p{L}])${escapeRegex(cum)}(?=[^\\p{L}]|$)`, 'gu'), '$1 ');
+  return s;
+}
+
+const coTuCam = (tu) => badTokens.has(tu) || badTokens.has(tu.replace(/(.)\1+/g, '$1'));
+
 export function containsProfanity(text) {
-  const lower = String(text ?? '').toLowerCase();
+  /* NFKC: chữ toàn khổ "ｖｃｌ" -> "vcl"; rồi đổi chữ Kirin/Hy Lạp trông như Latinh */
+  const lower = boCumHopLe(String(text ?? '').normalize('NFKC').toLowerCase().replace(RE_DONG_HINH, (c) => DONG_HINH[c]), CUM_HOP_LE);
   if (hasBadPhrase(lower)) return true;
-  if (hasBadPhrase(lower.replace(/[.\-_*]+/g, ''))) return true;
-  const leet = stripDiacritics(lower)
+  const unmasked = lower.replace(/[.\-_*]+/g, '');
+  if (hasBadPhrase(unmasked)) return true;
+  /* Chữ lặp để né: "lồnnnn" -> "lồn" (tiếng Việt không có chữ đôi trừ "oo", gộp lại vẫn vô hại) */
+  const gonLap = unmasked.replace(/(\p{L})\1+/gu, '$1');
+  if (gonLap !== unmasked && hasBadPhrase(gonLap)) return true;
+  const leet = boCumHopLe(stripDiacritics(lower).toLowerCase(), CUM_HOP_LE_KHONG_DAU)
+    .replace(/\d+\s*cc(?![a-z])/g, ' ')   // dung tích xe "110 cc" — không phải từ cấm
     .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e')
     .replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't')
     .replace(/@/g, 'a').replace(/\$/g, 's');
-  return leet.split(/[^a-z]+/).some((t) => badTokens.has(t));
+  if (leet.split(/[^a-z]+/).some((t) => t && coTuCam(t))) return true;
+  /* Chữ cái RỜI cách nhau bằng dấu cách hoặc . - _ * : "v c l", "đ m" -> "vcl", "dm".
+     Dấu phẩy KHÔNG nối ("đối tượng D, M" là hai người) */
+  const roi = leet.match(/(?<![a-z])[a-z](?:[\s.\-_*]+[a-z])+(?![a-z])/g) || [];
+  return roi.some((m) => coTuCam(m.replace(/[^a-z]/g, '')));
 }
 
 /* ---------- Số điện thoại Việt Nam ---------- */
