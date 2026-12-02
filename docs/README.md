@@ -44,6 +44,7 @@ docs/
 ├── TIEN-DO.md                   Nhật ký phiên — đang làm tới đâu   ← cập nhật liên tục
 ├── NO-KY-THUAT.md               Nợ đã biết nhưng cố ý chưa sửa      ← cập nhật liên tục
 ├── CHANGELOG-BAO-MAT.md         Các đợt vá bảo mật ĐÃ xong
+├── BAO-CAO-KIEM-TAI-P141.md     Đo tải 80.000 người/ngày trên bản sao chạy thật (P141)
 │
 └── kiem-thu-bao-mat/            Đợt kiểm thử bảo mật đang chạy
     ├── README.md                ← bản đồ riêng + tình trạng thật
@@ -66,6 +67,7 @@ Ba thư mục con của `kiem-thu-bao-mat/` chia theo **loại nội dung**, kh�
 | [`../CLAUDE.md`](../CLAUDE.md) | Bản rút gọn luôn được Claude nạp đầu mỗi phiên. 11 luật bất di bất dịch | Có |
 | [`../README.md`](../README.md) | Cách cài, cách chạy, cách deploy | Có |
 | `../.claude/commands/` | Năm lệnh mở và đóng phiên | Có |
+| [`../kiem-tai/`](../kiem-tai/README.md) | Bộ công cụ dựng bản sao chạy thật và giả lập 80.000 người/ngày — **chỉ chạy trên máy thử** | Có |
 | `../buglogs/` | **Lỗ hổng đang mở**, kịch bản khai thác, Bug Log đầy đủ | **Không** — đã gitignore |
 
 **Luật vàng:** tài liệu trong `docs/` chỉ được nhắc **mã** `BUG-xxx`, không bao giờ mô tả
