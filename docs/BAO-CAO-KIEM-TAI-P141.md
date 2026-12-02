@@ -75,7 +75,24 @@ một nhân không kham nổi 100%); Nginx phát tệp tĩnh đo ở lượt t�
 
 ### Giờ cao điểm, tốc độ thật (9h–9h30, 30 phút thật)
 
-GIO_CAO_DIEM_THAT
+Tốc độ thật (1 giây = 1 giây), 60% người dùng 4G chung **64 IP**, cả 15 cán bộ chung **một IP
+cơ quan**, khách lần đầu tải đủ tệp tĩnh, trợ lý AI đặt hạn mức kiểu gói miễn phí. Kế hoạch 30 phút;
+máy thử khởi động lại ở phút thứ 13 — số dưới đây là 13 phút đầu (bản lưu giữa chừng).
+
+| | 13 phút đầu của 9h |
+|---|---|
+| Người / yêu cầu | 1.117 / 37.848 |
+| Đồng thời tối đa / yêu cầu/giây tối đa | 180 / 81 |
+| CPU máy chủ tối đa / p95 tối đa | **6,5%** / 73 ms |
+| Cán bộ đăng nhập (chung một IP) | **5/9 vào được — 4 người nhận 429** "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng chờ 15 phút" (ND-120) |
+| Gửi tin có tên (người dùng 4G chung IP) | 89/101 — 22 người phải bấm xác minh thêm (đều qua), **11 người bị chặn hẳn** vì mạng chung đã chạm trần |
+| Gửi ẩn danh | 43/43 |
+| Kiểm trạng thái khiếu nại khi mở form | 2 lượt 429 (ND-121; giao diện nuốt lỗi) |
+| Trợ lý AI | 46/47 — 1 lượt "AI tạm thời không phản hồi" khi chạm hạn mức |
+
+Ở tốc độ thật, phần cứng không phải vấn đề (vài phần trăm CPU). Thứ chặn người dùng là các giới hạn
+theo IP khi nhiều người chung mạng — và kết quả này **phụ thuộc giả định 64 IP**: nhà mạng dùng nhiều
+IP hơn cho địa bàn thì ít người bị chặn hơn.
 
 ### Ngày 3 (chạy lại y ngày 2 trên CSDL đã lớn)
 
@@ -88,7 +105,7 @@ NGAY_3
 | Mọi trang người dân và cán bộ, 360 px và 1280 px | Hiện được, không lỗi JavaScript. Trang Nhật ký tràn ngang ở 360 px (ND-122); bản đồ không có nền trong máy thử (không ra Internet — ND-123) |
 | Gửi có tên: xác minh số qua SMS giả → mã tra cứu + PIN | Đạt |
 | Tra cứu, vào phòng trao đổi bằng PIN, nhắn tin; lãnh đạo xem danh tính (ghi nhật ký), trả lời; người dân tự nhận tin trả lời | 9/9 đạt; danh tính trong CSDL mã hoá |
-| Tố giác ẩn danh | TO_GIAC_AN_DANH |
+| Tố giác ẩn danh | Gửi được, có mã tra cứu; CSDL không lưu tên/số/email/mã máy/chuỗi trình duyệt; lãnh đạo bấm "Xem danh tính" thì máy chủ trả 400. Giao diện vẫn bày nút đó cho hồ sơ ẩn danh (ND-125) |
 
 ## 6. Phát hiện và đề nghị
 
@@ -99,8 +116,8 @@ NGAY_3
 | ND-118 · BUG-062 | Kiểm trùng nguyên văn tính chung mọi người | Sửa trong phiên FIX |
 | ND-123 | Nền bản đồ từ OpenStreetMap — chính sách cấm dùng nặng | Xin phép OSMF hoặc dùng nguồn tile khác trước khi quảng bá rộng |
 | ND-124 | Lượt vào trang lần đầu ~2 MB (≈ 160 GB/ngày ở 80.000 khách mới) | Bỏ ảnh nền thừa trên điện thoại, chia nhỏ gói JS |
-| ND-121, ND-122 | Giới hạn trạng thái khiếu nại theo IP; trang Nhật ký tràn ngang | Sửa khi đụng tới |
-| Trợ lý AI | GEMINI_HAN_MUC | Gói miễn phí của Gemini chỉ vài chục tới vài trăm lượt/ngày (xem trang hạn mức của Google AI Studio) |
+| ND-121, ND-122, ND-125 | Giới hạn trạng thái khiếu nại theo IP; trang Nhật ký tràn ngang; nút xem danh tính ở hồ sơ ẩn danh | Sửa khi đụng tới |
+| Trợ lý AI | ~4.000 lượt hỏi/ngày ở giả định 5% người hỏi; chạm hạn mức thì bà con nhận "AI tạm thời không phản hồi" | Gói miễn phí của Gemini chỉ vài chục tới vài trăm lượt/ngày (xem trang hạn mức của Google AI Studio) |
 
 ## 7. Đọc kết quả thế nào
 
