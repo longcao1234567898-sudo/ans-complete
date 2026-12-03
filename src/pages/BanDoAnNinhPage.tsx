@@ -229,11 +229,8 @@ export default function BanDoAnNinhPage() {
                 <p>
                   <b>{t('bd.chamCangLonVa')}</b> {t('bd.nghiaLaDiaBan')} <b>{t('bd.chuaDuDuLieu2')}</b> {t('bd.khongPhaiNoiDo')}
                 </p>
-                <p className="mt-1.5">
-                  Địa bàn có dưới {data.nguongChe} tin thì hệ thống không hiện số, để tránh
-                  từ con số nhỏ mà suy ra được ai đã báo tin. Đây là cách bảo vệ người dân
-                  đã tin tưởng gửi tin cho công an.
-                </p>
+                {/* Bỏ đoạn giải thích ngưỡng che số nhỏ (người vận hành yêu cầu, P146). Máy chủ
+                    VẪN che số địa bàn dưới ngưỡng (routes/ban-do.js) — chỉ bỏ lời giải thích. */}
               </div>
             </div>
           </>
