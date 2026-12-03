@@ -90,7 +90,7 @@ export const VI = {
   'f1.tipWhatD': 'chuyện gì đã xảy ra, diễn biến ra sao',
   'f1.tipWho': 'Người liên quan',
   'f1.tipWhoD': 'đặc điểm nhận dạng, biển số xe (nếu biết)',
-  'f1.placeholder': 'Bà con cứ chia sẻ tự nhiên, không cần đúng chính tả hay dấu câu — hệ thống sẽ tự hiểu. Ví dụ: co nguoi danh nhau gan cho tuong binh hiep...',
+  'f1.placeholder': 'Bà con cứ chia sẻ tự nhiên, không cần đúng chính tả hay dấu câu — hệ thống sẽ tự hiểu. Ví dụ: co nguoi danh nhau o khu pho tuong binh hiep...',
   'f1.noSpelling': 'Không bắt buộc đúng chính tả, dấu câu',
   'f1.voice': 'Nói thay vì gõ',
   'f1.listening': 'Đang nghe — bấm để dừng',
