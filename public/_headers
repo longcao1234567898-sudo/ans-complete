@@ -63,7 +63,7 @@
   ## script-src KHÔNG có 'unsafe-inline' và KHÔNG có 'data:' — chặn chèn mã độc.
   ## object-src 'none' — chặn plugin (Flash, applet) là nguồn tấn công cũ.
   ## connect-src ĐÃ BỎ generativelanguage.googleapis.com: từ bản vá H3, trình duyệt
-  ## không còn gọi thẳng Gemini nữa (mọi lời gọi AI đi qua backend để giấu API key).
+  ## không còn gọi thẳng Gemini nữa; từ P148 cả hệ thống không dùng Gemini (ADR-010).
   ## Giữ lại tên miền đó nghĩa là để ngỏ đúng đường vừa bịt — nếu ai vô tình khôi
   ## phục mã cũ, CSP sẽ chặn ngay thay vì âm thầm cho chạy và làm lộ key.
   ##

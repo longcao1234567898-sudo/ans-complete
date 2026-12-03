@@ -1,12 +1,12 @@
 # Backend — Hộp Thư An Ninh Số (bản bảo mật cao)
 
-Node.js + Express + MySQL. Giấu key AI phía server, xác thực JWT cho cán bộ.
+Node.js + Express + MySQL, xác thực JWT cho cán bộ. Không gọi dịch vụ AI nào: phân loại bằng bộ từ khoá, trợ lý hỏi đáp chạy trên trình duyệt (P148, [ADR-010](../docs/adr/010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md)).
 
 ## Chạy local
 ```bash
 cd server
 npm install
-# .env đã điền sẵn key Gemini + cấu hình XAMPP mặc định
+# .env đã điền sẵn cấu hình XAMPP mặc định
 npm run dev        # http://localhost:4000
 ```
 Yêu cầu: MySQL đang chạy + đã import `../database/hop_thu_an_ninh_so.sql`.
@@ -22,14 +22,14 @@ Sau đó đăng nhập: username `admin`, password vừa đặt.
 ### Công khai
 | Method | Path | Chức năng |
 |--------|------|-----------|
-| GET  | `/api/health` | Kiểm tra server + AI |
+| GET  | `/api/health` | Kiểm tra server (kho dữ liệu, mã hoá) |
 | GET  | `/api/tracking/:code` | Tra cứu tiến độ |
 | GET  | `/api/news?tag=&limit=` | Tin tức |
 | POST | `/api/otp/send` | Gửi mã OTP 6 số về email (bcrypt hash, TTL 10 phút, tối đa 5 mã/giờ) |
 | POST | `/api/otp/verify` | Xác nhận OTP, cấp `otpToken` (JWT ngắn hạn) |
 | POST | `/api/submissions` | Gửi ý kiến — cần `otpToken` hợp lệ, chống spam server |
 | GET  | `/api/admin/qr-points` | Danh sách điểm QR định vị (đọc công khai để quét tại hiện trường) |
-| POST | `/api/ai/chat` \| `/analyze` \| `/moderate-image` | AI proxy (giấu key Gemini) |
+| POST | `/api/ai/analyze` \| `/moderate-image` | Phân loại nội dung bằng bộ từ khoá / kiểm ảnh (luôn "không chặn") — tên `ai` giữ cho giao diện, không gọi dịch vụ ngoài |
 | GET \| POST \| DELETE | `/api/chat/thong-bao` | Xem / bật / tắt thông báo khi cán bộ nhắn (Web Push, người dân tự bật — ADR-009). Cần vé PIN phòng trao đổi |
 
 ### Xác thực cán bộ
@@ -79,4 +79,4 @@ Toàn bộ biến môi trường trên (kể cả các biến tuỳ chọn) đã
 - **Phân quyền 3 vai trò**: admin / manager / handler
 - **Audit log**: ghi mọi thao tác cán bộ vào staff_activity_logs
 - **Lá chắn nội dung server-side**: quét mã độc, từ cấm, SĐT, chống spam
-- **Key Gemini** nằm ở server, không lộ xuống trình duyệt
+- **Không gửi gì sang dịch vụ AI ngoài**: trợ lý hỏi đáp chạy trên trình duyệt, câu hỏi không lên máy chủ (ADR-010)

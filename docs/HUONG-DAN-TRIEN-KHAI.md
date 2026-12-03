@@ -245,9 +245,7 @@ CORS_ORIGIN=https://www.ten-mien.vn
 CLIENT_URL=https://www.ten-mien.vn
 
 TURNSTILE_SECRET_KEY=<chép từ Render>
-GEMINI_API_KEY=<chép từ Render>
-GEMINI_MODEL=<chép từ Render>
-GEMINI_CHAT_MODEL=<chép từ Render>
+# KHÔNG chép GEMINI_* — trợ lý hỏi đáp chạy ngay trên trình duyệt từ P148 (ADR-010)
 BREVO_API_KEY=<chép từ Render>
 MAIL_USER=<chép từ Render>
 BAT_XAC_THUC_EMAIL=false
@@ -1104,7 +1102,7 @@ phải để hoảng:
 |---|---|---|
 | ~~Vercel/Netlify~~ (giao diện) | — | **Đã bỏ** — giao diện chạy trên máy Viettel (Phần F) |
 | **Cloudflare Turnstile** (chống máy tự động) | IP và trình duyệt người dân lúc gửi ý kiến | Khó — đây là lớp chống spam chính |
-| **Google Gemini** (trợ lý hỏi đáp) | Những gì người dân gõ vào **ô trợ lý** (không phải nội dung ý kiến gửi đi — phân loại ý kiến chạy bằng quy tắc ngay trên máy chủ) | Được — để trống `GEMINI_API_KEY` thì tắt trợ lý |
+| ~~Google Gemini~~ (trợ lý hỏi đáp) | — | **Đã bỏ** (P148) — trợ lý chạy ngay trên trình duyệt, câu hỏi không rời máy người dân (ADR-010) |
 | **Brevo** (gửi email mã xác thực) | Địa chỉ email người nhận | Được — đổi nhà gửi mail |
 | **Open-Meteo** (dự báo mưa) | Chỉ toạ độ của phường, do máy chủ gọi | Không cần bỏ |
 | **OpenStreetMap** (nền bản đồ) | IP người xem bản đồ | Được — cần phiên riêng |
@@ -1569,7 +1567,7 @@ rm hop-thu-NGAY-GIO.sql.gz.age
 | Sao lưu khác nhà cung cấp (Phần G, kho S3 Bizfly) | ≤100 GB lưu, ≤50 GB tải về | 55.000 | 110.440 | 864 đ/GB/tháng, tải về 280 đ/GB, tối thiểu 50.000 (chưa VAT) |
 | Thay Cloudinary (Phần D hướng 1) | Ảnh lưu trong CSDL | 0 | 0 | Chọn hướng 2 thì dùng chung kho ở dòng trên |
 | Tên miền .vn (quy ra tháng) | | 38.333 | 55.833 | Gia hạn ~460.000/năm; năm đầu ~450.000–670.000 |
-| HTTPS, băng thông, Turnstile, Brevo, Gemini | | 0 | 0 | Miễn phí ở quy mô phường |
+| HTTPS, băng thông, Turnstile, Brevo | | 0 | 0 | Miễn phí ở quy mô phường |
 | Dự phòng phát sinh 15% | | — | 287.126 | 15% × 1.914.173 |
 | **Cộng / tháng** | | **1.203.233** | **2.201.299** | |
 | **Cộng / năm** | | **14.438.800** | **26.415.592** | Khuyến nghị: 1.164.900 × 12 + 460.000. Tối đa: (1.858.340 × 12 + 670.000) × 1,15 |

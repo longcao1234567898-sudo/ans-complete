@@ -41,7 +41,7 @@ Chụp ảnh khi đang ở trang web của Viettel/Bizfly (chỗ không chép ch
 | Kết quả lệnh kiểm (`active (running)`, `"ok":true`, `8.0.x`…) | **Ba khoá** `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER` |
 | Dòng báo lỗi | Mọi **mật khẩu**: root máy CS1, root kho, `hop_thu_ung_dung`, `sao_luu` |
 | Tên miền, địa chỉ IP, tên máy kho, tên gói đã mua | **Nội dung tệp `.env`** (`cong-khai.env`, `can-bo.env`, `sao-luu.cnf`) |
-| Ảnh trang quản trị Viettel/Bizfly (đã che khoá) | `TURNSTILE_SECRET_KEY`, `GEMINI_API_KEY`, `BREVO_API_KEY`, `CLOUDINARY_API_SECRET` |
+| Ảnh trang quản trị Viettel/Bizfly (đã che khoá) | `TURNSTILE_SECRET_KEY`, `BREVO_API_KEY`, `CLOUDINARY_API_SECRET` |
 | | Khoá truy cập Bizfly (Access Key / Secret Key), tệp `khoa-sao-luu.txt` |
 | | Khoá SSH riêng (tệp **không** có đuôi `.pub`) |
 
@@ -87,7 +87,7 @@ cho biết món đó có được nói trong trò chuyện không.
 | Mật khẩu root kho vDBS | 6 | **Không** |
 | Mật khẩu `hop_thu_ung_dung` | 6 | **Không** |
 | Ba khoá `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER` (+ 2 USB) | 1 | **Không** |
-| Các khoá dịch vụ (Turnstile, Gemini, Brevo, Cloudinary), thông tin kho Aiven | 1 | **Không** |
+| Các khoá dịch vụ (Turnstile, Brevo, Cloudinary), thông tin kho Aiven | 1 | **Không** |
 | Khoá Bizfly, khoá mở bản sao (+ 2 USB) | 6 |
 | Mật khẩu `sao_luu` | 6 | **Không** |
 

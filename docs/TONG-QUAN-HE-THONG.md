@@ -48,8 +48,10 @@ Trình duyệt (React + TypeScript)
 Máy chủ Node.js + Express          ─────┬──► MySQL 8 (Aiven)
    · xác thực JWT                       ├──► Brevo        (gửi mã OTP)
    · phân loại bằng bộ từ khoá          ├──► Cloudinary   (lưu ảnh)
-   · chặn spam theo thiết bị            ├──► Turnstile    (chống người máy)
-   · mã hoá danh tính                   └──► Google Gemini (chỉ trợ lý hỏi đáp)
+   · chặn spam theo thiết bị            └──► Turnstile    (chống người máy)
+   · mã hoá danh tính
+
+Trợ lý hỏi đáp chạy ngay trên trình duyệt (src/tro-ly/) — không có đường ra ngoài.
 ```
 
 **Frontend** dựng bằng Vite, triển khai trên Netlify.
@@ -91,7 +93,7 @@ Ba lý do:
 
 3. **Không gửi dữ liệu ra ngoài.** Nội dung tố giác không rời khỏi hệ thống. Gọi dịch vụ AI để phân loại là gửi nguyên văn tin báo của người dân sang máy chủ bên thứ ba.
 
-**Google Gemini chỉ dùng cho trợ lý hỏi đáp** — hướng dẫn công dân cách gửi ý kiến. Không tham gia phân loại, không đọc nội dung tố giác đã gửi.
+**Trợ lý hỏi đáp cũng không dùng AI** (từ P148, [ADR-010](adr/010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md)): nhận ra câu hỏi thuộc chủ đề nào trong bộ tri thức soạn sẵn rồi trả câu trả lời soạn sẵn, chạy ngay trên trình duyệt. Câu hỏi bà con gõ không rời máy; câu nào ngoài phạm vi thì nói rõ là ngoài phạm vi, kèm số trực ban.
 
 ---
 
@@ -168,7 +170,7 @@ npm run dev
 
 Điền `server/.env` các biến bắt buộc: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER`.
 
-Tuỳ chọn: `GEMINI_API_KEY` (trợ lý), `TURNSTILE_SECRET_KEY` (chống người máy), `CORS_ORIGIN`.
+Tuỳ chọn: `TURNSTILE_SECRET_KEY` (chống người máy), `CORS_ORIGIN`. Trợ lý hỏi đáp không cần biến nào.
 
 Phía frontend: `VITE_API_URL`, `VITE_TURNSTILE_SITE_KEY`, `VITE_CLOUDINARY_*`.
 

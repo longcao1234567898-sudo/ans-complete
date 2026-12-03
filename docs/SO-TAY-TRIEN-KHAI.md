@@ -41,8 +41,8 @@ là **"tài liệu kỹ thuật"**. Sổ tay ghi đúng tên mục để mở ra
       trị `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER` → chép ra **giấy và 2 USB**, cất tủ có khoá.
       ⚠️ `ENCRYPTION_KEY` sai một ký tự là **mất vĩnh viễn toàn bộ danh tính đã lưu**.
 - [ ] Chép thêm (cùng chỗ) các giá trị còn lại trong Render Environment: `TURNSTILE_SECRET_KEY`,
-      `GEMINI_*`, `BREVO_API_KEY`, `MAIL_USER`, `CLOUDINARY_*`, thông tin CSDL Aiven (`DB_HOST`,
-      `DB_PORT`, `DB_USER`, `DB_PASSWORD`).
+      `BREVO_API_KEY`, `MAIL_USER`, `CLOUDINARY_*`, thông tin CSDL Aiven (`DB_HOST`,
+      `DB_PORT`, `DB_USER`, `DB_PASSWORD`). Bỏ qua `GEMINI_*` — trợ lý đã chạy trên trình duyệt (P148).
 - [ ] Vào được: tài khoản **GitHub** (kho `ans-complete`), **Cloudflare** (Turnstile), **Aiven**,
       **trang quản lý tên miền** (nơi đã mua tên miền).
 - [ ] Một **máy tính Windows** ở cơ quan để làm việc.
@@ -181,7 +181,7 @@ Chỗ khác so với B7 (vì kho ở Viettel):
 | `DB_USER` | `hop_thu_ung_dung` — tài khoản riêng của ứng dụng, **không** dùng root. Tạo bằng hai lệnh SQL ở B7 mục "Tài khoản CSDL cho ứng dụng" (chạy bằng root kho, `IP-MAY-CHU` = địa chỉ **riêng** ở chặng 1) |
 | `DB_PASSWORD` | Mật khẩu của `hop_thu_ung_dung` (giữ mật khẩu root kho riêng — chỉ dùng cho chặng 9 và các tệp nâng cấp) |
 | `DB_SSL_CA` | Chặng 6 kiểm 1 ra **Có** → giữ dòng, dán tệp CA Viettel cấp vào `/etc/hop-thu/ca-db.pem`. Ra **Không** → **xoá hẳn dòng này** |
-| Ba khoá, `TURNSTILE_*`, `GEMINI_*`, `BREVO_*`, `MAIL_USER`, `CLOUDINARY_*` | Chép y nguyên từ giấy ở chặng 0 |
+| Ba khoá, `TURNSTILE_*`, `BREVO_*`, `MAIL_USER`, `CLOUDINARY_*` | Chép y nguyên từ giấy ở chặng 0 |
 | `TURNSTILE_SECRET_KEY` | Ghi ở **cả hai tệp** (`cong-khai.env` và `can-bo.env`), giống hệt nhau. Thiếu ở `can-bo.env` thì đăng nhập cán bộ mất lớp chống máy dò mật khẩu |
 | `CORS_ORIGIN`, `CLIENT_URL` | `https://www.ten-mien.vn` |
 | `TRICH_CHU_OCR` | Để trống (máy 4 GB đọc chữ được) |
