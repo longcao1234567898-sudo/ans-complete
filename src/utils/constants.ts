@@ -205,7 +205,9 @@ export const NEWS_TAGS: Record<NewsTag, { label: string; colorClass: string }> =
 export const STORAGE_KEYS = {
   submissions: 'htans_submissions',
   theme: 'htans_theme',
-  chat: 'htans_chat_history',
+  /* Lịch sử trò chuyện CŨ (trước P148) — chỉ còn để xoá khỏi máy bà con. Trợ lý mới giữ
+     lịch sử ở sessionStorage (hooks/useChat.ts): đóng tab là mất. */
+  chatCu: 'htans_chat_history',
   submitTimes: 'htans_submit_times',
   /* Chế độ chữ lớn cho người lớn tuổi, người mắt kém. Lưu lại để lần sau vào
      vẫn giữ — người cần nó thì luôn cần, không phải bật lại mỗi lần. */

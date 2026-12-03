@@ -84,7 +84,7 @@ export default function HomePage() {
             </span>
             <div>
               <p className="font-bold">Có thắc mắc cần giải đáp ngay?</p>
-              <p className="text-sm text-white/85">Trợ lý AI ở góc phải màn hình luôn sẵn sàng hỗ trợ bà con.</p>
+              <p className="text-sm text-white/85">Trợ lý ảo ở góc phải màn hình hướng dẫn bà con cách dùng trang.</p>
             </div>
           </div>
           <Link

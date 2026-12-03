@@ -16,7 +16,7 @@ import { isToGiacText } from '../utils/security';
  * heuristic cục bộ, tuyệt đối KHÔNG chặn người dân gửi ý kiến vì thiếu AI.
  */
 
-import { apiFetch, hasBackend, backendHasAI, dangMatMang, hanCho } from './api';
+import { apiFetch, hasBackend, dangMatMang, hanCho } from './api';
 
 /* Hạn chờ kiểm ảnh qua máy chủ (ND-081): mạng "treo" (có wifi không ra internet) thì lời gọi
    không bao giờ trả lời và bước đính ảnh kẹt mãi. Hết hạn thì rơi xuống kiểm trên máy như khi
@@ -82,9 +82,11 @@ export async function checkImageSensitive(
     /* không đọc được thì bỏ qua heuristic */
   }
 
-  // Tầng 2: nhờ backend AI thẩm định — BỎ QUA nếu là ảnh tố giác.
-  // Backend lỗi -> rơi xuống heuristic bên dưới, KHÔNG chặn người dân.
-  if (!isToGiac && hasBackend && !dangMatMang() && (await backendHasAI())) {
+  // Tầng 2: hỏi máy chủ — BỎ QUA nếu là ảnh tố giác. Máy chủ hiện luôn trả "không chặn"
+  // (kiểm ảnh bằng AI ngoài đã gỡ), và câu trả lời đó thắng phép đo màu da vốn hay chặn oan
+  // ảnh chân dung cận cảnh. Trước P148 chỉ hỏi khi máy chủ có khoá Gemini (ADR-010).
+  // Máy chủ lỗi -> rơi xuống heuristic bên dưới.
+  if (!isToGiac && hasBackend && !dangMatMang()) {
     try {
       const r = await apiFetch<ImageModerationResult>('/api/ai/moderate-image', {
         method: 'POST',

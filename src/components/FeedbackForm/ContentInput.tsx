@@ -147,8 +147,8 @@ export default function ContentInput({ value, onChange, urgency = 'normal', onUr
       // Lá chắn 2: tái mã hoá qua canvas — loại bỏ mọi mã độc ẩn trong tệp gốc
       try {
         const dataUrl = await compressImageFile(file);
-        // Lá chắn 3: kiểm duyệt nội dung nhạy cảm (heuristic + AI Gemini)
-        // truyền nội dung -> ảnh tố giác sẽ KHÔNG bị gửi sang AI bên ngoài
+        // Lá chắn 3: kiểm duyệt nội dung nhạy cảm (đo màu da trên máy + hỏi máy chủ, ADR-010)
+        // truyền nội dung -> ảnh tố giác chỉ kiểm trên máy, không gửi đi kiểm ở đâu khác
         const moderation = await checkImageSensitive(dataUrl, value);
         if (moderation.blocked) {
           toast.error(`"${file.name}": ${moderation.reason}. Ảnh không được tiếp nhận.`, { duration: 6000 });

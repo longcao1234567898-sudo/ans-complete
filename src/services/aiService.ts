@@ -1,22 +1,23 @@
 /**
- * Dịch vụ AI.
- * - analyzeContent: phân tích/phân loại nội dung ý kiến (MOCK).
- * - getChatReply: trợ lý hỏi đáp, chỉ có hai đường:
- *     1. Backend /api/ai/chat  — key Gemini nằm phía máy chủ, trình duyệt không thấy
- *     2. Câu trả lời mẫu       — luôn sẵn sàng, không cần key
+ * Phân loại nội dung ý kiến + trợ lý hỏi đáp. Tên tệp giữ từ thời còn dùng AI;
+ * từ P148 (ADR-010) không còn gọi dịch vụ AI nào.
+ * - analyzeContent: phân loại bằng bộ từ khoá nghiệp vụ ở máy chủ (/api/ai/analyze,
+ *   chạy nội bộ). Không có máy chủ / mất mạng / máy chủ lỗi thì phân loại rút gọn ngay
+ *   trên máy.
+ * - getChatReply: trợ lý hỏi đáp chạy NGAY TRÊN TRÌNH DUYỆT (src/tro-ly/). Câu hỏi
+ *   không rời máy bà con — bà con hay gõ vào ô trò chuyện đúng những gì sắp tố giác.
  *
- * ⚠️ VÌ SAO KHÔNG CÒN GỌI THẲNG OpenAI/Gemini TỪ TRÌNH DUYỆT:
- * Vite INLINE mọi biến VITE_* vào file JavaScript tĩnh. Key đặt ở frontend nằm
- * nguyên văn trong bundle -> mở DevTools là lấy được, ai cũng tiêu quota của
- * đơn vị. Đường an toàn (backend giữ key) đã có sẵn từ trước, nên đường nguy
- * hiểm bị gỡ hẳn thay vì để làm "phương án dự phòng".
+ * ⚠️ KHÔNG ĐẶT KHOÁ API NÀO Ở FRONTEND: Vite nhúng nguyên văn mọi biến VITE_* vào
+ * file JavaScript tĩnh, mở DevTools là đọc được.
  */
 import type { AIAnalysisResult, FeedbackCategory } from '../types/feedback';
-import type { ChatMessage } from '../types/chat';
-import { CATEGORY_KEYWORDS, KEYWORD_DISPLAY, CHAT_RULES, CHAT_FALLBACK } from '../utils/mockData';
-import toast from 'react-hot-toast';
+import type { KetQuaTroLy, TroLy } from '../tro-ly/dong-co.js';
+import type { DonVi } from '../tro-ly/tri-thuc.js';
+import { CATEGORY_KEYWORDS, KEYWORD_DISPLAY } from '../utils/mockData';
+import { UNIT } from '../utils/constants';
+import { EN, VI } from '../i18n/chu';
 import { delay, stripDiacritics, capitalize } from '../utils/helpers';
-import { apiFetch, hasBackend, backendHasAI, dangMatMang, hanCho } from './api';
+import { apiFetch, hasBackend, dangMatMang, hanCho } from './api';
 
 /* Máy chủ AI quá chừng này chưa trả lời thì phân tích trên máy — mạng "treo" không được
    giữ bà con ở bước Phân tích (P92) */
@@ -36,8 +37,9 @@ const CATEGORY_PREFIX: Record<FeedbackCategory, string> = {
  * - Gợi ý nhóm xử lý + độ tin cậy + từ khoá nhận diện được
  */
 export async function analyzeContent(raw: string): Promise<AIAnalysisResult> {
-  // Ưu tiên AI thật qua backend (key nằm phía server)
-  if (hasBackend && !dangMatMang() && (await backendHasAI())) {
+  /* Ưu tiên bộ phân loại đầy đủ ở máy chủ. Trước P148 chỉ gọi khi máy chủ báo "có AI" — tức
+     có khoá Gemini — nên gỡ khoá là âm thầm rơi về bản rút gọn bên dưới (ADR-010). */
+  if (hasBackend && !dangMatMang()) {
     try {
       return await apiFetch<AIAnalysisResult>('/api/ai/analyze', {
         method: 'POST',
@@ -90,55 +92,56 @@ export async function analyzeContent(raw: string): Promise<AIAnalysisResult> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Trợ lý hỏi đáp: backend (giấu key) → câu trả lời mẫu                 */
+/* Trợ lý hỏi đáp — chạy ngay trên trình duyệt (ADR-010)                */
 /* ------------------------------------------------------------------ */
 
-/**
- * Cờ báo trợ lý có sẵn sàng không — dùng để hiện/ẩn chấm xanh trên đầu khung
- * chat. KHÔNG còn mang tên nhà cung cấp: bà con không cần biết hệ thống dùng
- * dịch vụ của hãng nào, thông tin đó chỉ gây phân tâm.
- * Rỗng = không có máy chủ -> chạy câu trả lời mẫu, không hiện chấm.
- */
-export const AI_ENGINE_LABEL: string | null = hasBackend ? 'san-sang' : null;
-
-/** Trả lời theo kịch bản mẫu (mock) — dùng khi không có backend hoặc backend lỗi */
-async function getChatReplyFromMock(userMessage: string): Promise<string> {
-  await delay(800 + Math.random() * 700);
-  const plain = stripDiacritics(userMessage.toLowerCase());
-  for (const rule of CHAT_RULES) {
-    if (rule.keywords.some((kw) => plain.includes(kw))) return rule.reply;
-  }
-  return CHAT_FALLBACK;
+/** Thông tin đơn vị cho tri thức. Tên, số điện thoại, địa chỉ đều lấy từ UNIT — tri thức
+ *  không gõ thẳng thứ gì, đổi đơn vị chỉ sửa UNIT. */
+function donViChoTroLy(): DonVi {
+  return {
+    name: UNIT.name,
+    shortName: UNIT.shortName,
+    communeName: UNIT.communeName,
+    province: UNIT.province,
+    address: UNIT.address,
+    hotline: UNIT.hotline,
+    emergency: UNIT.emergency,
+    email: UNIT.email,
+    facebookUrl: UNIT.facebookUrl,
+    zaloGroupName: UNIT.zaloGroupName,
+    zaloJoinUrl: UNIT.zaloJoinUrl,
+    khuPho: UNIT.khuPho,
+    diaDanhCu: UNIT.diaDanhCu,
+    lichSuDiaBan: UNIT.lichSuDiaBan,
+    /* Giờ làm việc lấy đúng chữ trang Giới thiệu đang hiện: một nguồn, hai nơi không lệch nhau */
+    gioLamViec: VI['ab.thu2Thu6'],
+    gioLamViecEn: EN['ab.thu2Thu6'],
+  };
 }
 
-/** Chỉ hiện cảnh báo lỗi API 1 lần mỗi phiên để không làm phiền người dùng */
-let hasWarnedAIFailure = false;
-
-function warnAIFailureOnce() {
-  if (hasWarnedAIFailure) return;
-  hasWarnedAIFailure = true;
-  toast.error(
-    'Không gọi được trợ lý AI — mở F12 → Console để xem mã lỗi chi tiết. Tạm dùng câu trả lời mẫu.',
-    { duration: 7000 }
-  );
-}
+let dangNap: Promise<TroLy> | null = null;
 
 /**
- * Hàm chính widget chat gọi: backend (giữ key phía máy chủ) → câu trả lời mẫu.
- * Không có nhánh gọi thẳng nhà cung cấp: xem khối giải thích ở đầu file.
+ * Nạp bộ máy + tri thức. Nạp động (đoạn mã riêng) nên trang chỉ tải phần này khi bà con
+ * mở khung trò chuyện — không làm nặng lần mở trang đầu.
  */
-export async function getChatReply(userMessage: string, history: ChatMessage[] = []): Promise<string> {
-  if (hasBackend && (await backendHasAI())) {
-    try {
-      const { reply } = await apiFetch<{ reply: string }>('/api/ai/chat', {
-        method: 'POST',
-        body: JSON.stringify({ message: userMessage, history }),
+export function napTroLy(): Promise<TroLy> {
+  if (!dangNap) {
+    dangNap = Promise.all([import('../tro-ly/dong-co.js'), import('../tro-ly/tri-thuc.js')])
+      .then(([dongCo, triThuc]) => dongCo.taoTroLy(triThuc.taoTriThuc(donViChoTroLy())))
+      .catch((e: unknown) => {
+        dangNap = null;   // tải hỏng giữa chừng (mất mạng): lần hỏi sau tải lại, không kẹt lỗi cũ
+        throw e;
       });
-      return reply;
-    } catch (e) {
-      console.warn('Backend chat lỗi, chuyển về câu trả lời mẫu:', e);
-      warnAIFailureOnce();
-    }
   }
-  return getChatReplyFromMock(userMessage);
+  return dangNap;
+}
+
+/**
+ * Trả lời một câu hỏi. chuDeTruoc: chủ đề của câu trả lời ngay trước — để hiểu câu nối
+ * tiếp kiểu "thế còn gửi ẩn danh?".
+ */
+export async function getChatReply(cauHoi: string, chuDeTruoc?: string | null): Promise<KetQuaTroLy> {
+  const troLy = await napTroLy();
+  return troLy.hoi(cauHoi, { chuDeTruoc });
 }

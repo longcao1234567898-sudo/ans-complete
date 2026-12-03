@@ -150,45 +150,7 @@ export const MOCK_TRACKING: TrackingResult[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* 3. Kịch bản trả lời của trợ lý AI (mock, cá thể hoá theo địa phương) */
-/* ------------------------------------------------------------------ */
-export interface ChatRule {
-  keywords: string[]; // đã bỏ dấu
-  reply: string; // Markdown
-}
-
-export const CHAT_RULES: ChatRule[] = [
-  {
-    keywords: ['cccd', 'can cuoc', 'the can cuoc'],
-    reply: `Chào bà con **${UNIT.communeName}**! Về thủ tục **cấp thẻ Căn cước**:\n\n1. Đặt lịch trên Cổng dịch vụ công hoặc đến trực tiếp trụ sở ${UNIT.name}.\n2. Mang theo giấy tờ tuỳ thân hiện có (CMND/CCCD cũ, giấy khai sinh nếu cấp lần đầu).\n3. Cán bộ thu nhận sinh trắc học (ảnh, vân tay, mống mắt) và trả **giấy hẹn**.\n\n⏱️ Thời gian trả kết quả: **tối đa 7 ngày làm việc**.\n\nBà con cần hỗ trợ đặt lịch không ạ?`,
-  },
-  {
-    keywords: ['tam tru', 'tam vang', 'cu tru', 'ho khau', 'thue tro'],
-    reply: `Về **đăng ký cư trú (tạm trú/tạm vắng)** tại ${UNIT.communeName}:\n\n- Cách nhanh nhất: khai báo trên ứng dụng **VNeID** hoặc Cổng dịch vụ công Bộ Công an.\n- Hồ sơ gồm: tờ khai thay đổi thông tin cư trú + giấy tờ chứng minh chỗ ở hợp pháp (hợp đồng thuê nhà...).\n- Chủ nhà trọ có trách nhiệm phối hợp khai báo cho người thuê.\n\n📞 Cần hỗ trợ trực tiếp, bà con gọi hotline **${UNIT.hotline}** trong giờ hành chính nhé!`,
-  },
-  {
-    keywords: ['to giac', 'trinh bao', 'bao tin', 'khan cap', 'danh nhau', 'trom', 'cuop'],
-    reply: `⚠️ Nếu vụ việc **đang diễn ra hoặc khẩn cấp**, bà con hãy gọi ngay **${UNIT.emergency}** hoặc hotline ${UNIT.name}: **${UNIT.hotline}**.\n\nVới tin báo không khẩn cấp, bà con có thể:\n1. Bấm nút **"Gửi ý kiến ngay"** trên trang chủ, chọn nhóm *Tố giác tin báo*.\n2. Mô tả rõ: thời gian, địa điểm, diễn biến vụ việc.\n3. Lưu lại **mã tra cứu 6 ký tự** để theo dõi tiến độ xử lý.\n\nDanh tính người tố giác được **bảo mật theo quy định pháp luật**.`,
-  },
-  {
-    keywords: ['tra cuu', 'ma tra cuu', 'tien do', 'ket qua'],
-    reply: `Để **tra cứu tiến độ xử lý**, bà con vào mục **Tra cứu** trên thanh menu, sau đó:\n\n- Nhập **mã 6 ký tự** in trên phiếu tiếp nhận, *hoặc*\n- Bấm biểu tượng camera để **quét mã QR**.\n\nHệ thống sẽ hiển thị timeline: *Đã tiếp nhận → Đang xử lý → Đã giải quyết*. Bà con thử mã demo \`DEMO02\` để xem trước nhé!`,
-  },
-  {
-    keywords: ['lua dao', 'gia danh', 'chuyen khoan', 'mao danh'],
-    reply: `🚨 **Cảnh giác lừa đảo!** Bà con ${UNIT.communeName} lưu ý:\n\n- Công an **không bao giờ** làm việc qua điện thoại rồi yêu cầu chuyển tiền hay đọc mã OTP.\n- Không cài ứng dụng lạ theo hướng dẫn của người tự xưng "cán bộ".\n- Khi nghi ngờ, hãy đến trực tiếp trụ sở ${UNIT.name} hoặc gọi **${UNIT.hotline}** để xác minh.\n\nNếu đã lỡ chuyển tiền, hãy báo ngay cho công an và ngân hàng để kịp thời phong toả.`,
-  },
-  {
-    keywords: ['phap luat', 'van ban', 'nghi dinh', 'luat'],
-    reply: `Bà con có thể tra cứu **văn bản pháp luật** chính thống tại:\n\n- Cơ sở dữ liệu quốc gia về pháp luật: *vbpl.vn*\n- Cổng thông tin Bộ Công an: *bocongan.gov.vn*\n\nNgoài ra, mục **Tin tức** của trang này thường xuyên cập nhật văn bản mới liên quan đến an ninh trật tự tại ${UNIT.communeName}. Bà con muốn hỏi về quy định cụ thể nào ạ?`,
-  },
-];
-
-/** Câu trả lời mặc định khi không khớp kịch bản nào */
-export const CHAT_FALLBACK = `Chào bà con **${UNIT.communeName}**! Tôi là trợ lý AI của ${UNIT.name} 🤖\n\nTôi có thể hỗ trợ về:\n- **Thủ tục hành chính**: căn cước, cư trú, xác nhận...\n- **An ninh trật tự**: cách gửi tố giác, tin báo, phản ánh\n- **Pháp luật địa phương**: quy định, văn bản mới\n\nBà con cứ đặt câu hỏi cụ thể, tôi sẽ cố gắng giải đáp. Trường hợp khẩn cấp, vui lòng gọi **${UNIT.emergency}**!`;
-
-/* ------------------------------------------------------------------ */
-/* 4. Tin tức & pháp luật (mock)                                       */
+/* 3. Tin tức & pháp luật (mock)                                       */
 /* ------------------------------------------------------------------ */
 const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 

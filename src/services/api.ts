@@ -82,19 +82,3 @@ export async function kiemTraMayChu(choMs: number): Promise<boolean> {
   }
 }
 
-/** Trạng thái bật/tắt AI ở backend (nhớ sau lần máy chủ TRẢ LỜI đầu tiên) */
-let backendAI: boolean | null = null;
-const HAN_HOI_AI_MS = 3000;
-export async function backendHasAI(): Promise<boolean> {
-  if (!hasBackend) return false;
-  if (backendAI !== null) return backendAI;
-  /* Mất mạng / không hỏi được: coi như không có AI lần này, KHÔNG nhớ — có mạng lại thì hỏi lại */
-  if (dangMatMang()) return false;
-  try {
-    const { available } = await apiFetch<{ available: boolean }>('/api/ai/status', { signal: hanCho(HAN_HOI_AI_MS) });
-    backendAI = available;
-    return backendAI;
-  } catch {
-    return false;
-  }
-}

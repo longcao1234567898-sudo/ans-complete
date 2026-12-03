@@ -1,0 +1,80 @@
+/**
+ * TRỢ LÝ HỎI ĐÁP — PHẦN NỐI VỚI GIAO DIỆN (P148, ADR-010)
+ *
+ * tro-ly-hoi-dap.test.js đo việc hiểu câu hỏi; tri-thuc-tro-ly.test.js canh câu trả lời
+ * khớp hệ thống thật. Tệp này canh những chỗ nối mà sửa nhầm thì không test nào kia đỏ:
+ *   - lịch sử trò chuyện quay lại localStorage (lộ trên máy dùng chung)
+ *   - giao diện lại hỏi máy chủ "có AI không" trước khi phân loại (phụ thuộc ngầm cũ)
+ *   - bộ tri thức bị nhập tĩnh, nặng lần mở trang đầu của mọi người
+ *   - tri thức thêm tham số đơn vị mà aiService.ts quên truyền từ UNIT
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+
+const goc = (p) => new URL(`../../${p}`, import.meta.url);
+const doc = (p) => readFile(goc(p), 'utf8');
+
+/** Mọi tệp .ts/.tsx/.js trong src/ (đường dẫn tương đối gốc dự án) */
+async function tepGiaoDien(thuMuc = 'src') {
+  const ds = [];
+  for (const m of await readdir(goc(thuMuc), { withFileTypes: true })) {
+    const p = `${thuMuc}/${m.name}`;
+    if (m.isDirectory()) ds.push(...(await tepGiaoDien(p)));
+    else if (/\.(tsx?|js)$/.test(m.name) && !m.name.endsWith('.d.ts')) ds.push(p);
+  }
+  return ds;
+}
+
+/** Bỏ chú thích để câu giải thích lịch sử trong chú thích không làm test đỏ oan */
+const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+test('lịch sử trò chuyện giữ ở sessionStorage, không lưu lâu dài trên máy (máy dùng chung)', async () => {
+  const ma = boChuThich(await doc('src/hooks/useChat.ts'));
+  assert.ok(!/localStorage\.setItem|useLocalStorage\s*[<(]/.test(ma),
+    'useChat ghi lịch sử vào localStorage — người dùng sau trên máy dùng chung đọc được điều bà con định tố giác');
+  assert.match(ma, /sessionStorage\.setItem/, 'useChat phải giữ lịch sử ở sessionStorage');
+  assert.match(ma, /localStorage\.removeItem\(\s*STORAGE_KEYS\.chatCu\s*\)/,
+    'phải xoá lịch sử cũ (trước P148) còn nằm ở localStorage');
+  const hang = await doc('src/utils/constants.ts');
+  assert.match(hang, /chatCu:\s*'htans_chat_history'/, 'khoá xoá phải đúng khoá bản cũ đã dùng');
+});
+
+test('giao diện không còn hỏi máy chủ "có AI không" hay gửi câu hỏi trò chuyện lên máy chủ', async () => {
+  const sai = [];
+  for (const p of await tepGiaoDien()) {
+    const ma = boChuThich(await doc(p));
+    if (/backendHasAI|\/api\/ai\/(status|chat)\b/.test(ma)) sai.push(p);
+  }
+  assert.deepEqual(sai, [],
+    'còn chỗ gọi /api/ai/status, /api/ai/chat hoặc backendHasAI — máy chủ đã gỡ hai đường này, '
+    + 'và chờ "có AI" là phân loại âm thầm rơi về bản rút gọn (ADR-010)');
+});
+
+test('bộ máy và tri thức chỉ nạp động — không nằm trong gói tải lần mở trang đầu', async () => {
+  const sai = [];
+  for (const p of await tepGiaoDien()) {
+    if (p.startsWith('src/tro-ly/')) continue;
+    const ma = boChuThich(await doc(p));
+    /* import kiểu (import type …) bị xoá khi dựng nên được phép; import giá trị thì không */
+    for (const d of ma.match(/^\s*import\s+(?!type\b)[^;]*?from\s+['"][^'"]*tro-ly\/[^'"]+['"]/gm) ?? []) sai.push(`${p}: ${d.trim()}`);
+  }
+  assert.deepEqual(sai, []);
+  const dv = await doc('src/services/aiService.ts');
+  assert.match(dv, /import\(\s*'\.\.\/tro-ly\/dong-co\.js'\s*\)/);
+  assert.match(dv, /import\(\s*'\.\.\/tro-ly\/tri-thuc\.js'\s*\)/);
+});
+
+test('mọi tham số đơn vị tri thức nhận được đều truyền từ UNIT (aiService.ts)', async () => {
+  const kieu = await doc('src/tro-ly/tri-thuc.d.ts');
+  const khoi = kieu.match(/export interface DonVi \{([\s\S]*?)\n\}/);
+  assert.ok(khoi, 'không tìm thấy interface DonVi trong tri-thuc.d.ts');
+  const truong = [...khoi[1].matchAll(/^\s*(\w+)\??:/gm)].map((m) => m[1]);
+  assert.ok(truong.length >= 10, `đọc được quá ít trường DonVi (${truong.length}) — mẫu đọc đã lệch`);
+
+  const dv = await doc('src/services/aiService.ts');
+  const ham = dv.match(/function donViChoTroLy\(\): DonVi \{([\s\S]*?)\n\}/);
+  assert.ok(ham, 'không tìm thấy donViChoTroLy trong aiService.ts');
+  const thieu = truong.filter((t) => !new RegExp(`^\\s*${t}:`, 'm').test(ham[1]));
+  assert.deepEqual(thieu, [], 'tri thức có tham số này nhưng giao diện không truyền — câu trả lời sẽ thiếu thông tin đơn vị');
+});
