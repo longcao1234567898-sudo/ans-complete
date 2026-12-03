@@ -30,6 +30,7 @@ Sau đó đăng nhập: username `admin`, password vừa đặt.
 | POST | `/api/submissions` | Gửi ý kiến — cần `otpToken` hợp lệ, chống spam server |
 | GET  | `/api/admin/qr-points` | Danh sách điểm QR định vị (đọc công khai để quét tại hiện trường) |
 | POST | `/api/ai/chat` \| `/analyze` \| `/moderate-image` | AI proxy (giấu key Gemini) |
+| GET \| POST \| DELETE | `/api/chat/thong-bao` | Xem / bật / tắt thông báo khi cán bộ nhắn (Web Push, người dân tự bật — ADR-009). Cần vé PIN phòng trao đổi |
 
 ### Xác thực cán bộ
 | Method | Path | Chức năng |
@@ -43,6 +44,7 @@ Sau đó đăng nhập: username `admin`, password vừa đặt.
 | Method | Path | Quyền | Chức năng |
 |--------|------|-------|-----------|
 | GET | `/api/admin/dashboard/stats` | mọi cán bộ | Thống kê tổng quan |
+| GET \| PUT | `/api/admin/gui-ma` | lãnh đạo | Xem / đổi kênh gửi mã xác minh số và trần tin/ngày (P136); chỉ trong giới hạn máy chủ, ghi nhật ký |
 | GET | `/api/admin/submissions` | mọi cán bộ | Danh sách (lọc, phân trang, tìm kiếm) |
 | GET | `/api/admin/submissions/:id` | mọi cán bộ | Chi tiết + ảnh + timeline |
 | POST | `/api/admin/submissions/:id/reveal` | admin, hoặc cán bộ được phân công hồ sơ đó | Xem danh tính người gửi (ghi audit log) |

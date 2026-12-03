@@ -66,6 +66,8 @@ const CAC_DUONG_DAN = [
   ['/api/admin/submissions/1/trich-chu', 'GET'],
   // BUG-029 — tệp của hồ sơ đã xoá danh tính (routes/admin/tep-sau-xoa-danh-tinh.js)
   ['/api/admin/submissions/1/tep-sau-xoa-danh-tinh', 'POST'],
+  // P136 — kênh gửi mã xác minh số + trần tin/ngày (chỉ lãnh đạo)
+  ['/api/admin/gui-ma', 'GET'],
 ];
 
 for (const [duongDan, method] of CAC_DUONG_DAN) {

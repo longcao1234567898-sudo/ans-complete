@@ -94,6 +94,8 @@ mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v37.sql           #    �
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v38.sql           #    Mã xác minh số điện thoại qua Zalo/SMS (P86) — bảng ma_xac_minh_sdt (không lưu số, không lưu mã) + dem_gioi_han. ⚠️ BẮT BUỘC từ P118: thiếu dem_gioi_han thì đăng nhập cán bộ báo lỗi (ND-100)
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v39.sql           #    Nhãn "đã xác minh số điện thoại" cho tin có danh tính (P89) — thêm cột sdt_xac_minh; chưa chạy thì vẫn nhận ý kiến, chỉ không lưu nhãn
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v40.sql           #    Gửi lại cùng một lần không tạo đơn trùng (P91) — 3 cột lan_gui_* trên submissions (chỉ giữ băm, tự xoá sau 24 giờ và khi xoá danh tính); chưa chạy thì vẫn nhận ý kiến, chỉ không nhận ra lần gửi lại
+mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v41.sql           #    Báo người dân khi cán bộ nhắn, cả khi đã đóng trang (P133, ADR-009) — bảng dang_ky_thong_bao (địa chỉ Web Push mã hoá, tự xoá); chạy lúc nào cũng được, chưa chạy thì chỉ báo khi trang còn mở
+mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v42.sql           #    Lãnh đạo đổi kênh gửi mã xác minh số (Zalo / SMS) và trần tin/ngày trên trang cán bộ (P136) — bảng cau_hinh; chạy lúc nào cũng được, chưa chạy thì gửi mã theo biến môi trường như cũ
 ```
 **Máy chạy thật (cài mới):** tệp nền có sẵn 4 hồ sơ mẫu `DEMO01`–`DEMO04` (tên giả) cho máy thử. Cài xong thì xoá:
 `mysql -u root -p hop_thu_an_ninh_so < database/xoa_ho_so_mau.sql` — chỉ xoá đúng hồ sơ mẫu, không đụng hồ sơ thật (ND-085).
@@ -116,6 +118,7 @@ cd server && node scripts-create-admin.js "<mật khẩu ≥ 12 ký tự: chữ 
 - Lá chắn nội dung 2 lớp phía trình duyệt (`src/utils/security.ts`) + kiểm tra lại phía server.
 - Trợ lý AI hỏi đáp (chatbot) — chạy qua backend proxy nếu có, fallback về câu trả lời mẫu nếu không.
 - Tra cứu tiến độ bằng mã 6 ký tự.
+- Phòng trao đổi với cán bộ (vào bằng mã PIN). Cán bộ nhắn thì báo cho người dân qua thông báo của trình duyệt: khi trang còn mở (không cần cấu hình), và — nếu người dân tự bật — cả khi đã đóng trang (Web Push, cần `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` ở cả hai máy chủ, tạo bằng `npm run tao-khoa-vapid`; [ADR-009](docs/adr/009-bao-nguoi-dan-khi-can-bo-nhan-web-push.md)).
 - Tin tức đơn vị.
 - Điểm đen giao thông và đường hay ngập (cán bộ báo "đang ngập", tự hết sau 12 giờ), kèm **dự báo mưa tự động** 4 mức từ Open-Meteo — máy chủ lấy giùm, không cần khoá; tuỳ chỉnh bằng `DU_BAO_MUA_TOA_DO` ([ADR-004](docs/adr/004-canh-bao-mua-tu-dong-open-meteo.md)). Ngưỡng mưa riêng từng tuyến học từ các lần cán bộ báo ngập.
 - CAPTCHA Cloudflare Turnstile chống bot (tuỳ chọn, bật khi có `TURNSTILE_SECRET_KEY`).
@@ -166,7 +169,7 @@ Sửa thông tin xã/phường (tên, địa chỉ, hotline, email) tại `src/u
 
 **Chạy thật: toàn bộ trên một máy Viettel** — giao diện (trang người dân + trang cán bộ), máy chủ người dân, máy chủ cán bộ; CSDL ở VNPT. **Không dùng Vercel** (quyết định 2026-10-20). Hướng dẫn từng bước cho người mới: [docs/HUONG-DAN-TRIEN-KHAI.md](docs/HUONG-DAN-TRIEN-KHAI.md) — Phần B (hai máy chủ), Phần F (giao diện, đưa bản mới lên bằng `deploy/dung-giao-dien.sh`), Phần C (CSDL VNPT), Phần G (sao lưu mã hoá).
 
-- Ba khoá `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER`, key AI, key mail, Turnstile secret chỉ đặt ở `/etc/hop-thu/*.env` trên máy chủ — không đặt ở biến `VITE_*` của giao diện.
+- Ba khoá `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER`, key AI, key mail, Turnstile secret, `VAPID_PRIVATE_KEY` chỉ đặt ở `/etc/hop-thu/*.env` trên máy chủ — không đặt ở biến `VITE_*` của giao diện.
 - Trang hiện tại còn chạy trên Netlify/Vercel + Render tới đêm chuyển; `vercel.json`, `netlify.toml`, `public/_headers`, `public/_redirects`, `render.yaml` giữ lại tới lúc đó rồi xoá ([NO-KY-THUAT.md](docs/NO-KY-THUAT.md) ND-065).
 
 ## Việc còn tồn đọng / hướng phát triển tiếp theo

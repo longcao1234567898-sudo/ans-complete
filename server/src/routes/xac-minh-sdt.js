@@ -4,8 +4,9 @@
  *
  * VÌ SAO: tin có danh tính hiện cho điền số của bất kỳ ai. SIM ở Việt Nam đăng
  * ký chính chủ — người nhận được mã gửi về số đó mới đúng là người cầm số. Tin
- * có vé xác minh mang nhãn "Đã xác minh số điện thoại" cho cán bộ (P89). Không
- * xác minh vẫn gửi được ý kiến — nhãn chỉ giúp cán bộ biết số là thật.
+ * có vé xác minh mang nhãn "Đã xác minh số điện thoại" cho cán bộ (P89). Mặc định
+ * không xác minh vẫn gửi được; bật XAC_MINH_SDT_BAT_BUOC thì tin có tên BẮT BUỘC
+ * xác minh (P134 — xem chanTinChuaXacMinh).
  *
  * KHÔNG BAO GIỜ áp cho tin ẩn danh: số điện thoại + giờ nhận mã nằm ở nhà mạng
  * và nhà cung cấp tin nhắn — dấu vết ngoài tầm kiểm soát của hệ thống.
@@ -47,7 +48,9 @@ import { danhGiaThoiGianDien } from '../lib/phieu-mo-form.js';
 import { bamPin, kiemPin } from '../lib/bam-pin.js';
 import { giuLuot } from '../lib/dem-gioi-han.js';
 import { cauHinhKenh, guiQuaKenh, NOI_DUNG_MA } from '../lib/kenh-gui-ma.js';
+import { chonKenh, tranHieuLuc } from '../lib/cau-hinh-gui-ma.js';
 import '../lib/kenh/esms.js';
+import '../lib/kenh/speedsms.js';   // P135: SMS qua SpeedSMS, brandname mặc định "Verify"
 import { layMaThietBi } from '../lib/chan-spam.js';
 import { JWT_SECRET } from '../lib/token.js';
 
@@ -82,13 +85,39 @@ export function trangThai(env = process.env) {
     return { bat: false, danhSach: [], lyDo: 'chưa khai TURNSTILE_SECRET_KEY — không gửi mã khi chưa có chống máy tự động' };
   }
   if (tranNgay(env) === null) return { bat: false, danhSach: [], lyDo: 'XAC_MINH_TRAN_NGAY phải là số nguyên dương — TẮT gửi mã' };
-  return kenh;
+  /* P136: lãnh đạo chọn MỘT kênh trong số máy chủ cho phép, đặt trần trong 0..trần máy chủ
+     (lib/cau-hinh-gui-ma.js). Trần 0 = tạm dừng gửi mã. */
+  if (tranHieuLuc(tranNgay(env)) === 0) {
+    return { bat: false, danhSach: [], lyDo: 'lãnh đạo đặt trần 0 tin/ngày trên trang cán bộ — tạm dừng gửi mã' };
+  }
+  return { ...kenh, danhSach: chonKenh(kenh.danhSach) };
 }
 
 /** Ngày theo giờ Việt Nam — trần tính theo ngày ở phường, không theo UTC */
-const ngayVN = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+export const ngayVN = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 const daBaoTran = new Set();
+
+/* P145 (ND-127): dọn mã quá một ngày THEO NHỊP, không ở mỗi lần xin mã. Cột
+   tao_luc không có chỉ mục nên câu dọn quét cả bảng và khoá mọi dòng đã quét —
+   đo P141 ở 10.000 tin SMS/ngày: 2.927 lần × ~234 ms, tranh khoá với các lượt
+   xin mã khác. Giờ mỗi tiến trình dọn tối đa một lần mỗi 5 phút, chạy NỀN (lượt
+   xin mã không chờ). Đánh đổi: dòng "số nào nhận mã lúc nào" sống tối đa một
+   ngày + 5 phút (trước đây: một ngày). Vẫn chỉ dọn khi có người xin mã như cũ.
+   An toàn không phụ thuộc việc dọn: mã hết hạn bị chặn ở câu SELECT (het_han). */
+const NHIP_DON_MS = 5 * 60_000;
+let lanDonCuoi = 0;
+function donMaCuTheoNhip() {
+  const bayGio = Date.now();
+  if (bayGio - lanDonCuoi < NHIP_DON_MS) return;
+  lanDonCuoi = bayGio;   // đặt TRƯỚC khi chạy: yêu cầu đến cùng lúc không dọn chồng
+  pool.query('DELETE FROM ma_xac_minh_sdt WHERE tao_luc < NOW() - INTERVAL 1 DAY')
+    .catch((err) => {
+      /* Thiếu bảng thì chính lượt xin mã báo 503 ở câu kế tiếp; lỗi khác để lần sau */
+      if (err.code !== 'ER_NO_SUCH_TABLE') console.warn('[gửi mã] chưa dọn được mã cũ — nhịp sau thử lại:', err.message);
+    });
+}
+export function _datLaiNhipDonChoTest() { lanDonCuoi = 0; }
 
 /* BĂM RIÊNG CHO TÍNH NĂNG NÀY. Không dùng chung bản băm với submissions
    (ip_address, sender_phone_hash): dùng chung thì người đọc được CSDL nối
@@ -102,29 +131,113 @@ function soDiDong(raw) {
   return p.length === 10 && !getPhoneError(p) ? p : null;
 }
 
-const LOI_TAT = {
-  error: 'Hệ thống tạm thời chưa gửi được mã xác nhận. Bà con vẫn gửi ý kiến bình thường (tin chỉ không có '
-    + 'nhãn "đã xác minh số"). Việc khẩn cấp xin gọi ngay 113.',
-  code: 'XAC_MINH_TAT',
-};
+/* ==========================================================================
+   XÁC MINH BẮT BUỘC VỚI TIN CÓ TÊN (P134) — công tắc XAC_MINH_SDT_BAT_BUOC
 
-/** Một dòng cho nhật ký lúc khởi động — biết ngay tính năng bật hay tắt, vì sao */
-export function moTaXacMinhSdt() {
-  const tt = trangThai();
-  return tt.bat
-    ? `📱 Mã xác minh số điện thoại: BẬT (kênh ${tt.danhSach.join(' → ')}, trần ${tranNgay()} tin/ngày)`
-    : `📱 Mã xác minh số điện thoại: TẮT — ${tt.lyDo}`;
+   Người vận hành yêu cầu: tin thường (không ẩn danh) phải xác minh số. Đang thử
+   nghiệm nên có công tắc: nhà cung cấp SMS hết tiền / lỗi thì người vận hành gạt
+   XAC_MINH_SDT_BAT_BUOC=0 (khởi động lại) cho tin có tên đi qua.
+
+   Bật mà kênh gửi mã KHÔNG chạy (chưa khai, khai sai, thiếu Turnstile, trần sai)
+   -> TỪ CHỐI tin có tên (luật 1). KHÔNG tự cho qua: tự cho qua thì kẻ muốn gửi
+   tin mạo danh số người khác chỉ cần làm kênh hỏng (đốt trần ngày) là xong.
+   Tố giác ẩn danh KHÔNG BAO GIỜ bị đòi xác minh — vẫn nhận lúc kênh hỏng.
+
+   Giá trị công tắc: trống hoặc '0' = tắt; '1' = bật; giá trị lạ ('true', 'tat'...)
+   = BẬT và báo lúc khởi động — gõ nhầm không được âm thầm nới lỏng.
+   ========================================================================== */
+export function cheDoBatBuoc(env = process.env) {
+  const tho = String(env.XAC_MINH_SDT_BAT_BUOC ?? '').trim();
+  if (tho === '' || tho === '0') return { batBuoc: false, giaTriLa: false };
+  return { batBuoc: true, giaTriLa: tho !== '1' };
 }
 
-/* Giao diện cần biết kênh nào mở để hiện nút "Gửi qua SMS" — cấu hình công khai,
-   không có gì bí mật */
+const KHONG_CAN_XAC_MINH = ', hoặc gửi ý kiến không cần xác minh số';
+/** Đang bắt buộc thì không mời "gửi không cần xác minh" — mời ẩn danh / 113 */
+const loiMoi = (batBuoc) => (batBuoc
+  ? '. Tố giác có thể gửi ẩn danh (không cần xác minh). Việc khẩn cấp xin gọi ngay 113.'
+  : `${KHONG_CAN_XAC_MINH}.`);
+
+function loiTat(batBuoc = cheDoBatBuoc().batBuoc) {
+  return {
+    error: batBuoc
+      ? 'Hệ thống tạm thời chưa gửi được mã xác nhận, nên chưa nhận được ý kiến có tên. Tố giác có thể gửi '
+        + 'ẩn danh (không cần xác minh). Việc khẩn cấp xin gọi ngay 113.'
+      : 'Hệ thống tạm thời chưa gửi được mã xác nhận. Bà con vẫn gửi ý kiến bình thường (tin chỉ không có '
+        + 'nhãn "đã xác minh số"). Việc khẩn cấp xin gọi ngay 113.',
+    code: 'XAC_MINH_TAT',
+  };
+}
+
+/**
+ * Chốt ở bước GỬI Ý KIẾN (routes/submissions.js). null = cho qua; còn lại là
+ * { status, body } để trả ngay, TRƯỚC mọi bước ghi. Không đọc gì của tin ẩn danh.
+ */
+export function chanTinChuaXacMinh({ isAnonymous, veSdt, phone }, env = process.env) {
+  if (isAnonymous) return null;
+  if (!cheDoBatBuoc(env).batBuoc) return null;
+  if (!trangThai(env).bat) {
+    return {
+      status: 503,
+      body: {
+        error: 'Hệ thống tạm thời chưa xác minh được số điện thoại, nên chưa nhận được ý kiến có tên. '
+          + 'Tố giác có thể gửi ẩn danh (không cần xác minh). Việc khẩn cấp xin gọi ngay 113.',
+        code: 'XAC_MINH_SDT_TAM_DUNG',
+      },
+    };
+  }
+  if (veSdtHopLe(veSdt, phone)) return null;
+  return {
+    status: 403,
+    body: {
+      error: 'Bà con cần xác minh số điện thoại (nhập mã gửi về số đó) trước khi gửi ý kiến có tên. '
+        + 'Đổi số hoặc để quá 30 phút thì xác minh lại.',
+      code: 'CAN_XAC_MINH_SDT',
+    },
+  };
+}
+
+/** Nhật ký lúc khởi động — biết ngay tính năng bật hay tắt, có bắt buộc không, vì sao */
+export function moTaXacMinhSdt(env = process.env) {
+  const tt = trangThai(env);
+  const { batBuoc, giaTriLa } = cheDoBatBuoc(env);
+  const dong = [tt.bat
+    ? `📱 Mã xác minh số điện thoại: BẬT (kênh ${tt.danhSach.join(' → ')}, trần ${tranNgay(env)} tin/ngày)`
+      + (batBuoc ? ' — BẮT BUỘC với tin có tên' : ' — không bắt buộc')
+    : `📱 Mã xác minh số điện thoại: TẮT — ${tt.lyDo}`];
+  if (batBuoc && !tt.bat) {
+    dong.push('🔴 XAC_MINH_SDT_BAT_BUOC đang bật mà kênh gửi mã TẮT -> máy chủ TỪ CHỐI tin có tên (tố giác ẩn danh '
+      + 'vẫn nhận). Muốn cho qua: đặt XAC_MINH_SDT_BAT_BUOC=0 rồi khởi động lại.');
+  }
+  if (giaTriLa) {
+    dong.push(`🟠 XAC_MINH_SDT_BAT_BUOC="${String(env.XAC_MINH_SDT_BAT_BUOC).trim()}" là giá trị lạ — coi như BẬT. `
+      + 'Dùng 1 (bật) hoặc 0 (tắt).');
+  }
+  return dong.join('\n');
+}
+
+/* Giao diện cần biết kênh nào mở (nút "Gửi qua SMS") và có bắt buộc không — cấu
+   hình công khai, không có gì bí mật */
+/* P135: kênh đầu là SpeedSMS với brandname mặc định "Verify" -> người gửi KHÔNG phải tên
+   công an. Giao diện nói điều đó với bà con, nên bước gửi mã PHẢI giữ đúng lời hứa (xem
+   /gui-ma). Zalo OA, brandname riêng thì vẫn cảnh báo tên đơn vị. */
+const nguoiGuiTrungTinh = (tt) => tt.bat && tt.danhSach[0] === 'speedsms'
+  && !String(process.env.SPEEDSMS_SENDER || '').trim();
+
 router.get('/trang-thai', (_req, res) => {
   const tt = trangThai();
-  res.json({ bat: tt.bat, kenh: tt.bat ? tt.danhSach : [] });
+  /* Chỉ gửi trường này khi đúng — giữ nguyên dạng trả lời cũ */
+  const trungTinh = nguoiGuiTrungTinh(tt);
+  res.json({
+    bat: tt.bat, kenh: tt.bat ? tt.danhSach : [], batBuoc: cheDoBatBuoc().batBuoc,
+    ...(trungTinh ? { tenGuiTrungTinh: true } : {}),
+  });
 });
 
 router.post('/gui-ma', async (req, res) => {
   const tt = trangThai();
+  const { batBuoc } = cheDoBatBuoc();
+  const LOI_TAT = loiTat(batBuoc);
   if (!tt.bat) return res.status(503).json(LOI_TAT);
   const body = req.body || {};
   const ip = layIpThat(req);
@@ -158,17 +271,21 @@ router.post('/gui-ma', async (req, res) => {
       return res.status(400).json({ error: 'Kênh gửi mã này chưa mở.', code: 'KENH_CHUA_MO' });
     }
     danhSachGui = [body.kenh];
+  } else if (nguoiGuiTrungTinh(tt)) {
+    /* /security-review P135+P136: đã báo bà con người gửi là "Verify" thì SpeedSMS từ chối
+       (hết tiền...) KHÔNG được rơi sang Zalo / brandname hiện tên đơn vị trên màn hình khoá */
+    danhSachGui = ['speedsms'];
   }
 
   try {
     const sdtBam = bamRieng('sdt', so);
-    const tran = tranNgay();
+    const tran = tranHieuLuc(tranNgay());   // P136: trần lãnh đạo đặt, không vượt trần máy chủ
 
     /* Thứ tự: theo mạng và theo phiếu TRƯỚC, theo số SAU — lượt bị chặn ở lớp
        trước không được ăn hạn mức của số. Không thế thì kẻ xấu dùng một mạng đã
        hết lượt bấm 5 lần cho số của người khác là khoá người đó 24 giờ mà không
        tốn tin nào. */
-    const loiNhieu = { error: 'Số này đã yêu cầu nhiều mã. Vui lòng thử lại sau, hoặc gửi ý kiến không cần xác minh số.', code: 'QUA_NHIEU_MA' };
+    const loiNhieu = { error: `Số này đã yêu cầu nhiều mã. Vui lòng thử lại sau${loiMoi(batBuoc)}`, code: 'QUA_NHIEU_MA' };
     // Lớp 4 — theo mạng
     if (!(await giuLuot(pool, `ip-gio:${bamRieng('ip', khoaIp(req)).slice(0, 32)}`, 10, 3600))) return res.status(429).json(loiNhieu);
     // Lớp 2 — một phiếu mở form / một vé vào cửa chỉ xin được vài mã (phiếu sống 1 ngày, dùng lại được)
@@ -177,7 +294,7 @@ router.post('/gui-ma', async (req, res) => {
         && !(await giuLuot(pool, `ve:${bamRieng('ve', body.veVaoCua).slice(0, 40)}`, 3, 6 * 3600))) return res.status(429).json(loiNhieu);
     // Lớp 3 — theo máy, TRƯỚC theo số: máy hết lượt không được ăn hạn mức số người khác
     if (!(await giuLuot(pool, `thiet-bi-gio:${bamRieng('tb', maMay).slice(0, 40)}`, 3, 3600))) {
-      return res.status(429).json({ error: 'Máy này đã yêu cầu 3 mã trong 1 giờ. Vui lòng thử lại sau, hoặc gửi ý kiến không cần xác minh số.', code: 'QUA_NHIEU_MA' });
+      return res.status(429).json({ error: `Máy này đã yêu cầu 3 mã trong 1 giờ. Vui lòng thử lại sau${loiMoi(batBuoc)}`, code: 'QUA_NHIEU_MA' });
     }
     // Lớp 3 — theo số
     const loiCho = { error: 'Bà con vừa yêu cầu mã. Vui lòng chờ 1 phút rồi thử lại.', code: 'CHO_GUI_LAI' };
@@ -198,8 +315,8 @@ router.post('/gui-ma', async (req, res) => {
       return false;
     };
 
-    /* Không giữ lịch sử "số nào nhận mã lúc nào" quá một ngày */
-    await pool.query('DELETE FROM ma_xac_minh_sdt WHERE tao_luc < NOW() - INTERVAL 1 DAY');
+    /* Không giữ lịch sử "số nào nhận mã lúc nào" quá một ngày (+ nhịp dọn) */
+    donMaCuTheoNhip();
 
     // Huỷ mã cũ chưa dùng của số này, tạo mã mới
     await pool.query('UPDATE ma_xac_minh_sdt SET da_dung = 1 WHERE sdt_bam = ? AND da_dung = 0', [sdtBam]);
@@ -214,7 +331,9 @@ router.post('/gui-ma', async (req, res) => {
       await pool.query('UPDATE ma_xac_minh_sdt SET da_dung = 1 WHERE id = ?', [kq.insertId]);
       if (gui.lyDo === 'het_tran') return res.status(503).json(LOI_TAT);
       return res.status(502).json({
-        error: 'Chưa gửi được mã tới số này. Bà con kiểm tra lại số, hoặc gửi ý kiến không cần xác minh số.',
+        error: batBuoc
+          ? `Chưa gửi được mã tới số này. Bà con kiểm tra lại số rồi thử lại${loiMoi(true)}`
+          : `Chưa gửi được mã tới số này. Bà con kiểm tra lại số${loiMoi(false)}`,
       });
     }
     if (gui.kenh !== danhSachGui[0]) {
@@ -297,7 +416,7 @@ router.post('/xac-nhan', async (req, res) => {
     const veSdt = jwt.sign({ purpose: MUC_DICH_VE, sdt: sdtBam }, JWT_SECRET, { expiresIn: VE_SONG });
     res.json({ ok: true, veSdt });
   } catch (err) {
-    if (err.code === 'ER_NO_SUCH_TABLE') return res.status(503).json(LOI_TAT);
+    if (err.code === 'ER_NO_SUCH_TABLE') return res.status(503).json(loiTat());
     console.error('[xác nhận mã] lỗi:', err.message);
     res.status(500).json({ error: 'Không kiểm được mã. Bà con thử lại sau.' });
   }

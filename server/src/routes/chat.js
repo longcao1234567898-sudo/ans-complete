@@ -41,6 +41,9 @@ import { ghiTepKhongNhan, choNguoiDan, LY_DO_LUU_LOI, moTaThua, moTaSaiDang } fr
 import {
   GIO_BO_SUNG, SO_LAN_BO_SUNG_TOI_DA, TRANG_THAI_NHAN_BO_SUNG, coBangBoSung,
 } from '../lib/bo-sung.js';
+import {
+  layCauHinhDay, kiemDiaChiDay, coBangDangKy, coDangKy, luuDangKy, xoaDangKy, SO_NGAY_GIU,
+} from '../lib/thong-bao-day.js';
 
 const router = Router();
 
@@ -460,6 +463,114 @@ router.post('/bo-sung', async (req, res) => {
     console.error('Bổ sung thông tin lỗi:', err.message);
     res.status(500).json({ error: 'Gửi thất bại — Vấn đề khẩn cấp liên hệ ngay 113 để được giải quyết.' });
   }
+});
+
+/* ==========================================================================
+   BÁO KHI CÁN BỘ NHẮN, CẢ KHI ĐÃ ĐÓNG TRANG — WEB PUSH TỰ CHỌN BẬT (P133, ADR-009)
+
+   Vào bằng VÉ PIN như mọi việc trong phòng, không chỉ mã tra cứu: địa chỉ nhận
+   thông báo là mã định danh thiết bị gắn với tin tố giác. Người chỉ có mã tra cứu
+   — có thể chính là người bị tố giác — không được gắn máy mình vào hồ sơ để biết
+   lúc nào công an hỏi thêm, cũng không được xem hay gỡ đăng ký của người báo tin.
+
+   Đánh đổi, mã hoá, allow-list địa chỉ, tự xoá: lib/thong-bao-day.js.
+   Báo khi trang CÒN MỞ không cần máy chủ (trang tự xem tin mới mỗi 15 giây).
+   ========================================================================== */
+const HET_VE = 'Phiên trao đổi đã hết hạn. Bà con vào lại bằng mã PIN.';
+
+/* Không thêm giới hạn theo IP (cùng lập luận với /bo-sung): vé không giả được, dò PIN
+   đã chặn ở /open, và mỗi hồ sơ chỉ giữ MỘT dòng (bật lại là ghi đè) — một vé không
+   đẩy được thêm dữ liệu nào. Giới hạn theo IP chỉ chặn oan người chung mạng 4G (CGNAT).
+   Giới hạn chung của máy chủ (lib/gioi-han-chung.js) vẫn áp như mọi route. */
+
+router.get('/thong-bao', async (req, res) => {
+  let submissionId;
+  try {
+    submissionId = kiemTraVeNguoiDan(req);
+  } catch {
+    return res.status(401).json({ error: HET_VE });
+  }
+  try {
+    const ch = layCauHinhDay();
+    /* Chưa chạy nang_cap_v41.sql: coi như tắt, trang không vỡ */
+    const coBang = await coBangDangKy(pool);
+    res.json({
+      coDay: ch.bat && coBang,
+      khoaCongKhai: ch.bat && coBang ? ch.khoaCongKhai : null,
+      /* Vẫn báo "đã bật" khi máy chủ vừa tắt tính năng — để bà con thấy và gỡ được */
+      daDangKy: coBang ? await coDangKy(pool, submissionId) : false,
+      soNgayGiu: SO_NGAY_GIU,
+    });
+  } catch (err) {
+    console.error('Xem trạng thái thông báo lỗi:', err.message);
+    res.status(500).json({ error: 'Không tải được trạng thái thông báo.' });
+  }
+});
+
+router.post('/thong-bao', async (req, res) => {
+  let submissionId;
+  try {
+    submissionId = kiemTraVeNguoiDan(req);
+  } catch {
+    return res.status(401).json({ error: HET_VE });
+  }
+
+  /* Không gửi được thì KHÔNG nhận địa chỉ (luật 1): giữ mã thiết bị mà không dùng vào
+     việc gì là chỉ còn phần rủi ro */
+  if (!layCauHinhDay().bat) {
+    return res.status(503).json({
+      error: 'Máy chủ chưa mở thông báo khi đã đóng trang. Bà con vẫn được báo khi trang này còn mở.',
+    });
+  }
+  const diaChi = kiemDiaChiDay(req.body?.endpoint);
+  if (!diaChi) {
+    return res.status(400).json({
+      error: 'Trình duyệt này dùng dịch vụ thông báo chưa được hỗ trợ. Bà con vẫn được báo khi trang này còn mở.',
+    });
+  }
+
+  try {
+    const [[don]] = await pool.query(
+      'SELECT status, deleted_at, identity_erased FROM submissions WHERE id = ? LIMIT 1',
+      [submissionId]
+    );
+    if (!don || don.deleted_at) return res.status(404).json({ error: 'Không tìm thấy ý kiến.' });
+    if (Number(don.identity_erased)) {
+      return res.status(403).json({
+        error: 'Thông tin cá nhân của ý kiến này đã được xoá theo yêu cầu, nên hệ thống không lưu thêm địa chỉ nhận thông báo.',
+      });
+    }
+    if (chatDaDong(don.status)) {
+      return res.status(403).json({ error: 'Hồ sơ đã khép lại, không còn tin nhắn mới để báo.' });
+    }
+    await luuDangKy(pool, submissionId, diaChi);
+    res.status(201).json({ ok: true, soNgayGiu: SO_NGAY_GIU });
+  } catch (err) {
+    if (thieuBang(err)) {
+      return res.status(503).json({ error: 'Hệ thống tạm chưa nhận đăng ký thông báo. Bà con vẫn được báo khi trang này còn mở.' });
+    }
+    console.error('Bật thông báo lỗi:', err.message);
+    res.status(500).json({ error: 'Không bật được thông báo. Bà con thử lại sau.' });
+  }
+});
+
+router.delete('/thong-bao', async (req, res) => {
+  let submissionId;
+  try {
+    submissionId = kiemTraVeNguoiDan(req);
+  } catch {
+    return res.status(401).json({ error: HET_VE });
+  }
+  /* Tắt được cả khi hồ sơ đã khép lại hoặc máy chủ đã tắt tính năng */
+  try {
+    await xoaDangKy(pool, submissionId);
+  } catch (err) {
+    if (!thieuBang(err)) {
+      console.error('Tắt thông báo lỗi:', err.message);
+      return res.status(500).json({ error: 'Chưa tắt được. Bà con thử lại sau.' });
+    }
+  }
+  res.json({ ok: true });
 });
 
 export default router;

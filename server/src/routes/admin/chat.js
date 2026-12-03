@@ -17,6 +17,7 @@ import { goKhoa } from '../../lib/chan-spam.js';
 import { layIpThat } from '../../lib/helpers.js';
 import { dieuKienXem } from '../../lib/pham-vi-ho-so.js';
 import { trangThaiDoPin } from '../../lib/khoa-mo-phong.js';
+import { baoTinMoi } from '../../lib/thong-bao-day.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -123,6 +124,12 @@ router.post('/:id/messages', async (req, res) => {
        VALUES (?, 'chat_message', ?, ?)`,
       [req.staff?.id || null, id, layIpThat(req)]
     ).catch(() => {});
+
+    /* Báo người dân nếu họ đã TỰ BẬT thông báo khi đóng trang (ADR-009). KHÔNG chờ:
+       máy chủ thông báo chậm, hay máy chủ cán bộ trong mạng nội bộ không ra được
+       Internet, thì tin vẫn lưu và bà con vẫn thấy khi mở trang. Không có đường nào
+       ở đây đọc địa chỉ ra cho cán bộ — chỉ lib/thong-bao-day.js chạm bảng đó. */
+    baoTinMoi(pool, id).catch((e) => console.warn('[THÔNG BÁO ĐẨY] lỗi:', e.message));
 
     res.status(201).json({ ok: true });
   } catch (err) {

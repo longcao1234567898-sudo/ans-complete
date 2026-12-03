@@ -11,7 +11,7 @@ import Input from '../common/Input';
 import Button from '../common/Button';
 import { BAT_XAC_THUC_EMAIL } from '../../utils/constants';
 import { getPhoneError, isValidEmail, isValidPhone } from '../../utils/helpers';
-import { fetchWards, sendOtp, verifyOtp, requestAnonCode, verifyAnonCode } from '../../services/feedbackService';
+import { fetchWards, sendOtp, verifyOtp, requestAnonCode, verifyAnonCode, trangThaiXacMinhSdt } from '../../services/feedbackService';
 import XacMinhSoDienThoai from './XacMinhSoDienThoai';
 
 interface ContactInfoProps {
@@ -33,6 +33,8 @@ export default function ContactInfo({ value, onChange, onNext, onBack, onVeBuocD
   const { t } = useNgonNgu();
   // V2: danh sách địa bàn (phục vụ bản đồ điểm nóng)
   const { data: wards } = useQuery({ queryKey: ['wards'], queryFn: fetchWards });
+  /* P134: cùng khoá truy vấn với XacMinhSoDienThoai — một lần hỏi máy chủ */
+  const { data: ttSdt } = useQuery({ queryKey: ['xac-minh-sdt'], queryFn: trangThaiXacMinhSdt, staleTime: 5 * 60_000 });
 
   // Chỉ hiện lỗi "còn thiếu" sau khi người dùng đã bấm Tiếp tục
   const [attempted, setAttempted] = useState(false);
@@ -103,7 +105,9 @@ export default function ContactInfo({ value, onChange, onNext, onBack, onVeBuocD
       : value.phone.trim() && !phoneValid
         ? getPhoneError(value.phone)
         : '';
-  const emailError = attempted && !value.email.trim()
+  /* ND-107: chỉ đòi email khi BẬT xác thực email — cùng điều kiện với nhãn ô và khung
+     "Còn thiếu". Tắt thì email không bắt buộc, chỉ báo khi gõ sai dạng. */
+  const emailError = attempted && BAT_XAC_THUC_EMAIL && !value.email.trim()
     ? 'Vui lòng nhập email để nhận mã xác thực'
     : value.email.trim() && !emailValid
       ? 'Email không đúng định dạng'
@@ -206,6 +210,12 @@ export default function ContactInfo({ value, onChange, onNext, onBack, onVeBuocD
   } else {
     if (!nameValid) conThieu.push('Họ và tên chưa hợp lệ');
     if (!phoneValid) conThieu.push('Số điện thoại chưa hợp lệ');
+    /* P134: máy chủ bật bắt buộc -> chưa xác minh thì chưa sang bước sau. Chỉ để bà con
+       biết sớm; máy chủ vẫn chốt lúc gửi (luật 2) */
+    if (ttSdt?.batBuoc) {
+      if (!ttSdt.bat) conThieu.push('Hệ thống tạm chưa xác minh được số nên chưa nhận ý kiến có tên (xem ô xác minh số)');
+      else if (phoneValid && !value.veSdt) conThieu.push('Chưa xác minh số điện thoại (bắt buộc)');
+    }
     /* Tắt xác thực email thì email thành KHÔNG BẮT BUỘC — bỏ trống cũng được.
        Có nhập thì vẫn kiểm tra dạng, tránh gõ sai mà không ai biết. */
     if (BAT_XAC_THUC_EMAIL) {
@@ -340,7 +350,7 @@ export default function ContactInfo({ value, onChange, onNext, onBack, onVeBuocD
           /* Đổi số -> vé xác minh là của số cũ, huỷ (máy chủ cũng đối chiếu số) */
           onChange={(e) => onChange({ ...value, phone: e.target.value, veSdt: undefined })}
         />
-        {/* P89 — xác minh số qua Zalo (SMS khi máy chủ mở). Không bắt buộc */}
+        {/* P89 — xác minh số qua Zalo (SMS khi máy chủ mở). Bắt buộc khi máy chủ bật XAC_MINH_SDT_BAT_BUOC (P134) */}
         <XacMinhSoDienThoai
           soDienThoai={value.phone}
           soHopLe={phoneValid}
@@ -487,7 +497,8 @@ export default function ContactInfo({ value, onChange, onNext, onBack, onVeBuocD
       </div>
       )}
 
-      {attempted && !anon && !otpVerified && (
+      {/* ND-107: chỉ khi BẬT xác thực email (khối nhập mã ở trên cũng chỉ hiện khi bật) */}
+      {attempted && !anon && BAT_XAC_THUC_EMAIL && !otpVerified && (
         <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
           {t('ci.vuiLongXacThuc')}
         </p>

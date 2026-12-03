@@ -293,7 +293,13 @@ describe('A10 — không có SSRF: mọi URL gọi ra ngoài đều là hằng s
             /* lib/kenh/esms.js (P89): tra trong bảng hằng DUONG_ESMS (hai địa chỉ
                https://rest.esms.vn viết sẵn); khoá tra là 'zalo' | 'sms' ghi cứng
                trong tệp, không phải dữ liệu người dùng */
-            || doiSo === 'DUONG_ESMS[kenh]';
+            || doiSo === 'DUONG_ESMS[kenh]'
+            /* lib/thong-bao-day.js (P133, ADR-009): địa chỉ Web Push do trình duyệt đưa lên.
+               urlMayChuDay() kiểm lại ngay tại chỗ gọi bằng allow-list máy chủ thông báo
+               (fcm.googleapis.com, updates.push.services.mozilla.com, web.push.apple.com,
+               <tên>.notify.windows.com — https, không cổng, không tài khoản); không qua thì
+               NÉM. fetch đặt redirect: 'error' */
+            || doiSo === 'urlMayChuDay(diaChi)';
           if (!anToan) loi.push(`${muc.name}: fetch(${doiSo})`);
         }
       }

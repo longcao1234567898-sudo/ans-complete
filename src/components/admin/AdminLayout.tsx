@@ -19,7 +19,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard, Inbox, LogOut, ShieldCheck, BarChart3, Map, ScrollText,
   ShieldQuestion, QrCode, MonitorSmartphone, Trash2, ShieldOff, Newspaper, TriangleAlert,
-  Filter, Megaphone, Lock, CornerUpRight } from 'lucide-react';
+  Filter, Megaphone, Lock, CornerUpRight, MessageSquareText } from 'lucide-react';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
 import { tenVaiTro } from '../../utils/vaiTro';
 import { duocVaoTrang } from '../../utils/quyenTrang';
@@ -73,6 +73,8 @@ const NHOM: { ten: string; muc: MucDieuHuong[] }[] = [
          Phải KHỚP với authorize(...) ở máy chủ, nếu không cán bộ bấm vào sẽ
          nhận lỗi 403 — trang hiện thông báo lỗi khó hiểu, tưởng hệ thống hỏng. */
       { to: '/quan-tri/nhat-ky', label: 'Nhật ký', Icon: ScrollText, exact: false },
+      /* P136 — chỉ lãnh đạo (TRANG_CHI_LANH_DAO ở utils/quyenTrang.ts) */
+      { to: '/quan-tri/gui-ma-xac-minh', label: 'Gửi mã xác minh số', Icon: MessageSquareText, exact: false },
     ],
   },
 ];

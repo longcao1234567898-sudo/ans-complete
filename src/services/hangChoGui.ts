@@ -34,7 +34,10 @@
  *
  * Trạng thái một tin: cho (đợi mạng) · can_xac_minh (máy chủ đòi vé — cần bà con tích
  * ô ở trang) · can_xac_minh_them (mạng đông, cần mã Turnstile tươi) · loi (máy chủ
- * từ chối hẳn — báo lý do, bà con xoá) · qua_han (quá hạn gửi).
+ * từ chối hẳn — báo lý do, bà con xoá) · qua_han (quá hạn gửi) · can_xac_minh_sdt (P138,
+ * ND-115: đang bắt buộc xác minh số mà vé 30 phút hết hạn lúc tin còn chờ mạng — bà con
+ * nhận mã mới ngay trên thanh, vé mới gắn vào tin rồi TỰ GỬI TIẾP, cùng mã lần gửi; không
+ * phải soạn lại. Vé xác minh số không nằm trong dấu vân lần gửi nên đổi được).
  */
 import { diaChiApi } from './api';
 import { layVe } from '../utils/veVaoCua';
@@ -87,7 +90,7 @@ const HAN_GUI_TOI_DA_MS = 15 * 60_000;
 /** Dạng mã tra cứu (server/src/lib/helpers.js generateTrackingCode) */
 const DANG_MA_TRA_CUU = /^[A-Z0-9]{4,20}$/;
 
-export type TrangThaiTin = 'cho' | 'can_xac_minh' | 'can_xac_minh_them' | 'loi' | 'qua_han';
+export type TrangThaiTin = 'cho' | 'can_xac_minh' | 'can_xac_minh_them' | 'can_xac_minh_sdt' | 'loi' | 'qua_han';
 
 interface BanGhiTin {
   id: string;
@@ -456,6 +459,40 @@ async function doiPhienTheoMa(ma: string): Promise<KetQuaNhanLai | null> {
   return null;
 }
 
+/* ==========================================================================
+   XÁC MINH LẠI SỐ CHO TIN CHỜ (P138, ND-115)
+   Chỉ tin của CHÍNH trang này (đã soạn ở đây, hoặc đã nhận lại bằng mã) — máy dùng
+   chung không lộ số của người trước. Số chỉ dùng để xin mã, thanh chỉ hiện đuôi số.
+   ========================================================================== */
+async function docTinCanXacMinhSdt(id: string): Promise<{ b: BanGhiTin; nd: NoiDungTin } | null> {
+  const b = await lam<BanGhiTin | undefined>(KHO_TIN, 'readonly', (k) => k.get(id) as IDBRequest<BanGhiTin | undefined>).catch(() => undefined);
+  if (!b || b.trangThai !== 'can_xac_minh_sdt') return null;
+  const nd = await giaiMa<NoiDungTin>(b).catch(() => null);
+  return nd && nd.phien === PHIEN_TRANG ? { b, nd } : null;
+}
+
+/** Số điện thoại + phiếu mở form của tin đang chờ xác minh lại (để xin mã) */
+export async function soCuaTinCho(id: string): Promise<{ soDienThoai: string; phieuMoForm: string } | null> {
+  const t = await docTinCanXacMinhSdt(id);
+  const so = t && typeof t.nd.than.phone === 'string' ? t.nd.than.phone : '';
+  if (!so) return null;
+  return { soDienThoai: so, phieuMoForm: typeof t!.nd.than.phieuMoForm === 'string' ? t!.nd.than.phieuMoForm : '' };
+}
+
+/** Gắn vé xác minh số mới vào tin rồi tự gửi tiếp. false = tin đã đổi / đã xoá / không phải của trang này */
+export async function ganVeSdt(id: string, veSdt: string): Promise<boolean> {
+  const t = await docTinCanXacMinhSdt(id);
+  if (!t || !veSdt) return false;
+  const mh = await maHoa({ ...t.nd, than: { ...t.nd.than, veSdt } });
+  /* đọc-ghi một giao dịch: bà con vừa bấm xoá thì không làm sống lại */
+  const { moi } = await docGhi<BanGhiTin>(KHO_TIN, id, (cu) => (cu && cu.trangThai === 'can_xac_minh_sdt'
+    ? { ...cu, ...mh, trangThai: 'cho', loi: undefined, henLuc: undefined } : undefined));
+  if (!moi) return false;
+  baoDoi();
+  void guiTinCho(undefined, true);
+  return true;
+}
+
 /** Bà con đã lưu mã tra cứu + PIN -> xoá kết quả khỏi máy */
 export async function xoaKetQua(id: string) {
   await lam(KHO_KET_QUA, 'readwrite', (k) => k.delete(id));
@@ -543,6 +580,8 @@ async function guiMot(ban: BanGhiTin, xacMinhThem?: string): Promise<void> {
   }
   if (res.status === 403 && code === 'CAN_XAC_MINH') return doiTrangThai(ban.id, 'can_xac_minh');
   if (res.status === 429 && code === 'CAN_XAC_MINH_THEM') return doiTrangThai(ban.id, 'can_xac_minh_them');
+  /* ND-115: máy chủ chặn TRƯỚC khi lưu (chưa có đơn) — đợi bà con xác minh lại số, không tự thử */
+  if (res.status === 403 && code === 'CAN_XAC_MINH_SDT') return doiTrangThai(ban.id, 'can_xac_minh_sdt');
   /* Thử lại sau: đang gửi (lần khác cùng mã — máy chủ đã có bản ghi), giới hạn tạm
      thời, máy chủ lỗi (có thể đã lưu) */
   if ((res.status === 409 && code === 'DANG_GUI') || res.status === 429 || res.status >= 500) {
@@ -601,6 +640,8 @@ export async function guiTinCho(xacMinhThem?: string, nguoiBam = false, coMangMo
       /* ĐỌC LẠI ngay trước khi gửi: bà con vừa bấm xoá thì không gửi (trọng tài P92 vòng 2) */
       const ban = await lam<BanGhiTin | undefined>(KHO_TIN, 'readonly', (k) => k.get(id) as IDBRequest<BanGhiTin | undefined>).catch(() => undefined);
       if (!ban || ban.trangThai === 'loi' || ban.trangThai === 'qua_han') continue;
+      /* Đợi bà con xác minh lại số (ND-115): gửi lại cũng chỉ bị từ chối; không hẹn đồng bộ nền */
+      if (ban.trangThai === 'can_xac_minh_sdt') continue;
       conCho = true;
       /* Máy chủ bảo đợi — chưa tới lượt (henLuc xa quá trần là đồng hồ máy bị chỉnh: bỏ qua hẹn) */
       const henCon = ban.henLuc && ban.henLuc > Date.now() && ban.henLuc < Date.now() + GIAN_TOI_DA_MS;

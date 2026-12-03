@@ -83,6 +83,15 @@ services:
       - key: BAT_XAC_THUC_EMAIL
         value: false
 
+      # Báo người dân khi cán bộ nhắn, cả khi đã đóng trang (ADR-009). Để trống = tắt.
+      # Tạo: cd server && npm run tao-khoa-vapid. CÙNG một cặp ở cả hai máy chủ.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false            # BÍ MẬT
+      - key: VAPID_SUBJECT
+        sync: false            # mailto: hộp thư kỹ thuật của đơn vị
+
       - key: NODE_ENV
         value: production
 
@@ -145,6 +154,15 @@ services:
       # Máy 512 MB: đặt "tat" để không OCR ảnh / PDF scan (Word, PDF có chữ vẫn đọc)
       - key: TRICH_CHU_OCR
         sync: false
+
+      # Báo người dân khi cán bộ nhắn, cả khi đã đóng trang (ADR-009). Để trống = tắt.
+      # Tạo: cd server && npm run tao-khoa-vapid. CÙNG một cặp ở cả hai máy chủ.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false            # BÍ MẬT
+      - key: VAPID_SUBJECT
+        sync: false            # mailto: hộp thư kỹ thuật của đơn vị
 
       - key: NODE_ENV
         value: production

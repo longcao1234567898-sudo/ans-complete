@@ -145,6 +145,10 @@ router**. Dựng lại bằng cách đọc trực tiếp từng file khởi đ�
 
 > **Cập nhật P106 (BUG-045):** máy chủ công khai **bỏ** router `auth` — đăng nhập cán bộ chỉ còn ở bản gộp và máy chủ cán bộ. Bảng trên là ảnh chụp lúc kiểm kê; đếm lại bằng lệnh trong `CLAUDE.md`, đừng chép số.
 
+> **Cập nhật P133 (ADR-009):** router `chat` (máy chủ công khai + bản gộp) thêm ba cửa `GET` / `POST` / `DELETE /api/chat/thong-bao` — xem / bật / tắt thông báo khi cán bộ nhắn (Web Push). Cả ba vào bằng **vé PIN** (`chat_reporter`), không có giới hạn riêng (mỗi hồ sơ một dòng, ghi đè — chỉ còn giới hạn chung). `POST` nhận một **URL do trình duyệt đưa lên** mà máy chủ cán bộ sẽ gọi ra: allow-list máy chủ thông báo ở `lib/thong-bao-day.js` (`kiemDiaChiDay`), kiểm lại lúc gửi (`urlMayChuDay`, lan can A10 ở `ra-soat-owasp.test.js`). `POST /api/admin/chat/:id/messages` nay gọi `baoTinMoi()` không chờ. Bảng mới `dang_ky_thong_bao` (v41) — không route cán bộ nào đọc. Cần kiểm khi RA-SOAT: SSRF qua địa chỉ thông báo, IDOR giữa hồ sơ, rò mã thiết bị qua nhật ký.
+
+> **Cập nhật P136:** router admin mới `cau-hinh-gui-ma` gắn ở `/api/admin/gui-ma` (`GET`, `PUT`), `router.use(authorize(...LANH_DAO))`. `PUT` đổi kênh gửi mã (allow-list = `KENH_XAC_MINH_SDT`, bỏ `thu`) và trần tin/ngày (0..`XAC_MINH_TRAN_NGAY`), ghi nhật ký TRƯỚC (`doi_cau_hinh_gui_ma`). Bảng mới `cau_hinh` (v42). Cần kiểm khi RA-SOAT: vượt trần máy chủ, chọn kênh `thu`, cán bộ thường gọi thẳng.
+
 **Middleware nền chung** (`nen-tang.js`, dùng lại cho `may-chu-cong-khai.js` và
 `may-chu-can-bo.js`, KHÔNG dùng lại cho `index.js` — `index.js` tự chép tay toàn bộ khối
 này ở dòng 34–109): Helmet (CSP khoá hết, HSTS 2 năm), Permissions-Policy thủ công, CORS

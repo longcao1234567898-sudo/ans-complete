@@ -36,6 +36,7 @@ import qrPointsRouter from './qr-points.js';
 import adminNewsRouter from './news.js';
 import diemDenAdminRouter from './diem-den.js';
 import incidentGroupsRouter from './incident-groups.js';
+import cauHinhGuiMaRouter from './cau-hinh-gui-ma.js';
 
 const router = Router();
 
@@ -67,5 +68,7 @@ router.use('/news', adminNewsRouter);
 /* Điểm đen giao thông — mọi vai trò đọc, chỉ lãnh đạo viết sửa ẩn. */
 router.use('/diem-den', diemDenAdminRouter);
 router.use('/incident-groups', incidentGroupsRouter);
+/* Kênh gửi mã xác minh số + trần tin/ngày — chỉ lãnh đạo (P136) */
+router.use('/gui-ma', cauHinhGuiMaRouter);
 
 export default router;

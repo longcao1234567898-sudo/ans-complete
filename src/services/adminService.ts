@@ -934,6 +934,24 @@ export const fetchBlacklist = (): Promise<BlacklistItem[]> =>
 export const removeBlacklist = (id: number): Promise<{ ok: boolean }> =>
   adminFetch(`/api/admin/chat/blacklist/${id}`, { method: 'DELETE' });
 
+/* ===== KÊNH GỬI MÃ XÁC MINH SỐ + TRẦN TIN/NGÀY — chỉ lãnh đạo (P136) ===== */
+export interface CauHinhGuiMa {
+  bat: boolean; lyDo: string; batBuoc: boolean;
+  /** Kênh máy chủ cho phép (KENH_XAC_MINH_SDT) — chỉ chọn được trong số này */
+  kenhChoPhep: string[];
+  kenhDaChon: string | null;
+  kenhDangDung: string[];
+  canhBao: string;
+  tranNgay: number | null;
+  /** Trần máy chủ (XAC_MINH_TRAN_NGAY) — không đặt vượt được */
+  tranToiDa: number | null;
+  daGuiHomNay: number | null;
+  coBang: boolean;
+}
+export const layCauHinhGuiMa = () => adminFetch<CauHinhGuiMa>('/api/admin/gui-ma');
+export const luuCauHinhGuiMa = (thayDoi: { kenh?: string; tranNgay?: number }) =>
+  adminFetch<CauHinhGuiMa & { ok: boolean }>('/api/admin/gui-ma', { method: 'PUT', body: JSON.stringify(thayDoi) });
+
 /** Bốn nút sàng lọc (ADR-003 việc 14). Tin giả bắt buộc ghiChu (lý do). */
 export const sangLoc = (id: number, hanhDong: 'xac_nhan' | 'chua_xac_minh' | 'tin_gia' | 'ngoai_tham_quyen', ghiChu?: string) =>
   adminFetch<{ ok: boolean; message: string }>(`/api/admin/submissions/${id}/sang-loc`, {

@@ -19,7 +19,7 @@ import { BO_QUA, dungCsdl } from './khung-sqlite.js';
 datBienMoiTruongHopLe();
 
 const { pool } = await import('../src/db.js');
-const { default: router, veSdtHopLe, tranNgay, trangThai } = await import('../src/routes/xac-minh-sdt.js');
+const { default: router, veSdtHopLe, tranNgay, trangThai, _datLaiNhipDonChoTest } = await import('../src/routes/xac-minh-sdt.js');
 const { dangKyKenh, cauHinhKenh } = await import('../src/lib/kenh-gui-ma.js');
 
 /* Kênh giả: ghi lại mọi tin "đã gửi" */
@@ -208,6 +208,9 @@ test('R1 — bộ đếm/bảng mã KHÔNG dùng chung bản băm với submissi
 test('R1 — mã cũ quá 1 ngày tự bị xoá (không giữ lịch sử ai nhận mã lúc nào)', { skip: BO_QUA }, async () => {
   await guiMa(sdtMoi());
   ctl.troiQua(25 * 60);
+  /* P145 (ND-127): dọn theo nhịp 5 phút đồng hồ THẬT; 25 giờ đã trôi thì nhịp chắc
+     chắn đã qua — đồng hồ ảo của CSDL không đẩy được Date.now(), nên đặt lại nhịp */
+  _datLaiNhipDonChoTest();
   await guiMa(sdtMoi());
   assert.equal(ctl.db.prepare('SELECT COUNT(*) n FROM ma_xac_minh_sdt').get().n, 1);
 });
@@ -305,11 +308,11 @@ test('P89 — lượt bị chặn theo máy KHÔNG ăn hạn mức của số n�
 
 test('P89 — trạng thái cho giao diện biết kênh nào đang mở (để hiện/ẩn nút "Gửi qua SMS")', { skip: BO_QUA }, async () => {
   process.env.KENH_XAC_MINH_SDT = 'zalo';
-  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo'] });
+  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo'], batBuoc: false });
   process.env.KENH_XAC_MINH_SDT = 'zalo,sms';
-  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo', 'sms'] });
+  assert.deepEqual((await goi('/trang-thai')).body, { bat: true, kenh: ['zalo', 'sms'], batBuoc: false });
   delete process.env.KENH_XAC_MINH_SDT;
-  assert.deepEqual((await goi('/trang-thai')).body, { bat: false, kenh: [] });
+  assert.deepEqual((await goi('/trang-thai')).body, { bat: false, kenh: [], batBuoc: false });   // P134: thêm trường batBuoc (công tắc tắt)
 });
 
 test('P89 — chỉ mở Zalo: Zalo từ chối thì báo chưa gửi được, KHÔNG tự sang SMS', { skip: BO_QUA }, async () => {

@@ -20,7 +20,7 @@ import { turnstileEnabled, xacMinhNghiemNgat } from '../lib/turnstile.js';
 import { capPhieuMoForm, danhGiaThoiGianDien } from '../lib/phieu-mo-form.js';
 import { xetDotBien } from '../lib/dot-bien.js';
 import { verifyOtpToken, verifyAnonToken } from './otp.js';
-import { veSdtHopLe } from './xac-minh-sdt.js';
+import { veSdtHopLe, chanTinChuaXacMinh } from './xac-minh-sdt.js';
 import { kiemTraTrungLapGanDung, timSuKienTrung } from '../lib/duplicate.js';
 import { giuCho, khoaCuaLanGui } from '../lib/giu-cho-gui.js';
 import { bamPin } from '../lib/bam-pin.js';
@@ -361,6 +361,12 @@ router.post('/', async (req, res) => {
     // 3) Số điện thoại nghiêm ngặt
     const phoneErr = isAnonymous ? null : getPhoneError(phone);
     if (phoneErr) return res.status(400).json({ error: `Số điện thoại: ${phoneErr.toLowerCase()}.` });
+
+    /* 3b) XÁC MINH SỐ BẮT BUỘC VỚI TIN CÓ TÊN (P134) — chỉ khi bật XAC_MINH_SDT_BAT_BUOC.
+       Chặn TRƯỚC giữ chỗ / đếm / ghi: tin bị từ chối không ăn hạn mức của số đó.
+       Tin ẩn danh không bao giờ bị đòi (xem routes/xac-minh-sdt.js). */
+    const chanXacMinh = chanTinChuaXacMinh({ isAnonymous, veSdt: body.veSdt, phone });
+    if (chanXacMinh) return res.status(chanXacMinh.status).json(chanXacMinh.body);
 
     // 4) Chống spam — dò theo IP và BĂM SĐT (băm dựa trên content chuẩn hoá ở máy chủ)
     const contentHash = sha256(content.trim().toLowerCase().replace(/\s+/g, ' '));

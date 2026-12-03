@@ -132,6 +132,13 @@ export const NHOM_NHAT_KY = Object.freeze([
       canh_bao_dot_bien: 'Cảnh báo số đơn đột biến theo địa bàn',
     },
   },
+  {
+    ma: 'cau_hinh',
+    ten: 'Cấu hình hệ thống',
+    hanhDong: {
+      doi_cau_hinh_gui_ma: 'Đổi kênh / trần tin gửi mã xác minh số (P136)',
+    },
+  },
 ]);
 
 /* Mã không còn route nào ghi — chỉ để đọc dòng cũ. Xếp vào nhóm "Khác". */

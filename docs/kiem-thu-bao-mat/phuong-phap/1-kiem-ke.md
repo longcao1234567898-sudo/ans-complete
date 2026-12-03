@@ -45,6 +45,8 @@ nằm ở [../ket-qua/kiem-ke-endpoint.md](../ket-qua/kiem-ke-endpoint.md).
 | Google Gemini | Phân loại/chat AI | **Nội dung tố giác rời khỏi hệ thống** | Có gửi kèm danh tính không? Nhà cung cấp lưu bao lâu? |
 | Brevo / Resend / SMTP | Email OTP | Email người dùng | Khoá API, SPF/DKIM, nội dung mail có lộ gì không |
 | Cloudflare Turnstile | CAPTCHA | Không | Có verify **phía server** không, hay chỉ frontend |
+| eSMS.vn / SpeedSMS (P89, P135) | Gửi mã xác minh số (Zalo ZNS, SMS) | **Số điện thoại + giờ gửi mã** nằm ở nhà cung cấp | Khoá chỉ ở máy chủ, token không lên địa chỉ? Nhật ký có số / mã không? Trần tin/ngày có chặn đốt tiền? |
+| Máy chủ thông báo của hãng trình duyệt (Google FCM, Apple, Mozilla, Microsoft WNS) — ADR-009 | Báo người dân khi cán bộ nhắn, chỉ khi người dân tự bật | **Mã định danh thiết bị gắn với tin** (địa chỉ Web Push); hãng thấy giờ gửi, không thấy nội dung (đẩy rỗng) | Địa chỉ lưu mã hoá, tự xoá? Allow-list host trước khi gọi ra? Nhật ký có ghi địa chỉ không? |
 
 ### 1.3 Đầu ra D1
 - [x] Bảng endpoint đã điền đủ (không còn `?`) — lưu tại [../ket-qua/kiem-ke-endpoint.md](../ket-qua/kiem-ke-endpoint.md) (viết lại ở phiên P09 trên mã đã hợp nhất — bản P01 đã lỗi thời, xem ghi chú đầu file kết quả)

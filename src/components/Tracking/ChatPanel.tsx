@@ -18,6 +18,12 @@ import {
   type ChatMessageItem,
 } from '../../services/trackingService';
 import BoSungThongTin from './BoSungThongTin';
+import ThongBaoTinMoi from './ThongBaoTinMoi';
+import { hienThongBaoTinMoi } from '../../utils/thongBaoTinMoi';
+
+/** Mã tin lớn nhất của cán bộ — mốc để biết tin nào mới */
+const tinCanBoMoiNhat = (ds: ChatMessageItem[]) =>
+  ds.reduce((m, t) => (t.sender_type === 'staff' && t.id > m ? t.id : m), 0);
 
 interface Props {
   /** Mã tra cứu 6 ký tự của ý kiến */
@@ -39,12 +45,31 @@ export default function ChatPanel({ code }: Props) {
 
   const cuoiRef = useRef<HTMLDivElement>(null);
 
+  /* BÁO KHI CÁN BỘ NHẮN LÚC TRANG CÒN MỞ (P133, ADR-009)
+     Lượt tải đầu chỉ đặt mốc (tin đã có lúc vào phòng không phải "tin mới"). Các lượt
+     sau thấy tin cán bộ có mã lớn hơn mốc mà bà con đang ở tab / ứng dụng khác thì
+     hiện thông báo hệ thống và đếm số tin trên tiêu đề tab. Không gửi gì lên máy chủ. */
+  const mocTinCanBo = useRef<number | null>(null);
+  const [chuaXem, setChuaXem] = useState(0);
+
   /* Tải tin nhắn. Bọc useCallback vì được gọi cả từ nút và từ bộ đếm giờ. */
   const taiTin = useCallback(async (hienVongXoay = false) => {
     if (hienVongXoay) setDangTai(true);
     try {
       const kq = await layTinNhan(code);
-      setTin(kq.messages || []);
+      const ds = kq.messages || [];
+      const moiNhat = tinCanBoMoiNhat(ds);
+      if (mocTinCanBo.current === null) {
+        mocTinCanBo.current = moiNhat;
+      } else if (moiNhat > mocTinCanBo.current) {
+        const moc = mocTinCanBo.current;
+        mocTinCanBo.current = moiNhat;
+        if (document.visibilityState === 'hidden') {
+          setChuaXem((n) => n + ds.filter((t) => t.sender_type === 'staff' && t.id > moc).length);
+          hienThongBaoTinMoi();
+        }
+      }
+      setTin(ds);
       setDaDong(Boolean(kq.daDong));
       setLoi('');
     } catch (e) {
@@ -68,10 +93,30 @@ export default function ChatPanel({ code }: Props) {
      này không cần tức thời từng giây. */
   useEffect(() => {
     if (!daVao) return;
+    mocTinCanBo.current = null;   // vào lại phòng / đổi mã: đặt mốc mới
     taiTin(true);
     const t = window.setInterval(() => taiTin(false), 15_000);
-    return () => window.clearInterval(t);
+    /* Quay lại tab: xoá số đếm trên tiêu đề và tải ngay — trình duyệt giãn bộ đếm giờ
+       của tab chạy nền (có khi một phút một lần), bà con không phải chờ lượt kế */
+    const khiHien = () => {
+      if (document.visibilityState !== 'visible') return;
+      setChuaXem(0);
+      taiTin(false);
+    };
+    document.addEventListener('visibilitychange', khiHien);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', khiHien);
+    };
   }, [daVao, taiTin]);
+
+  /* "(2) Tên trang" trên tab khi có tin mới chưa xem */
+  useEffect(() => {
+    if (chuaXem <= 0) return;
+    const goc = document.title;
+    document.title = `(${chuaXem}) ${goc}`;
+    return () => { document.title = goc; };
+  }, [chuaXem]);
 
   /* Cuộn xuống tin mới nhất */
   useEffect(() => {
@@ -182,6 +227,9 @@ export default function ChatPanel({ code }: Props) {
           Làm mới
         </button>
       </div>
+
+      {/* Bật thông báo khi cán bộ nhắn — hồ sơ đã khép lại thì không còn tin mới để báo */}
+      {!daDong && <ThongBaoTinMoi code={code} />}
 
       <div className="max-h-96 space-y-3 overflow-y-auto px-4 py-4">
         {tin.length === 0 && (

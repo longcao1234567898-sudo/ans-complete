@@ -122,6 +122,38 @@ export async function guiBoSung(code: string, noiDung: string, images: string[])
   });
 }
 
+/* ==========================================================================
+   BÁO CẢ KHI ĐÃ ĐÓNG TRANG — WEB PUSH TỰ CHỌN BẬT (P133, ADR-009)
+   Dùng vé phòng trao đổi (đã nhập PIN), như mọi việc trong phòng.
+   ========================================================================== */
+export interface TrangThaiThongBao {
+  /** Máy chủ có gửi được thông báo khi đóng trang không (đã khai VAPID, đã có bảng) */
+  coDay: boolean;
+  khoaCongKhai: string | null;
+  /** Hồ sơ này đang có địa chỉ nhận thông báo trên máy chủ (có thể của máy khác) */
+  daDangKy: boolean;
+  soNgayGiu: number;
+}
+
+export async function layTrangThaiThongBao(code: string): Promise<TrangThaiThongBao> {
+  return apiFetch('/api/chat/thong-bao', { headers: { Authorization: `Bearer ${layVeChat(code)}` } });
+}
+
+export async function batThongBaoKhiDong(code: string, endpoint: string): Promise<void> {
+  await apiFetch('/api/chat/thong-bao', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${layVeChat(code)}` },
+    body: JSON.stringify({ endpoint }),
+  });
+}
+
+export async function tatThongBaoKhiDong(code: string): Promise<void> {
+  await apiFetch('/api/chat/thong-bao', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${layVeChat(code)}` },
+  });
+}
+
 /** Gửi một tin nhắn */
 export async function guiTinNhan(code: string, message: string): Promise<void> {
   const ve = layVeChat(code);

@@ -21,10 +21,15 @@ import Badge from '../common/Badge';
 import { CATEGORIES, STATUS_MAP } from '../../utils/constants';
 import { cn } from '../../utils/helpers';
 
-const DEMO_INPUT = 'co nguoi danh nhau gan cho tuong binh hiep';
-const DEMO_OUTPUT = 'Phản ánh vụ việc đánh nhau gần chợ Tương Bình Hiệp';
+/* Câu mẫu và kết quả phải KHỚP bộ phân loại thật (server/src/lib/phan-loai.js):
+   đánh nhau là tố giác, chủ đề ẩu đả, mức khẩn. Bản cũ ghi "Phản ánh" và một câu
+   diễn đạt lại có dấu mà hệ thống không hề làm — bà con thử gõ y vậy sẽ thấy
+   khác, mất tin ngay ở trang chủ. Địa danh dùng tên khu phố có thật trong danh
+   sách khu phố của phường, không bịa địa điểm. */
+const DEMO_INPUT = 'co nguoi danh nhau o khu pho tuong binh hiep';
+const DEMO_OUTPUT = 'Tố giác · Cố ý gây thương tích, ẩu đả · Mức khẩn · Khu phố Tương Bình Hiệp';
 /** Nhóm mà câu mẫu trên sẽ rơi vào — dùng chung cho thẻ 2 */
-const DEMO_CATEGORY = 'phan_anh';
+const DEMO_CATEGORY = 'to_giac';
 
 /* ============================================================================
    DEMO CHỈ CHẠY KHI ĐÃ LỌT VÀO MÀN HÌNH
@@ -75,9 +80,9 @@ function TypingDemo() {
       </div>
       <div>
         <span className="font-semibold text-primary-600 dark:text-primary-400">Hệ thống hiểu:</span>
-        {/* Chốt sẵn chiều cao hai dòng để lúc chữ chạy dài ra thì cả thẻ không
+        {/* Chốt sẵn chiều cao ba dòng để lúc chữ chạy dài ra thì cả thẻ không
             giật xuống — trang nhảy trong khi đang đọc là thứ khó chịu nhất. */}
-        <p className="mt-0.5 min-h-[2.5rem] font-medium text-slate-700 dark:text-slate-200">
+        <p className="mt-0.5 min-h-[3.75rem] font-medium text-slate-700 dark:text-slate-200">
           “{shown}
           {!xong && <span className="animate-pulse">|</span>}”
         </p>
@@ -232,7 +237,7 @@ export default function FeaturesSection() {
         <FeatureCard
           icon={<BrainCircuit className="h-6 w-6" aria-hidden />}
           title="Đọc hiểu nội dung"
-          description="Hệ thống tự động nhận diện và diễn đạt lại nội dung rõ ràng, kể cả khi bà con viết thiếu dấu hay chưa đúng chính tả."
+          description="Hệ thống tự nhận ra loại việc, chủ đề và mức khẩn, kể cả khi bà con viết thiếu dấu hay chưa đúng chính tả."
           delay={0}
         >
           <TypingDemo />

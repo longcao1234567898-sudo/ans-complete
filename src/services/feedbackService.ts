@@ -111,6 +111,23 @@ function saveSubmissions(list: FeedbackSubmission[], newest: FeedbackSubmission)
 let phieuMoForm = '';
 
 /** Gọi khi mở trang gửi ý kiến và khi bắt đầu một đơn mới */
+/* ND-116: phiếu mở form RIÊNG cho tin chờ xác minh lại số khi phiếu của tin đã hết hạn —
+   không đè phiếu của trang (bà con có thể đang soạn tin khác). Lỗi -> '' */
+export async function layPhieuMoFormRieng(): Promise<string> {
+  if (!hasBackend) return '';
+  try { return (await apiFetch<{ phieu: string }>('/api/submissions/phieu-mo-form')).phieu || ''; } catch { return ''; }
+}
+
+/** Phiếu còn hạn ít nhất `bienGiay` giây nữa (đọc hạn trong phiếu — chỉ để biết nên lấy phiếu mới, máy chủ vẫn kiểm chữ ký) */
+export function phieuConHan(phieu: string, bienGiay = 120): boolean {
+  try {
+    const p = JSON.parse(atob(phieu.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof p.exp === 'number' && p.exp * 1000 > Date.now() + bienGiay * 1000;
+  } catch {
+    return false;
+  }
+}
+
 export async function batDauDienDon(): Promise<void> {
   if (!hasBackend) return;
   try {
@@ -125,25 +142,39 @@ export async function batDauDienDon(): Promise<void> {
 /* ===== XÁC MINH SỐ ĐIỆN THOẠI BẰNG MÃ GỬI QUA ZALO / SMS (P89) =====
    Chỉ cho tin có danh tính. Máy chủ quyết kênh nào mở và giới hạn bao nhiêu mã;
    giao diện chỉ hỏi và hiện kết quả (luật 2). */
-export interface TrangThaiXacMinhSdt { bat: boolean; kenh: string[] }
+/* batBuoc (P134): máy chủ bật XAC_MINH_SDT_BAT_BUOC — tin có tên phải xác minh số.
+   Giao diện chỉ dùng để nói trước và chặn bước Tiếp; chốt thật ở máy chủ (luật 2). */
+export interface TrangThaiXacMinhSdt {
+  bat: boolean; kenh: string[]; batBuoc: boolean;
+  /** P135: người gửi là tên chung "Verify" (SpeedSMS), không phải tên đơn vị công an */
+  tenGuiTrungTinh?: boolean;
+}
 
 export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
-  if (!hasBackend) return { bat: false, kenh: [] };
+  if (!hasBackend) return { bat: false, kenh: [], batBuoc: false };
   try {
-    const r = await apiFetch<{ bat?: boolean; kenh?: unknown }>('/api/xac-minh-sdt/trang-thai');
-    return { bat: r.bat === true, kenh: Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [] };
+    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean; tenGuiTrungTinh?: boolean }>('/api/xac-minh-sdt/trang-thai');
+    return {
+      bat: r.bat === true,
+      kenh: Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [],
+      batBuoc: r.batBuoc === true,
+      tenGuiTrungTinh: r.tenGuiTrungTinh === true,
+    };
   } catch {
-    return { bat: false, kenh: [] };
+    /* Không hỏi được: không chặn ở giao diện — máy chủ vẫn chốt lúc gửi (403/503 có lời rõ) */
+    return { bat: false, kenh: [], batBuoc: false };
   }
 }
 
 /** `kenh`: chỉ khi bà con tự chọn ("Gửi qua SMS"); để trống thì máy chủ dùng kênh đầu (Zalo) */
-export function guiMaSdt(soDienThoai: string, kenh?: string) {
+/* `phieu`: phiếu mở form riêng (tin chờ xác minh lại — ND-115: trang hiện tại có thể không
+   phải trang gửi ý kiến, phiếu của chính tin đó còn hạn) */
+export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string) {
   return apiFetch<{ ok: true; kenh: string; hetHanPhut: number; phien: string; maThu?: string }>('/api/xac-minh-sdt/gui-ma', {
     method: 'POST',
     body: JSON.stringify({
       soDienThoai: soDienThoai.trim(),
-      phieuMoForm,
+      phieuMoForm: phieu || phieuMoForm,
       veVaoCua: layVe(),
       /* Mã máy: máy chủ giới hạn 3 mã/giờ cho mỗi máy. Chỉ gửi ở tin có danh tính */
       deviceId: layMaThietBi(),

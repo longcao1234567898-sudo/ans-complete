@@ -184,10 +184,13 @@ export default function KhungDuBaoMua({ canBo = false, soDuongHayNgap = 0 }: { c
             </li>
           ))}
           <li>Tính trên 3 giờ vừa qua và 24 giờ tới, theo cách phân loại mưa của ngành khí tượng thuỷ văn.</li>
-          <li>
-            Tuyến có <b>ngưỡng riêng của địa bàn</b> (lãnh đạo đặt, học từ các lần cán bộ báo ngập): báo nguy cơ khi mưa
-            dồn 3 giờ dự báo đạt ngưỡng của tuyến đó. Mức Nguy hiểm thì mọi tuyến hay ngập đều báo.
-          </li>
+          {/* Cách đặt ngưỡng là việc nội bộ — chỉ trang cán bộ (người vận hành yêu cầu, P142) */}
+          {canBo && (
+            <li>
+              Tuyến có <b>ngưỡng riêng của địa bàn</b> (lãnh đạo đặt, học từ các lần cán bộ báo ngập): báo nguy cơ khi mưa
+              dồn 3 giờ dự báo đạt ngưỡng của tuyến đó. Mức Nguy hiểm thì mọi tuyến hay ngập đều báo.
+            </li>
+          )}
         </ul>
       </details>
 

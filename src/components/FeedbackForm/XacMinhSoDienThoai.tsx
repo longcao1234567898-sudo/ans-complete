@@ -2,8 +2,10 @@
  * XacMinhSoDienThoai — ô "xác minh số điện thoại" ngay dưới ô số, ở bước thông
  * tin liên hệ (P89). CHỈ cho tin có danh tính; ẩn danh không bao giờ thấy ô này.
  *
- * VÌ SAO KHÔNG BẮT BUỘC: người lớn tuổi, máy không có Zalo, sóng yếu... bắt nhập
+ * MẶC ĐỊNH KHÔNG BẮT BUỘC: người lớn tuổi, máy không có Zalo, sóng yếu... bắt nhập
  * mã là mất tin. Không xác minh vẫn gửi được — cán bộ chỉ thấy "chưa xác minh số".
+ * P134: người vận hành bật XAC_MINH_SDT_BAT_BUOC thì tin có tên BẮT BUỘC xác minh
+ * (máy chủ báo `batBuoc`); máy chủ là nơi chốt, ở đây chỉ nói trước cho rõ.
  *
  * Kênh: máy chủ báo kênh nào đang mở (đang thử nghiệm chỉ Zalo). Nút "Gửi qua
  * SMS" chỉ hiện khi máy chủ mở SMS — SMS tốn tiền hơn, chỉ gửi khi bà con cần.
@@ -11,7 +13,7 @@
  * ở đây chỉ để bà con khỏi bấm phí lượt (luật 2).
  */
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Send, Smartphone } from 'lucide-react';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import type { KhoaChu } from '../../i18n/chu';
@@ -26,13 +28,19 @@ interface Props {
   onDaGuiMa?: () => void;
   /** Nhóm này cho gửi ẩn danh (tố giác) — nhắc chọn ẩn danh TRƯỚC khi xin mã */
   coTheAnDanh?: boolean;
+  /** Phiếu mở form của tin chờ (ND-115) — dùng thay phiếu của trang */
+  phieuMoForm?: string;
+  /** Đang ở thanh tin chờ (ND-116): không có ô "Gửi ẩn danh" phía trên để chỉ tới */
+  trongTinCho?: boolean;
 }
 
-const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenhSms', thu: 'xms.kenhThu' };
+/* speedsms (P135) cũng là tin nhắn SMS với bà con — chỉ khác nhà cung cấp */
+const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenhSms', speedsms: 'xms.kenhSms', thu: 'xms.kenhThu' };
 
-export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh }: Props) {
+export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacMinh, onDaGuiMa, coTheAnDanh, phieuMoForm, trongTinCho }: Props) {
   const { t } = useNgonNgu();
   const { data: tt } = useQuery({ queryKey: ['xac-minh-sdt'], queryFn: trangThaiXacMinhSdt, staleTime: 5 * 60_000 });
+  const qc = useQueryClient();
 
   const [kenhDaGui, setKenhDaGui] = useState('');
   const [ma, setMa] = useState('');
@@ -53,6 +61,15 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     return () => clearTimeout(h);
   }, [demNguoc]);
 
+  /* P134: đang bắt buộc mà máy chủ không gửi được mã -> nói rõ NGAY ở đây (ContactInfo
+     cũng chặn bước Tiếp), thay vì để bà con điền xong mới bị từ chối */
+  if (tt?.batBuoc && !tt.bat) {
+    return (
+      <p role="alert" className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        {t('xms.tamDung')}
+      </p>
+    );
+  }
   if (!tt?.bat || tt.kenh.length === 0) return null;
   const tenKenh = (k: string) => (TEN_KENH[k] ? t(TEN_KENH[k]) : k);
 
@@ -68,11 +85,15 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     );
   }
 
+  /* Luôn gửi ĐÚNG kênh trang đang hiện (/security-review P135+P136): máy chủ không tự đổi sang
+     kênh khác với điều đã nói cho bà con (vd "người gửi là Verify"). Lãnh đạo vừa đổi kênh thì
+     máy chủ trả KENH_CHUA_MO -> hỏi lại trạng thái, bà con bấm gửi lại */
   async function gui(kenh?: string) {
     if (!soHopLe) { setLoi(t('xms.nhapSoTruoc')); return; }
+    if (!tt) return;
     setDang(true); setLoi('');
     try {
-      const r = await guiMaSdt(soDienThoai, kenh);
+      const r = await guiMaSdt(soDienThoai, kenh ?? tt.kenh[0], phieuMoForm);
       setKenhDaGui(r.kenh);
       setPhien(r.phien);
       setMaThu(r.maThu ?? '');
@@ -80,7 +101,12 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       setDemNguoc(60);
       onDaGuiMa?.();
     } catch (e) {
-      setLoi(e instanceof Error ? e.message : String(e));
+      if ((e as { code?: string })?.code === 'KENH_CHUA_MO') {
+        qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
+        setLoi(t('xms.kenhVuaDoi'));
+      } else {
+        setLoi(e instanceof Error ? e.message : String(e));
+      }
     } finally {
       setDang(false);
     }
@@ -107,12 +133,16 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
         <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-primary-600" />
         <div>
           <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-            {t('xms.tieuDe')} <span className="font-normal text-slate-500">{t('xms.khongBatBuoc')}</span>
+            {t('xms.tieuDe')}{' '}
+            {tt.batBuoc
+              ? <span className="font-semibold text-red-600 dark:text-red-400">{t('xms.batBuoc')}</span>
+              : <span className="font-normal text-slate-500">{t('xms.khongBatBuoc')}</span>}
           </p>
-          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('xms.moTa')}</p>
+          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t(tt.batBuoc ? 'xms.moTaBatBuoc' : 'xms.moTa')}</p>
           {/* Nội dung tin trung tính, nhưng TÊN NGƯỜI GỬI (Zalo OA, tên thương hiệu SMS)
-              là của đơn vị — hiện trên màn hình khoá. Người dân phải biết trước (trọng tài P89) */}
-          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t('xms.tenNguoiGui')}</p>
+              là của đơn vị — hiện trên màn hình khoá. Người dân phải biết trước (trọng tài P89).
+              Bắt buộc thì không còn "bỏ qua bước này" — chỉ đường ẩn danh / 113 */}
+          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(tt.tenGuiTrungTinh ? 'xms.tenNguoiGuiVerify' : trongTinCho ? 'xms.tenNguoiGuiTinCho' : tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
         </div>
       </div>
 
@@ -169,7 +199,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           </div>
           <button
             type="button"
-            onClick={() => gui(kenhDaGui === 'sms' ? 'sms' : undefined)}
+            onClick={() => gui(kenhDaGui)}
             disabled={demNguoc > 0 || dang}
             className="min-h-[44px] w-full text-xs font-semibold text-primary-600 transition hover:underline disabled:text-slate-400 disabled:no-underline dark:text-primary-300"
           >

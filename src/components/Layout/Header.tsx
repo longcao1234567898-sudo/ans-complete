@@ -58,19 +58,24 @@ export default function Header() {
           }`}
         >
           {/* Logo + tên hệ thống */}
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Về trang chủ">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-600 to-secondary-500 text-white shadow-soft">
+          {/* ND-108: min-w-0 cho khối tên co lại được — trước đây tên xuống 2–3 dòng và lòi
+              khỏi thanh trên điện thoại 360–414 px */}
+          <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5" aria-label="Về trang chủ">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl min-[380px]:h-9 min-[380px]:w-9 sm:h-10 sm:w-10 bg-gradient-to-br from-primary-600 to-secondary-500 text-white shadow-soft">
               <Shield className="h-5 w-5" aria-hidden />
             </span>
-            <span>
+            <span className="min-w-0">
               {/* Dùng chữ viết hoa ĐẦU TỪ thay vì IN HOA TOÀN BỘ:
                   chữ in hoa có dấu 2 tầng (Ố = Ô + sắc) rất dễ bị cắt/vẽ xấu
                   tuỳ font. Chữ thường "ố" thấp hơn nhiều -> dấu luôn nằm gọn
                   trong dòng, hiển thị đúng trên MỌI font, mọi thiết bị. */}
-              <span className="block text-[15px] font-extrabold leading-normal tracking-wide text-primary-700 dark:text-primary-300">
+              {/* Một dòng (ND-108). Không thu nhỏ NÚT (đã 40 px, dưới mức 44 px khuyên dùng cho
+                  người lớn tuổi) — bớt chỗ ở ô biểu tượng, khoảng cách và cỡ chữ trên máy hẹp.
+                  Đo: 360 px thiếu 24 px, 375 px thiếu 9 px, 390 px vừa chạm (bản 15 px) */}
+              <span className="block whitespace-nowrap text-[13px] font-extrabold leading-normal tracking-wide text-primary-700 min-[380px]:text-[14px] sm:text-[15px] dark:text-primary-300">
                 Điểm Chạm An Ninh
               </span>
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400">{UNIT.name}</span>
+              <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{UNIT.name}</span>
             </span>
           </Link>
 
@@ -106,7 +111,7 @@ export default function Header() {
             )}
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             {/* Nút CHỮ LỚN — đặt cạnh nút sáng/tối, luôn thấy trên mọi trang.
                 Người lớn tuổi không phải đi tìm trong phần cài đặt. Nền đổi màu
                 khi bật để thấy rõ đang ở chế độ nào. */}
@@ -130,11 +135,12 @@ export default function Header() {
                 công an, nhưng trang toàn tiếng Việt thì không dùng được. */}
             <NutNgonNgu />
 
-            {/* Nút chuyển dark mode */}
+            {/* Nút chuyển dark mode — CHỈ máy tính. Điện thoại: nằm trong menu ba gạch (ND-108,
+                người vận hành chọn) để tên trang đủ chỗ một dòng; ít người lớn tuổi dùng nút này */}
             <button
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'}
-              className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="hidden rounded-xl p-2.5 text-slate-500 md:inline-flex transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
@@ -150,7 +156,10 @@ export default function Header() {
         </div>
       </header>
 
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {/* Chủ đề do thanh tiêu đề giữ (class `dark` gắn ở đây) — truyền xuống, không để menu
+          tự đọc localStorage riêng: hook không đồng bộ giữa hai thành phần */}
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)}
+        cheDoToi={theme === 'dark'} onDoiCheDo={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
     </>
   );
 }

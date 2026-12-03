@@ -154,7 +154,7 @@ Mỗi cảnh: **Hình** (quay gì) · **Lời đọc** · **Chữ trên hình** 
   tên, không cần số điện thoại, cán bộ không thể biết ai gửi. Cách gửi ẩn danh cho thật an toàn, chúng
   tôi hướng dẫn kỹ ở video sau."
 - **Chữ trên hình:** Họ tên, số điện thoại: **được mã hoá** · Ẩn danh: chỉ nhóm **Tố giác** → xem video 2
-- **Ghi chú:** Theo người vận hành (30/11/2026): xác minh số điện thoại là **BẮT BUỘC**. Lời đọc và dải chữ vàng nói "phải xác minh". Nhưng trang web hiện vẫn ghi "(không bắt buộc)" và vẫn cho bỏ qua (ND-110). Sửa trang xong thì quay lại cảnh này cho khớp màn hình. **Mã xác minh gửi bằng SMS**. Trang tự ghi đúng kênh máy
+- **Ghi chú:** Theo người vận hành (30/11/2026): xác minh số điện thoại là **BẮT BUỘC**. Lời đọc và dải chữ vàng nói "phải xác minh". Nhưng trang web hiện vẫn ghi "(không bắt buộc)" và vẫn cho bỏ qua (ND-115). Sửa trang xong thì quay lại cảnh này cho khớp màn hình. **Mã xác minh gửi bằng SMS**. Trang tự ghi đúng kênh máy
   chủ đang bật: nút là "Gửi mã qua tin nhắn SMS" khi máy chủ bật SMS. Máy chủ để Zalo đứng đầu thì nút
   ghi "Gửi mã qua Zalo", nên kiểm cấu hình kênh trước khi đăng video. Quay trên trang thật thì **không bấm
   gửi mã** (tốn tiền SMS, để lại số ở nhà mạng). Trang có lời dặn: muốn ẩn danh thì đừng xin mã — dành nói kỹ ở video 2. Ô xác minh

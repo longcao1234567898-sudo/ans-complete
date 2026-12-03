@@ -3,7 +3,7 @@
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink } from 'react-router-dom';
-import { Shield, X, Type } from 'lucide-react';
+import { Shield, X, Type, Moon, Sun } from 'lucide-react';
 import NutNgonNgu from '../common/NutNgonNgu';
 import { NAV_LINKS, STORAGE_KEYS, UNIT } from '../../utils/constants';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
@@ -12,9 +12,12 @@ import { cn } from '../../utils/helpers';
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
+  /** Giao diện tối (ND-108: trên điện thoại nút này chỉ còn ở menu) */
+  cheDoToi?: boolean;
+  onDoiCheDo?: () => void;
 }
 
-export default function Sidebar({ open, onClose }: SidebarProps) {
+export default function Sidebar({ open, onClose, cheDoToi = false, onDoiCheDo }: SidebarProps) {
   /* Công tắc chữ lớn dùng chung khoá lưu trữ với nút trên Header — bật ở đâu
      cũng đồng bộ, vì cùng đọc/ghi một chỗ trong localStorage. */
   const [chuLon, setChuLon] = useLocalStorage<boolean>(STORAGE_KEYS.chuLon, false);
@@ -122,6 +125,29 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                   </span>
                 </span>
               </button>
+              {onDoiCheDo && (
+                <button
+                  type="button"
+                  onClick={onDoiCheDo}
+                  aria-pressed={cheDoToi}
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition',
+                    cheDoToi ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/25' : 'border-slate-200 dark:border-slate-700'
+                  )}
+                >
+                  {cheDoToi
+                    ? <Sun className="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-300" />
+                    : <Moon className="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-300" />}
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                      Giao diện tối {cheDoToi ? '· đang bật' : ''}
+                    </span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      Nền tối, đỡ chói mắt khi dùng ban đêm
+                    </span>
+                  </span>
+                </button>
+              )}
             </div>
 
             <div className="mt-6 rounded-xl bg-primary-50 p-4 text-xs leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">

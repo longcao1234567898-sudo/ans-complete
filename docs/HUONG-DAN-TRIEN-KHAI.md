@@ -473,6 +473,17 @@ server {
 }
 ```
 
+Nâng số kết nối mỗi tiến trình Nginx (mặc định Ubuntu chỉ 768 — máy 2 vCPU cả máy ~1.500 kết
+nối, mỗi yêu cầu chuyển vào máy chủ tốn hai). Đo P141: lúc máy chủ chậm, yêu cầu giữ kết nối
+lâu, Nginx cạn chỗ 2.404 lần trong một ngày và trả lỗi cho bà con (ND-129). Chạy lại nhiều lần
+không sao:
+
+```bash
+sed -i 's/^\(\s*\)worker_connections .*/\1worker_connections 4096;/' /etc/nginx/nginx.conf
+grep -q '^worker_rlimit_nofile' /etc/nginx/nginx.conf || sed -i '/^worker_processes/a worker_rlimit_nofile 8192;' /etc/nginx/nginx.conf
+grep -E 'worker_(connections|rlimit_nofile)' /etc/nginx/nginx.conf   # phải thấy 4096 và 8192
+```
+
 ```bash
 ln -s /etc/nginx/sites-available/hop-thu /etc/nginx/sites-enabled/hop-thu
 rm -f /etc/nginx/sites-enabled/default
@@ -488,7 +499,8 @@ certbot renew --dry-run   # kiểm việc tự gia hạn
 > **Đã cài theo bản cũ của mục này** (có `proxy_pass http://127.0.0.1:4000;`): thêm hai khối
 > `upstream` ở đầu tệp, đổi hai dòng `proxy_pass` sang `http://hop_thu_cong_khai` /
 > `http://hop_thu_can_bo`, thêm dòng `proxy_set_header Connection "";` vào cả hai, rồi
-> `nginx -t && systemctl reload nginx`. Không đụng các dòng certbot đã thêm.
+> `nginx -t && systemctl reload nginx`. Không đụng các dòng certbot đã thêm. Cài trước P145 thì
+> chạy thêm ba lệnh `worker_connections` ở trên rồi `nginx -t && systemctl reload nginx`.
 >
 > Vì sao `keepalive_timeout 4s`: máy chủ Node đóng kết nối rảnh sau 5 s; Nginx mặc định giữ
 > 60 s, có thể gửi yêu cầu vào đúng kết nối vừa bị đóng (lỗi 502). Lúc đo P72 chưa tái hiện được
@@ -568,6 +580,37 @@ người vận hành quyết mở (bước 7).
    lại. Khi đó Zalo từ chối rõ ràng thì tự gửi SMS, và người dân có thêm nút "Không nhận được qua
    Zalo? Gửi qua tin nhắn SMS".
 
+**Gửi SMS qua SpeedSMS — rẻ nhất cho giai đoạn thử nghiệm (P135):** SpeedSMS có sẵn brandname
+**"Verify"** cho mã OTP: không phí đăng ký, không phí duy trì, không cần công văn hay thủ tục nhà
+mạng (speedsms.vn/sms-otp-service). Người nhận thấy người gửi "Verify", **không thấy tên công an** —
+kín hơn cho người gửi tin. Giá tin thương hiệu CSKH trên bảng giá SpeedSMS (đọc 2026-11-30, đã gồm
+VAT): 450đ/tin nhóm giáo dục, y tế; 790đ/tin nhóm thông thường; trang không ghi giá riêng cho
+"Verify" — xem trong tài khoản hoặc hỏi SpeedSMS.
+1. Đăng ký tài khoản tại `connect.speedsms.vn`, **nạp trước một khoản nhỏ** (50.000–100.000đ là đủ
+   thử). Hết tiền thì SpeedSMS trả mã 300, máy chủ ghi `[SpeedSMS] từ chối lệnh gửi, mã 300`.
+2. Lấy **API access token**: đăng nhập `connect.speedsms.vn` → Settings → Profile.
+3. Khai `cong-khai.env`: `KENH_XAC_MINH_SDT=speedsms`, `SPEEDSMS_ACCESS_TOKEN=...` (bí mật). Để trống
+   `SPEEDSMS_SENDER`. Nên hạ `XAC_MINH_TRAN_NGAY=20` khi thử.
+4. `systemctl restart hop-thu-cong-khai`; `journalctl -u hop-thu-cong-khai -n 30` phải có
+   `📱 Mã xác minh số điện thoại: BẬT (kênh speedsms, ...)`.
+5. **SpeedSMS không có chế độ thử** — mỗi mã là một tin thật. Thử trên máy cá nhân bằng
+   `KENH_XAC_MINH_SDT=thu` (mã hiện trên màn hình, 0đ), chỉ thử SpeedSMS thật với số của mình.
+6. Máy chủ phải ra được `api.speedsms.vn` (HTTPS). Token chỉ đi trong header — đừng dán ví dụ curl
+   của SpeedSMS (để token trên địa chỉ) vào nhật ký hay chat.
+
+**Đổi kênh và trần tin/ngày ngay trên trang cán bộ (P136):** chạy `nang_cap_v42.sql`, rồi khai
+`KENH_XAC_MINH_SDT` là **mọi kênh muốn có thể dùng** (vd `zalo,speedsms` — mỗi kênh phải đủ khoá ở
+trên), khởi động lại. Từ đó Trưởng / Phó vào **Trang cán bộ → Gửi mã xác minh số**:
+- Chọn **một** kênh (Zalo hoặc SMS) → **Lưu**. Máy chủ người dân áp dụng trong vòng 30 giây, chỉ
+  gửi qua đúng kênh đó (không còn nút "gửi qua SMS" dự phòng).
+- Sửa **Tối đa bao nhiêu tin mỗi ngày** (0 đến `XAC_MINH_TRAN_NGAY`; 0 = tạm dừng gửi mã). Trang
+  hiện số tin đã gửi hôm nay.
+- Mỗi lần lưu ghi vào **Nhật ký** (nhóm "Cấu hình hệ thống": ai đổi, từ gì sang gì). Cán bộ thường
+  không thấy mục này. Trang chỉ chọn được kênh có trong `KENH_XAC_MINH_SDT` và không đặt vượt
+  `XAC_MINH_TRAN_NGAY` — tài khoản cán bộ bị chiếm cũng không mở thêm kênh, không đốt quá trần.
+- Đang bật `XAC_MINH_SDT_BAT_BUOC=1` mà đặt trần 0 hoặc chọn kênh hết tiền thì tin có tên bị từ chối
+  (tố giác ẩn danh vẫn nhận) — đặt lại trần / đổi kênh, hoặc tắt bắt buộc như mục trên.
+
 **Giới hạn đã cài sẵn (máy chủ kiểm):** mỗi số 3 mã/giờ (cách nhau ít nhất 1 phút, tối đa 5
 mã/ngày), mỗi mạng 10 mã/giờ, mỗi vé "không phải người máy" 3 mã, chỉ số di động Việt Nam; cả hệ thống
 tối đa `XAC_MINH_TRAN_NGAY` tin/ngày (mặc định 500) — chạm trần thì ngừng gửi mã tới hết ngày, **vẫn
@@ -582,7 +625,66 @@ lượt là né được. Lớp đó chỉ giữ người dùng thật khỏi b�
 > lý tin; đặt thời gian lưu nhật ký ngắn nhất mà eSMS/Zalo cho phép; không xuất danh sách gửi tin.
 
 **Tắt gấp** (nghi bị phá, hết tiền): xoá dòng `KENH_XAC_MINH_SDT` rồi khởi động lại — ô xác minh
-biến mất, gửi ý kiến vẫn bình thường.
+biến mất, gửi ý kiến vẫn bình thường. ⚠️ Nếu đang bật `XAC_MINH_SDT_BAT_BUOC=1` thì **phải đặt cả
+`XAC_MINH_SDT_BAT_BUOC=0`** — không thì máy chủ từ chối mọi tin có tên (xem dưới).
+
+**Bắt buộc xác minh với tin có tên (P134):** thêm `XAC_MINH_SDT_BAT_BUOC=1` vào `cong-khai.env`,
+khởi động lại. `journalctl` phải có `... — BẮT BUỘC với tin có tên`. Từ đó tin **có tên** phải nhập
+đúng mã gửi về số đó mới gửi được (vé sống 30 phút; quá hạn thì trang tự đưa bà con về bước liên hệ
+để xác minh lại). **Tố giác ẩn danh không bao giờ bị đòi.**
+
+- Bật mà kênh gửi mã **không chạy** (chưa khai `KENH_XAC_MINH_SDT`, khai sai, thiếu Turnstile) thì
+  máy chủ **từ chối** tin có tên, báo "tố giác gửi ẩn danh được, khẩn cấp gọi 113", và `journalctl` có
+  dòng đỏ `🔴 XAC_MINH_SDT_BAT_BUOC đang bật mà kênh gửi mã TẮT`. Máy chủ **không tự cho qua**: tự cho
+  qua thì kẻ muốn mạo danh số người khác chỉ cần đốt trần tin/ngày là hết bắt buộc.
+- **Nhà cung cấp hết tiền / lỗi** (bà con báo không nhận được mã): đặt `XAC_MINH_SDT_BAT_BUOC=0`,
+  `systemctl restart hop-thu-cong-khai` — tin có tên đi qua, vẫn xác minh được nếu muốn (nhãn như cũ).
+  Nạp tiền xong thì đặt lại `1`.
+- Máy cán bộ (ki-ốt tại trụ sở) nhập tin hộ bà con **không** bị đòi — đi đường khác, có cán bộ đứng cạnh.
+
+### B9d. (Tuỳ chọn) Báo người dân khi cán bộ nhắn, cả khi đã đóng trang — Web Push (ADR-009)
+
+**Để làm gì:** cán bộ hỏi thêm trong phòng trao đổi thì điện thoại / máy tính của người dân hiện
+thông báo **"Tin nhắn mới"**. Có hai mức, người dân tự bật trong phòng trao đổi:
+
+- **Khi trang còn mở** — luôn có, **không cần làm gì ở máy chủ**.
+- **Cả khi đã đóng trang** — cần các bước dưới. Không làm thì mức này tự ẩn.
+
+Mức thứ hai bắt máy chủ giữ **địa chỉ nhận thông báo** của trình duyệt (mã hoá, tự xoá khi hồ sơ khép
+lại hoặc sau 30 ngày) và thông báo đi qua máy chủ của Google / Apple / Mozilla / Microsoft. Người dân
+đọc lời nói rõ điều đó trước khi bật. Thông báo **không mang nội dung**, câu chữ không có "Công an".
+
+1. **Chạy nâng cấp CSDL** `nang_cap_v41.sql` (xem C4). Chạy trước hay sau khi cập nhật mã đều được.
+2. **Tạo cặp khoá** (một lần, trên máy chủ):
+   ```bash
+   cd /opt/hop-thu/server && npm run tao-khoa-vapid
+   ```
+   In ra ba dòng `VAPID_PUBLIC_KEY=`, `VAPID_PRIVATE_KEY=`, `VAPID_SUBJECT=`. Sửa dòng cuối thành hộp
+   thư **kỹ thuật** của đơn vị (`mailto:kythuat@...`), không dùng email cá nhân của cán bộ — hãng trình
+   duyệt thấy địa chỉ này.
+3. **Chép CẢ BA dòng vào CẢ HAI tệp** `/etc/hop-thu/cong-khai.env` và `/etc/hop-thu/can-bo.env` —
+   **cùng một cặp**. Máy công khai nhận đăng ký, máy cán bộ gửi thông báo; lệch cặp thì mọi thông báo
+   bị hãng từ chối và máy chủ tự xoá đăng ký. `VAPID_PRIVATE_KEY` là **bí mật**: không gửi qua chat,
+   **không bao giờ** đặt vào biến `VITE_*`.
+4. **Khởi động lại** `systemctl restart hop-thu-cong-khai hop-thu-can-bo`, rồi
+   `journalctl -u hop-thu-can-bo -n 30` phải có dòng **`🔔 Thông báo khi đã đóng trang (Web Push):
+   BẬT`**. Dòng đỏ `🔴 Thông báo khi đã đóng trang: ... — TẮT` thì đọc lý do (khai thiếu, sai dạng,
+   hai khoá không cùng cặp, `VAPID_SUBJECT` còn để mẫu).
+5. **Máy chủ cán bộ phải ra được Internet** (HTTPS, cổng 443) tới `fcm.googleapis.com`,
+   `web.push.apple.com`, `updates.push.services.mozilla.com`, `*.notify.windows.com`. Trên CS1 (B4:
+   `ufw default allow outgoing`) là được sẵn. Sau này tách máy chủ cán bộ vào mạng nội bộ không có
+   Internet (B11) thì mức này **không gửi được** — tin vẫn lưu, người dân vẫn thấy khi mở trang; nhật
+   ký có dòng `[THÔNG BÁO ĐẨY] không gửi được (mạng)`.
+6. **Thử:** trên điện thoại Android (Chrome), gửi một ý kiến thử, vào phòng trao đổi bằng mã PIN, bấm
+   **Bật thông báo** → **Báo cả khi đã đóng trang** → **Tôi hiểu, bật**. Đóng trình duyệt. Ở trang cán
+   bộ, nhắn vào hồ sơ đó: điện thoại hiện "Tin nhắn mới". iPhone/iPad chỉ nhận khi đã **Thêm vào Màn
+   hình chính** và mở trang từ biểu tượng đó (iOS 16.4 trở lên).
+
+**Thay khoá về sau** (lộ khoá riêng): tạo cặp mới, thay ở cả hai tệp, khởi động lại. Đăng ký cũ hỏng
+hết — máy chủ tự xoá khi hãng báo lỗi; người dân muốn nhận tiếp thì bật lại.
+
+**Tắt hẳn:** xoá ba dòng `VAPID_*` ở cả hai tệp rồi khởi động lại — nút bật mức hai biến mất; địa chỉ
+đã lưu vẫn tự xoá theo hạn (vòng dọn chạy cả khi tính năng tắt).
 
 ### B10. Cập nhật mã nguồn về sau
 
