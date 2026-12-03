@@ -16,6 +16,7 @@ import {
   Loader2, ShieldAlert, ScrollText, ChevronLeft, ChevronRight, Download, BarChart3, List,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import ChonCoTimKiem from '../../components/common/ChonCoTimKiem';
 import {
   fetchLogs, fetchDanhMucNhatKy, fetchThongKeNhatKy, fetchStaffList, xuatNhatKy,
   type BoLocNhatKy, type NhomNhatKy,
@@ -193,31 +194,29 @@ export default function AdminLogsPage() {
         </label>
         {tab === 'danh_sach' && (
           <>
-            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500">
+            {/* P147: ba ô chọn có ô tìm (gõ không dấu vẫn ra) — danh sách hoạt động và cán bộ dài */}
+            <div className="flex min-w-[12rem] flex-col gap-1 text-xs font-semibold text-slate-500">
               Nhóm
-              <select className={oNhap} value={boLoc.nhom || ''}
-                onChange={(e) => doiLoc({ nhom: e.target.value || undefined, action: undefined })}>
-                <option value="">Tất cả</option>
-                {danhMuc?.map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500">
+              <ChonCoTimKiem ariaLabel="Lọc theo nhóm" placeholderTim="Tìm nhóm…"
+                value={boLoc.nhom || ''}
+                onChange={(v) => doiLoc({ nhom: v || undefined, action: undefined })}
+                options={(danhMuc || []).map((n) => ({ value: n.ma, label: n.ten }))} />
+            </div>
+            <div className="flex min-w-[16rem] flex-1 flex-col gap-1 text-xs font-semibold text-slate-500">
               Hoạt động
-              <select className={oNhap} value={boLoc.action || ''}
-                onChange={(e) => doiLoc({ action: e.target.value || undefined })}>
-                <option value="">Tất cả</option>
-                {(nhomDangChon ? [nhomDangChon] : danhMuc || []).flatMap((n) => n.hanhDong)
-                  .map((h) => <option key={h.ma} value={h.ma}>{h.ten}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500">
+              <ChonCoTimKiem ariaLabel="Lọc theo hoạt động" placeholderTim="Tìm hoạt động…"
+                value={boLoc.action || ''}
+                onChange={(v) => doiLoc({ action: v || undefined })}
+                options={(nhomDangChon ? [nhomDangChon] : danhMuc || []).flatMap((n) => n.hanhDong)
+                  .map((h) => ({ value: h.ma, label: h.ten }))} />
+            </div>
+            <div className="flex min-w-[14rem] flex-col gap-1 text-xs font-semibold text-slate-500">
               Cán bộ
-              <select className={oNhap} value={boLoc.staffId ?? ''}
-                onChange={(e) => doiLoc({ staffId: e.target.value ? Number(e.target.value) : undefined })}>
-                <option value="">Tất cả</option>
-                {canBo?.map((c) => <option key={c.id} value={c.id}>{c.full_name} ({tenVaiTro(c.role)})</option>)}
-              </select>
-            </label>
+              <ChonCoTimKiem ariaLabel="Lọc theo cán bộ" placeholderTim="Tìm tên cán bộ…"
+                value={boLoc.staffId != null ? String(boLoc.staffId) : ''}
+                onChange={(v) => doiLoc({ staffId: v ? Number(v) : undefined })}
+                options={(canBo || []).map((c) => ({ value: String(c.id), label: `${c.full_name} (${tenVaiTro(c.role)})` }))} />
+            </div>
           </>
         )}
       </div>
