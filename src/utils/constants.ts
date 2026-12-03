@@ -81,6 +81,24 @@ export const UNIT = {
   zaloQrImage: '/media/zalo-qr.png',
   zaloGroupName: 'Nhóm Zalo An ninh trật tự',
   zaloJoinUrl: 'https://zaloapp.com/qr/p/61u8420l88fk',
+  /* ==========================================================================
+     THAM SỐ ĐỊA BÀN CHO TRỢ LÝ ẢO (src/tro-ly/tri-thuc.js)
+
+     Trợ lý không gõ thẳng tên địa danh nào: đổi đơn vị thì sửa ở đây, không
+     sửa tri thức.
+       khuPho       — tên khu phố trong địa bàn, khớp bảng wards
+                      (database/thiet_lap_chanh_hiep.sql). Câu hỏi nhắc tên này
+                      thì trợ lý hiểu là việc TRONG địa bàn, không khuyên đi
+                      báo nơi khác.
+       diaDanhCu    — tên đơn vị hành chính cũ bà con còn quen gọi: hỏi tới thì
+                      trợ lý giải thích địa giới hiện hành, cũng không coi là
+                      ngoài địa bàn.
+       lichSuDiaBan — một câu về việc lập phường, trợ lý đọc khi được hỏi
+                      "trang phục vụ địa bàn nào". Ghi đúng số hiệu văn bản.
+     ========================================================================== */
+  khuPho: ['Tương Bình Hiệp', 'Chánh Thiện', 'Chánh Lộc', 'Định Hoà', 'Hoà Long', 'Bình Hoà', 'Bình Đức', 'Bình Hiệp'],
+  diaDanhCu: ['Bình Dương', 'Thủ Dầu Một', 'Định Hoà', 'Tương Bình Hiệp'],
+  lichSuDiaBan: 'Phường được lập từ ngày 01/7/2025 trên cơ sở phường Định Hoà và phường Tương Bình Hiệp cũ (thành phố Thủ Dầu Một, tỉnh Bình Dương cũ), theo Nghị quyết 1685/NQ-UBTVQH15; cùng ngày, tỉnh Bình Dương nhập vào Thành phố Hồ Chí Minh theo Nghị quyết 202/2025/QH15.',
 };
 
 /** Menu điều hướng chính */
