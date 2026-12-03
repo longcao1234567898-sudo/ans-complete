@@ -19,7 +19,6 @@ import { batGiuThuc } from './lib/giu-thuc.js';
 import { batThongBaoDay } from './lib/thong-bao-day.js';
 import { batNapCauHinhGuiMa } from './lib/cau-hinh-gui-ma.js';
 import { loadBannedWords } from './lib/security.js';
-import { aiAvailable } from './lib/ai.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import authRouter from './routes/auth.js';
 import congVaoRouter from './routes/cong-vao.js';
@@ -117,7 +116,6 @@ app.get('/api/health', async (_req, res) => {
     ok: db,
     db,
     version: BACKEND_VERSION,
-    ai: aiAvailable(),
     // false = ĐANG CÓ SỰ CỐ: hệ thống từ chối nhận ý kiến có danh tính
     encryption: encryptionEnabled(),
     // Liệt kê các chức năng mới — nhìn là biết bản này có gì
@@ -221,8 +219,6 @@ async function start() {
     console.error('   → Kiểm tra MySQL đã chạy chưa và thông tin trong server/.env');
   }
   app.listen(PORT, diaChiNghe(), () => {
-  console.log('🤖 Phân tích ý kiến: ' + (process.env.GEMINI_MODEL || 'gemini-2.5-flash'));
-  console.log('💬 Chatbox AI:       ' + (process.env.GEMINI_CHAT_MODEL || 'gemini-2.5-flash'));
   console.log(moTaCheDoEmail());
   console.log(moTaXacMinhSdt());
   const cbTurnstile = canhBaoTurnstile();
@@ -230,7 +226,6 @@ async function start() {
   const cbIp = canhBaoChanIpKhongAnToan();
   if (cbIp) console.error(cbIp);
     console.log(`🚀 Server chạy tại http://localhost:${PORT}`);
-    console.log(`   AI (Gemini): ${aiAvailable() ? 'ĐÃ BẬT' : 'chưa cấu hình key'}`);
     if (encryptionEnabled()) {
       console.log('🔒 Mã hoá danh tính: ĐÃ BẬT (AES-256-GCM)');
     } else {

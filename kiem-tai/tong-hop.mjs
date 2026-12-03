@@ -20,7 +20,7 @@ for (const t of ten) {
   const kb = Object.entries(b.kichBan).sort();
   for (const [k, v] of kb) console.log(`   ${k.padEnd(28)} ${String(v.dat).padStart(6)}/${String(v.thu).padEnd(6)} ${(100 * v.dat / v.thu).toFixed(2).padStart(6)}% ${Object.entries(v.chiTiet).map(([a, c]) => `${a}:${c}`).join(' ')}`);
   const chinh = ['api POST /api/submissions', 'api POST /api/xac-minh-sdt/gui-ma', 'api GET /api/tracking/:ma', 'api POST /api/chat/open', 'api GET /api/news', 'api GET /api/thong-ke',
-    'canbo GET /api/admin/submissions', 'canbo GET /api/admin/submissions/:id', 'canbo POST /api/auth/login', 'canbo POST /api/auth/refresh', 'api POST /api/ai/chat'];
+    'canbo GET /api/admin/submissions', 'canbo GET /api/admin/submissions/:id', 'canbo POST /api/auth/login', 'canbo POST /api/auth/refresh'];
   for (const k of chinh) { const r = b.theoDuong.find((x) => x.khoa === k); if (r) console.log(`   ${k.padEnd(42)} n=${String(r.n).padStart(7)} p50=${r.p50} p95=${r.p95} p99=${r.p99} max=${r.max} ${JSON.stringify(r.ma)}`); }
   console.log('  cán bộ:', JSON.stringify(b.canBo));
   if (Object.keys(tv).length) console.log('  toàn vẹn:', JSON.stringify(tv));

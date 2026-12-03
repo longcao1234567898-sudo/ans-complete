@@ -83,7 +83,7 @@ KENH_XAC_MINH_SDT=speedsms
 SPEEDSMS_ACCESS_TOKEN=ban-sao-kiem-tai-khong-phai-token-that
 XAC_MINH_SDT_BAT_BUOC=1
 XAC_MINH_TRAN_NGAY=500"
-  printf 'PORT=4000\n%s\nCLIENT_URL=https://www.chanh-hiep.test\nGEMINI_API_KEY=ban-sao-kiem-tai\nGEMINI_MODEL=gemini-2.5-flash\nGEMINI_CHAT_MODEL=gemini-2.5-flash\nBAT_XAC_THUC_EMAIL=false\n' "$chung" > /etc/hop-thu/cong-khai.env
+  printf 'PORT=4000\n%s\nCLIENT_URL=https://www.chanh-hiep.test\nBAT_XAC_THUC_EMAIL=false\n' "$chung" > /etc/hop-thu/cong-khai.env
   printf 'ADMIN_PORT=4001\n%s\nADMIN_CORS_ORIGIN=\nADMIN_ALLOWED_IPS=\nCLOUDINARY_API_KEY=ban-sao\nCLOUDINARY_API_SECRET=ban-sao-khong-phai-bi-mat-that\nTRICH_CHU_OCR=\n' "$chung" > /etc/hop-thu/can-bo.env
   chmod 600 /etc/hop-thu/*.env
 fi
@@ -100,7 +100,7 @@ if [ ! -f ca-ban-sao.pem ]; then
     rm -f "$1.csr" "$1.ext"
   }
   cap tls-trang "DNS:chanh-hiep.test,DNS:*.chanh-hiep.test"
-  cap tls-ngoai "DNS:challenges.cloudflare.com,DNS:api.speedsms.vn,DNS:rest.esms.vn,DNS:generativelanguage.googleapis.com,DNS:api.open-meteo.com,DNS:api.met.no,DNS:translate.google.com,DNS:translate.googleapis.com,DNS:api.cloudinary.com,DNS:res.cloudinary.com,DNS:fcm.googleapis.com,DNS:updates.push.services.mozilla.com,DNS:web.push.apple.com"
+  cap tls-ngoai "DNS:challenges.cloudflare.com,DNS:api.speedsms.vn,DNS:rest.esms.vn,DNS:api.open-meteo.com,DNS:api.met.no,DNS:translate.google.com,DNS:translate.googleapis.com,DNS:api.cloudinary.com,DNS:res.cloudinary.com,DNS:fcm.googleapis.com,DNS:updates.push.services.mozilla.com,DNS:web.push.apple.com"
   chmod 600 ./*.key; chmod 644 ./*.pem
 fi
 cd "$GOC"

@@ -68,7 +68,7 @@ const TL = {
   anDanh: 0.25,          // trong người gửi: tố giác ẩn danh (còn lại: có tên, phải xác minh số)
   coAnh: 0.12,           // tin gửi kèm 1 ảnh (đã tải lên kho ảnh như trình duyệt làm)
   maThat: 0.75,          // tra cứu bằng mã có thật (còn lại gõ sai)
-  vaoPhong: 0.4, nhanTin: 0.5, batDay: 0.1, troLy: 0.05,
+  vaoPhong: 0.4, nhanTin: 0.5, batDay: 0.1,
 };
 
 /* Đường cong 24 giờ (tỉ trọng lượt vào theo giờ, giờ Việt Nam) */
@@ -237,7 +237,6 @@ async function nguoiDan() {
     if (r < TL.traCuu) await traCuu(kh);
     else if (r < TL.traCuu + TL.moForm) await guiYKien(kh);
     else await docTrang(kh);
-    if (Math.random() < TL.troLy) await troLy(kh);
   } catch (e) { kq('loi-bo-sinh-tai', false, String(e.message).slice(0, 80)); } finally { kh.agent.destroy(); dangHoatDong -= 1; }
 }
 
@@ -248,11 +247,6 @@ async function docTrang(kh) {
   else if (r < 0.9) { const x = await Promise.all([get(kh, API, '/api/diem-den'), get(kh, API, '/api/diem-den/du-bao-mua')]); kq('diem-den', x.every((y) => y.st === 200), `ma_${x.map((y) => y.st).join('/')}`); }
   await post(kh, API, '/api/thong-ke/ghi-nhan', { laKhachMoi: false });
   await nghi(ngauNhien(20, 90));
-}
-
-async function troLy(kh) {
-  const x = await post(kh, API, '/api/ai/chat', { message: chon(['Làm sao gửi tố giác ẩn danh?', 'Thủ tục tạm trú cần gì?', 'Tra cứu kết quả ở đâu?']), history: [] }, { thoiHan: 30_000 });
-  kq('tro-ly-ai', x.st === 200, `ma_${x.st}`);
 }
 
 async function traCuu(kh) {
@@ -289,7 +283,7 @@ async function guiYKien(kh) {
   const t0 = Date.now();
   const [, , pf] = await Promise.all([
     get(kh, API, `/api/khieu-nai/trang-thai?deviceId=${maMay}`), post(kh, API, '/api/submissions/kiem-tra-khoa', { deviceId: maMay }),
-    get(kh, API, '/api/submissions/phieu-mo-form'), post(kh, API, '/api/thong-ke/ghi-nhan', { laKhachMoi: false }), get(kh, API, '/api/ai/status')]);
+    get(kh, API, '/api/submissions/phieu-mo-form'), post(kh, API, '/api/thong-ke/ghi-nhan', { laKhachMoi: false })]);
   const phieu = pf.j?.phieu;
   if (!phieu) { kq('mo-form', false, `phieu_${pf.st}`); return; }
   const lucNhanPhieu = Date.now();

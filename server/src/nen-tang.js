@@ -23,7 +23,6 @@ import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import { gioiHanChung } from './lib/gioi-han-chung.js';
 import { khoaIp } from './lib/helpers.js';
-import { aiAvailable } from './lib/ai.js';
 import { encryptionEnabled } from './lib/crypto.js';
 import { taoKiemKho } from './lib/kiem-kho.js';
 import { pool } from './db.js';
@@ -157,7 +156,6 @@ app.use(cookieParser());
       db,
       version: BACKEND_VERSION,
       may_chu: ten,
-      ai: aiAvailable(),
       encryption: encryptionEnabled(),
       time: new Date().toISOString(),
     });
