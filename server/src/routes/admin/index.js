@@ -37,6 +37,7 @@ import adminNewsRouter from './news.js';
 import diemDenAdminRouter from './diem-den.js';
 import incidentGroupsRouter from './incident-groups.js';
 import cauHinhGuiMaRouter from './cau-hinh-gui-ma.js';
+import thongTinDonViRouter from './thong-tin-don-vi.js';
 
 const router = Router();
 
@@ -70,5 +71,7 @@ router.use('/diem-den', diemDenAdminRouter);
 router.use('/incident-groups', incidentGroupsRouter);
 /* Kênh gửi mã xác minh số + trần tin/ngày — chỉ lãnh đạo (P136) */
 router.use('/gui-ma', cauHinhGuiMaRouter);
+/* P150 — chỉ lãnh đạo: số trực ban, giờ làm việc, đường dẫn Zalo / Facebook / web */
+router.use('/thong-tin-don-vi', thongTinDonViRouter);
 
 export default router;

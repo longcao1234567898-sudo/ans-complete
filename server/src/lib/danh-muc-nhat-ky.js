@@ -137,6 +137,7 @@ export const NHOM_NHAT_KY = Object.freeze([
     ten: 'Cấu hình hệ thống',
     hanhDong: {
       doi_cau_hinh_gui_ma: 'Đổi kênh / trần tin gửi mã xác minh số (P136)',
+      doi_thong_tin_don_vi: 'Đổi thông tin liên hệ của đơn vị: số trực ban, giờ làm việc, đường dẫn Zalo / Facebook / web (P150)',
     },
   },
 ]);

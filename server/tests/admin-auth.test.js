@@ -68,6 +68,8 @@ const CAC_DUONG_DAN = [
   ['/api/admin/submissions/1/tep-sau-xoa-danh-tinh', 'POST'],
   // P136 — kênh gửi mã xác minh số + trần tin/ngày (chỉ lãnh đạo)
   ['/api/admin/gui-ma', 'GET'],
+  /* P150 — thông tin liên hệ của đơn vị, chỉ lãnh đạo */
+  ['/api/admin/thong-tin-don-vi', 'GET'],
 ];
 
 for (const [duongDan, method] of CAC_DUONG_DAN) {
