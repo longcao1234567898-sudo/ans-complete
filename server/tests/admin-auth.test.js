@@ -70,6 +70,8 @@ const CAC_DUONG_DAN = [
   ['/api/admin/gui-ma', 'GET'],
   /* P150 — thông tin liên hệ của đơn vị, chỉ lãnh đạo */
   ['/api/admin/thong-tin-don-vi', 'GET'],
+  /* P151 — danh bạ cảnh sát khu vực, chỉ lãnh đạo */
+  ['/api/admin/canh-sat-khu-vuc/1', 'PUT'],
 ];
 
 for (const [duongDan, method] of CAC_DUONG_DAN) {

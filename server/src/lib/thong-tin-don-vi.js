@@ -63,7 +63,8 @@ function kiemChu(v, toiDa) {
   return { ok: true, giaTri: s };
 }
 
-function kiemSoDienThoai(v) {
+/* Dùng chung với danh bạ cảnh sát khu vực (lib/canh-sat-khu-vuc.js, P151): cùng một luật số */
+export function kiemSoDienThoai(v) {
   const s = v.replace(/\s+/g, ' ').trim();
   const loi = { ok: false, loi: 'Số điện thoại Việt Nam: bắt đầu bằng 0 (10–11 số), +84 (bỏ số 0 đầu), hoặc 1900 / 1800.' };
   if (!/^\+?[0-9][0-9 .-]{5,20}[0-9]$/.test(s)) return loi;

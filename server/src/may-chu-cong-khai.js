@@ -35,6 +35,7 @@ import khieuNaiRouter from './routes/khieu-nai.js';
 import thongKeRouter from './routes/thong-ke.js';
 import diemDenRouter from './routes/diem-den.js';
 import donViRouter from './routes/don-vi.js';
+import canhSatKhuVucRouter from './routes/canh-sat-khu-vuc.js';
 import ttsRouter from './routes/tts.js';
 import submissionsRouter from './routes/submissions.js';
 import otpRouter from './routes/otp.js';
@@ -67,6 +68,8 @@ app.use('/api/thong-ke', thongKeRouter);
 app.use('/api/diem-den', diemDenRouter);
 /* Số trực ban, giờ làm việc, đường dẫn Zalo / Facebook / web do lãnh đạo sửa (P150) */
 app.use('/api/don-vi', donViRouter);
+/* Danh bạ cảnh sát khu vực từng khu phố do lãnh đạo nhập (P151) */
+app.use('/api/canh-sat-khu-vuc', canhSatKhuVucRouter);
 app.use('/api/tts', ttsRouter);
 app.use('/api/otp', otpRouter);
 /* Mã xác minh số điện thoại qua Zalo/SMS (P86) — tắt khi chưa khai KENH_XAC_MINH_SDT */
