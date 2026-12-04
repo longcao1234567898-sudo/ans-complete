@@ -149,6 +149,8 @@ router**. Dựng lại bằng cách đọc trực tiếp từng file khởi đ�
 
 > **Cập nhật P136:** router admin mới `cau-hinh-gui-ma` gắn ở `/api/admin/gui-ma` (`GET`, `PUT`), `router.use(authorize(...LANH_DAO))`. `PUT` đổi kênh gửi mã (allow-list = `KENH_XAC_MINH_SDT`, bỏ `thu`) và trần tin/ngày (0..`XAC_MINH_TRAN_NGAY`), ghi nhật ký TRƯỚC (`doi_cau_hinh_gui_ma`). Bảng mới `cau_hinh` (v42). Cần kiểm khi RA-SOAT: vượt trần máy chủ, chọn kênh `thu`, cán bộ thường gọi thẳng.
 
+> **Cập nhật P150, P151 (ADR-011):** hai router admin mới, cả hai `router.use(authorize(...LANH_DAO))` và ghi nhật ký TRƯỚC khi lưu: `thong-tin-don-vi` ở `/api/admin/thong-tin-don-vi` (`GET`, `PUT` — số trực ban, email, Facebook, Zalo, web, giờ làm việc; `doi_thong_tin_don_vi`, bảng `cau_hinh` v42) và `canh-sat-khu-vuc` ở `/api/admin/canh-sat-khu-vuc` (`GET`, `PUT /:wardId`, `DELETE /:wardId`; `doi_canh_sat_khu_vuc`, bảng `canh_sat_khu_vuc` v43). Hai router công khai mới gắn ở máy chủ công khai + bản gộp, chỉ `GET`, không tham số: `/api/don-vi`, `/api/canh-sat-khu-vuc`. Cần kiểm khi RA-SOAT: allow-list từng ô (đường dẫn, số điện thoại, ô chữ không Markdown — chatbox hiện chữ bằng Markdown), công khai không lộ ai sửa, giá trị sửa tay sai dạng trong CSDL không lọt ra trang người dân.
+
 **Middleware nền chung** (`nen-tang.js`, dùng lại cho `may-chu-cong-khai.js` và
 `may-chu-can-bo.js`, KHÔNG dùng lại cho `index.js` — `index.js` tự chép tay toàn bộ khối
 này ở dòng 34–109): Helmet (CSP khoá hết, HSTS 2 năm), Permissions-Policy thủ công, CORS

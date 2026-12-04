@@ -2,10 +2,12 @@
  * Trang "Giới thiệu": mục đích hệ thống, quy trình xử lý, cam kết bảo mật, liên hệ đơn vị.
  */
 import { motion } from 'framer-motion';
-import { Clock, Mail, MapPin, Phone, ShieldCheck, Siren, Sparkles, Workflow, PlayCircle } from 'lucide-react';
+import { CalendarDays, Clock, Mail, MapPin, Phone, ShieldCheck, Siren, Sparkles, Users, Workflow, PlayCircle } from 'lucide-react';
 import { useNgonNgu } from '../i18n/useNgonNgu';
 import Card from '../components/common/Card';
-import { UNIT } from '../utils/constants';
+import { useDonVi } from '../services/donViService';
+import { useDanhBaCanhSat } from '../services/canhSatKhuVucService';
+import { capBacTiengAnh, soGoi } from '../utils/canhSatKhuVucSong';
 import PageBackground from '../components/common/PageBackground';
 import Reveal from '../components/common/Reveal';
 
@@ -29,7 +31,16 @@ const PROCESS_STEPS = [
 ];
 
 export default function AboutPage() {
-  const { t } = useNgonNgu();
+  const { t, laTiengAnh } = useNgonNgu();
+  /* Địa chỉ, số trực ban, email, giờ làm việc, lịch tiếp dân: giá trị lãnh đạo đã sửa (P150) */
+  const dv = useDonVi();
+  /* Cảnh sát khu vực từng khu phố do lãnh đạo nhập (P151) — rỗng thì không hiện mục */
+  const danhBa = useDanhBaCanhSat();
+  /* Lãnh đạo đặt giờ làm việc mới mà chưa ghi bản tiếng Anh: hiện bản tiếng Việt — giờ
+     đúng mà chưa dịch còn hơn bản dịch đẹp của giờ cũ. */
+  const gioLamViec = dv.gioLamViec
+    ? (laTiengAnh ? (dv.gioLamViecEn ?? dv.gioLamViec) : dv.gioLamViec)
+    : t('ab.thu2Thu6');
   return (
     <>
       {/* Ảnh nền: di tích tiêu biểu của địa bàn */}
@@ -41,7 +52,7 @@ export default function AboutPage() {
         </span>
         <h1 className="text-2xl font-extrabold text-slate-800 dark:text-slate-100 sm:text-3xl">{t('ab.diemChamAnNinh')}</h1>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-          {t('ab.laKenhTiepNhan').replace('{don_vi}', UNIT.name)}
+          {t('ab.laKenhTiepNhan').replace('{don_vi}', dv.name)}
         </p>
 
         {/* XEM LẠI HƯỚNG DẪN — cho người lỡ bỏ qua vòng hướng dẫn lần đầu.
@@ -113,36 +124,76 @@ export default function AboutPage() {
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">{t('ab.diaChi')}</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{UNIT.address}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{dv.address}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">Hotline</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{UNIT.hotline}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{dv.hotline}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">Email</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{UNIT.email}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{dv.email}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">{t('ab.gioLamViec')}</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{t('ab.thu2Thu6')}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{gioLamViec}</p>
             </div>
           </div>
+          {/* Chỉ hiện khi lãnh đạo đã ghi lịch trên trang cán bộ (P150) */}
+          {dv.lichTiepDan && (
+            <div className="flex items-start gap-3">
+              <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
+              <div>
+                <p className="text-xs font-medium text-slate-400">{t('ab.lichTiepDan')}</p>
+                <p className="text-sm text-slate-700 dark:text-slate-200">{dv.lichTiepDan}</p>
+              </div>
+            </div>
+          )}
         </Card>
         <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-700 dark:bg-red-900/10 dark:text-red-300">
           <Siren className="h-5 w-5 shrink-0" />
-          {t('ab.khanCap113').replace('113', UNIT.emergency)}
+          {t('ab.khanCap113').replace('113', dv.emergency)}
         </div>
       </section>
+
+      {/* Cảnh sát khu vực — chỉ khu phố lãnh đạo đã nhập, đã kiểm lại (P151) */}
+      {danhBa.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-2 flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-slate-100">
+            <Users className="h-5 w-5 text-primary-600" /> {t('ab.canhSatKhuVuc')}
+          </h2>
+          <p className="mb-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{t('ab.cskvGioiThieu')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {danhBa.map((c) => (
+              <Card key={c.khuPho} className="flex items-start gap-3">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-400">{c.khuPho}</p>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    {laTiengAnh ? capBacTiengAnh(c.capBac) : c.capBac} {c.hoTen}
+                  </p>
+                  <a
+                    href={`tel:${soGoi(c.soDienThoai)}`}
+                    className="mt-0.5 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-primary-700 hover:underline dark:text-primary-300"
+                  >
+                    <Phone className="h-4 w-4" /> {c.soDienThoai}
+                  </a>
+                </div>
+              </Card>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('ab.cskvGiuKin')}</p>
+        </section>
+      )}
     </div>
     </>
   );

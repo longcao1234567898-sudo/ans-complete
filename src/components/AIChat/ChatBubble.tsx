@@ -1,5 +1,5 @@
 /**
- * Nút nổi mở trợ lý AI — có vòng ping thu hút chú ý.
+ * Nút nổi mở trợ lý ảo — có vòng ping thu hút chú ý.
  *
  * TRÊN ĐIỆN THOẠI: kéo thả tự do được. Vì sao cần: màn hình hẹp, nút nổi cố
  * định ở góc phải dưới thường che mất nút bấm hoặc chữ bên dưới — nhất là ở
@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import PoliceAvatar from '../common/PoliceAvatar';
 import { useDangGo } from '../../hooks/useDangGo';
+import { useNgonNgu } from '../../i18n/useNgonNgu';
 
 interface ChatBubbleProps {
   open: boolean;
@@ -24,6 +25,7 @@ interface ChatBubbleProps {
 const MOC_DIEN_THOAI = 640;
 
 export default function ChatBubble({ open, onClick }: ChatBubbleProps) {
+  const { t } = useNgonNgu();
   const [laDienThoai, setLaDienThoai] = useState(false);
   /* Ẩn khi đang gõ — cùng lý do với nút SOS, xem hooks/useDangGo.ts. */
   const dangGo = useDangGo();
@@ -98,7 +100,7 @@ export default function ChatBubble({ open, onClick }: ChatBubbleProps) {
         onClick={onClick}
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
-        aria-label={open ? 'Đóng trợ lý AI' : 'Mở trợ lý AI'}
+        aria-label={open ? t('tl.dong') : t('tl.mo')}
         className={lopChung}
         style={viTriMacDinh}
       >
@@ -144,7 +146,7 @@ export default function ChatBubble({ open, onClick }: ChatBubbleProps) {
       }}
       onClick={() => { if (!daKeo.current) onClick(); }}
       whileTap={{ scale: 0.94 }}
-      aria-label={open ? 'Đóng trợ lý AI' : 'Mở trợ lý AI (giữ và kéo để chuyển chỗ)'}
+      aria-label={open ? t('tl.dong') : t('tl.moKeo')}
       className={`${lopChung} touch-none cursor-pointer select-none`}
       /* ⚠️ KHÔNG đặt x/y trong style.
 

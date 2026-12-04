@@ -101,9 +101,10 @@ Mỗi cảnh: **Hình** (quay gì) · **Lời đọc** · **Chữ trên hình** 
   báo thì bà con kể trong mục Gửi ý kiến, đừng kể vào ô trợ lý."
 - **Chữ trên hình:** Chữ to: nút **T** · Nghe đọc: nút **loa** · Báo việc: mục **Gửi ý kiến** (không kể
   vào ô trợ lý)
-- **Ghi chú:** Lời dặn "đừng kể vào ô trợ lý" là có lý do: chữ gõ vào ô trợ lý được gửi sang dịch vụ
-  trợ lý của Google ở nước ngoài, không đi theo đường bảo mật của mục Gửi ý kiến (tài liệu triển khai,
-  mục E3). Video không cần nói lý do kỹ thuật này.
+- **Ghi chú:** Lời dặn "đừng kể vào ô trợ lý" là có lý do: ô trợ lý **không chuyển gì tới cán bộ** —
+  kể ở đó thì không thành tin báo, không ai đọc, không có mã tra cứu. (Lúc quay, chữ gõ vào ô trợ lý
+  còn được gửi sang dịch vụ của Google; từ P148 trợ lý chạy ngay trên máy người dân, ADR-010 — lý do
+  trên vẫn giữ.) Video không cần nói lý do kỹ thuật này.
 
 ### Cảnh 4 — Bước 1: Kể sự việc (1:05 – 2:00)
 
@@ -349,8 +350,9 @@ tay:
 **Khác với trang thật (bà con có thể gặp mà video không chiếu):**
 
 - Ô **"Tôi không phải người máy"** không hiện trong bản quay. Lời đọc vẫn nhắc ở bước 4.
-- Lời trợ lý ở cảnh 12 là câu trả lời soạn sẵn của bản chạy thử. Trang thật trả lời bằng dịch vụ trợ
-  lý, câu chữ sẽ khác.
+- Khung trợ lý ở cảnh 12 quay trước P148: tên khung "Trợ lý AI", câu gợi ý cũ, lời đáp là câu soạn
+  sẵn của bản chạy thử. Từ P149 trang thật ghi **"Chatbox hỗ trợ"**, trả lời bằng bộ tri thức soạn sẵn chạy
+  ngay trên máy (ADR-010) — câu gợi ý, câu chữ khác video; lời dặn "đừng kể vào ô trợ lý" vẫn đúng.
 - Số liệu bản đồ an ninh và ba điểm đen giao thông là **mẫu** (cảnh 17, 18).
 
 Các tệp công cụ dựng nằm trong gói `cong-cu-dung-video.zip` giao kèm video, gồm: máy chủ giả, kịch bản quay, khuôn khung hình, lời đọc, giọng máy, nhạc, ghép chuyển cảnh. Chúng không đưa vào kho mã vì không thuộc trang web.

@@ -1,36 +1,23 @@
-/** Các endpoint AI — key Gemini nằm phía server, trình duyệt không thấy */
+/**
+ * /api/ai — tên cũ giữ lại cho giao diện, nhưng KHÔNG còn gọi dịch vụ AI nào (P148, ADR-010).
+ *   - /analyze: phân loại nội dung bằng bộ từ khoá nghiệp vụ (lib/phan-loai.js), chạy nội bộ.
+ *   - /moderate-image: luôn trả "không chặn" (kiểm ảnh bằng AI ngoài đã gỡ từ trước).
+ * Trợ lý hỏi đáp chạy trên trình duyệt (src/tro-ly/), không có đường nào ở máy chủ.
+ */
 import { Router } from 'express';
 import { khoaIp } from '../lib/helpers.js';
 import rateLimit from 'express-rate-limit';
-import { aiAvailable, geminiChat } from '../lib/ai.js';
 import { phanLoaiNoiDung, kiemTraDuRo } from '../lib/phan-loai.js';
 import { sanitizeText } from '../lib/security.js';
 
 const router = Router();
 
-// Giới hạn gọi AI để bảo vệ quota key: 30 lượt / 5 phút / IP
+// 30 lượt / 5 phút / IP: phân loại tốn CPU máy chủ, không để một máy gọi dồn dập
 const aiLimiter = rateLimit({ keyGenerator: (req) => khoaIp(req), windowMs: 5 * 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
 router.use(aiLimiter);
 
-/** Cho frontend biết server có bật AI hay không */
-router.get('/status', (_req, res) => res.json({ available: aiAvailable() }));
-
-router.post('/chat', async (req, res) => {
-  if (!aiAvailable()) return res.status(503).json({ error: 'AI chưa được cấu hình.' });
-  const message = sanitizeText(req.body?.message || '', 1000);
-  if (!message) return res.status(400).json({ error: 'Tin nhắn trống.' });
-  try {
-    const reply = await geminiChat(message, Array.isArray(req.body?.history) ? req.body.history : []);
-    res.json({ reply });
-  } catch (err) {
-    console.error('AI chat lỗi:', err.message);
-    res.status(502).json({ error: 'AI tạm thời không phản hồi.' });
-  }
-});
-
 router.post('/analyze', async (req, res) => {
-  /* PHÂN LOẠI HOÀN TOÀN NỘI BỘ — không gọi AI bên ngoài.
-     Vì vậy KHÔNG kiểm tra aiAvailable(): mất khoá AI thì phân loại vẫn chạy. */
+  /* PHÂN LOẠI HOÀN TOÀN NỘI BỘ — không gọi AI bên ngoài. */
   const content = sanitizeText(req.body?.content || '', 2000);
   if (!content) return res.status(400).json({ error: 'Nội dung trống.' });
   try {

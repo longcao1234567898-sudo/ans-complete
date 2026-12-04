@@ -9,7 +9,6 @@
  *   - Turnstile: mã dùng MỘT lần (Cloudflare thật từ chối lần hai), trễ 80–200 ms.
  *   - SpeedSMS: trễ 300–900 ms; ghi mã theo số để bộ sinh tải đọc lại (cổng điều khiển 9999);
  *     tuỳ chọn "hết tiền" sau N tin (mã 300).
- *   - Gemini: trễ 0,8–2,5 s; hạn mức theo phút và theo ngày như gói miễn phí (đặt qua /cau-hinh).
  *   - Open-Meteo: chuỗi mưa theo giờ hợp lệ (unixtime).
  *   - Cloudinary: nhận tải lên, trả secure_url; res.cloudinary.com trả lại ảnh.
  */
@@ -25,18 +24,15 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBA
 
 const cauHinh = {
   smsTreMin: 300, smsTreMax: 900, smsHetTienSau: Infinity,
-  geminiRpm: Infinity, geminiRpd: Infinity, geminiTreMin: 800, geminiTreMax: 2500,
   turnstileTreMin: 80, turnstileTreMax: 200,
 };
 const dem = {
   turnstileDung: 0, turnstileSai: 0, turnstileTrung: 0,
-  smsGui: 0, smsHetTien: 0, gemini: 0, gemini429: 0, openMeteo: 0, metNo: 0, tts: 0,
+  smsGui: 0, smsHetTien: 0, openMeteo: 0, metNo: 0, tts: 0,
   cloudinaryTaiLen: 0, cloudinaryXoa: 0, khac: 0,
 };
 const maTheoSo = new Map();      // '84xxxxxxxxx' -> { ma, luc }
 const tokenDaDung = new Set();
-const geminiPhut = [];           // mốc thời gian các lượt trong 60 s gần nhất
-let geminiNgay = 0;
 
 const ngauNhien = (a, b) => a + Math.random() * (b - a);
 const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -93,18 +89,6 @@ async function xuLy(req, res) {
     return json(res, 200, { status: 'success', code: '00', data: { tranId: crypto.randomInt(1e9), totalSMS: 1, totalPrice: 600, invalidPhone: [] } });
   }
 
-  if (host === 'generativelanguage.googleapis.com' && url.pathname.includes(':generateContent')) {
-    const bay = Date.now();
-    while (geminiPhut.length && bay - geminiPhut[0] > 60_000) geminiPhut.shift();
-    if (geminiPhut.length >= cauHinh.geminiRpm || geminiNgay >= cauHinh.geminiRpd) {
-      dem.gemini429 += 1;
-      return json(res, 429, { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded (máy giả)' } });
-    }
-    geminiPhut.push(bay); geminiNgay += 1; dem.gemini += 1;
-    await ngu(ngauNhien(cauHinh.geminiTreMin, cauHinh.geminiTreMax));
-    return json(res, 200, { candidates: [{ content: { parts: [{ text: 'Bà con vào mục **Gửi ý kiến**, điền nội dung rồi bấm Gửi. Cần gấp thì gọi 113.' }] }, finishReason: 'STOP' }] });
-  }
-
   if (host === 'api.open-meteo.com' && url.pathname === '/v1/forecast') {
     dem.openMeteo += 1;
     const gio = Math.floor(Date.now() / 3_600_000) * 3600 - 24 * 3600;
@@ -159,11 +143,10 @@ http.createServer(async (req, res) => {
     const r = maTheoSo.get(so.startsWith('0') ? `84${so.slice(1)}` : so);
     return json(res, r ? 200 : 404, r || {});
   }
-  if (url.pathname === '/thong-ke') return json(res, 200, { dem, cauHinh: { ...cauHinh, smsHetTienSau: String(cauHinh.smsHetTienSau), geminiRpm: String(cauHinh.geminiRpm), geminiRpd: String(cauHinh.geminiRpd) }, geminiNgay });
+  if (url.pathname === '/thong-ke') return json(res, 200, { dem, cauHinh: { ...cauHinh, smsHetTienSau: String(cauHinh.smsHetTienSau) } });
   if (url.pathname === '/cau-hinh' && req.method === 'POST') {
     const j = JSON.parse((await docThan(req)).toString() || '{}');
     for (const [k, v] of Object.entries(j)) if (k in cauHinh) cauHinh[k] = v === null ? Infinity : Number(v);
-    if (j.datLaiNgay) { geminiNgay = 0; }
     if (j.datLaiDem) for (const k of Object.keys(dem)) dem[k] = 0;
     return json(res, 200, { ok: true });
   }

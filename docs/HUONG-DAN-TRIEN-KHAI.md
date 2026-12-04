@@ -245,9 +245,7 @@ CORS_ORIGIN=https://www.ten-mien.vn
 CLIENT_URL=https://www.ten-mien.vn
 
 TURNSTILE_SECRET_KEY=<chép từ Render>
-GEMINI_API_KEY=<chép từ Render>
-GEMINI_MODEL=<chép từ Render>
-GEMINI_CHAT_MODEL=<chép từ Render>
+# KHÔNG chép GEMINI_* — trợ lý hỏi đáp chạy ngay trên trình duyệt từ P148 (ADR-010)
 BREVO_API_KEY=<chép từ Render>
 MAIL_USER=<chép từ Render>
 BAT_XAC_THUC_EMAIL=false
@@ -686,6 +684,46 @@ hết — máy chủ tự xoá khi hãng báo lỗi; người dân muốn nhận
 **Tắt hẳn:** xoá ba dòng `VAPID_*` ở cả hai tệp rồi khởi động lại — nút bật mức hai biến mất; địa chỉ
 đã lưu vẫn tự xoá theo hạn (vòng dọn chạy cả khi tính năng tắt).
 
+### B9e. Số trực ban, giờ làm việc, Zalo, Facebook, web — sửa trên trang cán bộ (P150)
+
+Cần `nang_cap_v42.sql` đã chạy (cùng bảng `cau_hinh` với mục đổi kênh gửi mã ở B9c). Không cần
+biến môi trường, không cần build lại giao diện. Chưa chạy v42 thì trang người dân dùng thông tin gốc
+trong `src/utils/constants.ts`, trang cán bộ báo "chưa có bảng cấu hình".
+
+Trưởng / Phó vào **Trang cán bộ → Thông tin đơn vị**:
+- Sửa số trực ban, giờ làm việc (tiếng Việt, tiếng Anh), lịch tiếp công dân, địa chỉ, email, trang
+  Facebook, tên và đường dẫn nhóm Zalo, web Công an Thành phố. Để trống một ô là dùng thông tin gốc.
+- Máy chủ người dân áp dụng trong vòng 30 giây, trình duyệt giữ thêm tối đa 60 giây. Bà con đang mở
+  trang thấy giá trị mới khi tải lại trang.
+- Mỗi ô đổi ghi một dòng **Nhật ký** (nhóm "Cấu hình hệ thống": ai đổi, từ gì sang gì). Cán bộ thường
+  không thấy mục này. Đổi số trực ban thì trang hỏi lại một lần trước khi lưu.
+- Máy chủ chỉ nhận số điện thoại Việt Nam, email và web đuôi `.gov.vn`, đường dẫn Facebook / Zalo
+  đúng tên miền của họ ([ADR-011](adr/011-thong-tin-lien-he-don-vi-lanh-dao-sua.md)). Đơn vị dùng
+  địa chỉ khác thì sửa `src/utils/constants.ts` rồi build lại.
+- Mã mời nhóm Zalo thường có hạn: hết hạn thì dán đường dẫn mời mới vào ô, mã QR ở chân trang tự vẽ
+  lại theo đường dẫn mới.
+- Lưu xong: bấm **Gọi thử**, **Mở thử** ngay dưới ô, rồi mở trang Giới thiệu trên điện thoại xem lại.
+- `public/du-phong.html` (trang tĩnh hiện khi web chính không tải được) vẫn ghi thông tin gốc. Đổi
+  số trực ban lâu dài thì sửa cả tệp này (ND-044).
+
+### B9f. Danh bạ cảnh sát khu vực từng khu phố (P151)
+
+Cần chạy `nang_cap_v43.sql` (bảng `canh_sat_khu_vuc`, cần quyền REFERENCES vì có khoá ngoại tới
+`wards`). Không cần biến môi trường, không cần build lại giao diện. Chưa chạy v43 thì trang Giới thiệu
+không hiện mục này, trang cán bộ báo "chưa có bảng danh bạ" và nút Lưu bị khoá.
+
+Trưởng / Phó vào **Trang cán bộ → Cảnh sát khu vực**:
+- Mỗi khu phố một dòng: họ tên, cấp bậc (chọn trong danh sách Thiếu úy … Đại tá), số điện thoại. Bấm
+  **Lưu** từng khu phố. Khu phố chưa nhập thì trang Giới thiệu không hiện.
+- Chỉ ghi **số liên lạc công khai** của cán bộ, đã được cán bộ đồng ý đưa lên web. Số nhận như số trực
+  ban (số Việt Nam). Nhập số mới hoặc đổi số thì trang hỏi lại một lần.
+- Mỗi lần nhập, đổi, bỏ ghi một dòng **Nhật ký** (nhóm "Cấu hình hệ thống": ai, khu phố nào, từ gì
+  sang gì). Cán bộ thường không thấy mục này.
+- Máy chủ người dân áp dụng trong vòng 60 giây, trình duyệt giữ thêm tối đa 60 giây.
+- Lưu xong: bấm **Gọi thử**, rồi mở trang Giới thiệu trên điện thoại xem lại.
+- CSKV chuyển công tác: nhập người mới đè lên, hoặc bấm **Bỏ** nếu chưa có người thay.
+- Chạy lại `database/thiet_lap_chanh_hiep.sql` (xoá sạch địa bàn) thì danh bạ mất theo, phải nhập lại.
+
 ### B10. Cập nhật mã nguồn về sau
 
 Mỗi khi có bản mới trên `master`:
@@ -1104,7 +1142,7 @@ phải để hoảng:
 |---|---|---|
 | ~~Vercel/Netlify~~ (giao diện) | — | **Đã bỏ** — giao diện chạy trên máy Viettel (Phần F) |
 | **Cloudflare Turnstile** (chống máy tự động) | IP và trình duyệt người dân lúc gửi ý kiến | Khó — đây là lớp chống spam chính |
-| **Google Gemini** (trợ lý hỏi đáp) | Những gì người dân gõ vào **ô trợ lý** (không phải nội dung ý kiến gửi đi — phân loại ý kiến chạy bằng quy tắc ngay trên máy chủ) | Được — để trống `GEMINI_API_KEY` thì tắt trợ lý |
+| ~~Google Gemini~~ (trợ lý hỏi đáp) | — | **Đã bỏ** (P148) — trợ lý chạy ngay trên trình duyệt, câu hỏi không rời máy người dân (ADR-010) |
 | **Brevo** (gửi email mã xác thực) | Địa chỉ email người nhận | Được — đổi nhà gửi mail |
 | **Open-Meteo** (dự báo mưa) | Chỉ toạ độ của phường, do máy chủ gọi | Không cần bỏ |
 | **OpenStreetMap** (nền bản đồ) | IP người xem bản đồ | Được — cần phiên riêng |
@@ -1569,7 +1607,7 @@ rm hop-thu-NGAY-GIO.sql.gz.age
 | Sao lưu khác nhà cung cấp (Phần G, kho S3 Bizfly) | ≤100 GB lưu, ≤50 GB tải về | 55.000 | 110.440 | 864 đ/GB/tháng, tải về 280 đ/GB, tối thiểu 50.000 (chưa VAT) |
 | Thay Cloudinary (Phần D hướng 1) | Ảnh lưu trong CSDL | 0 | 0 | Chọn hướng 2 thì dùng chung kho ở dòng trên |
 | Tên miền .vn (quy ra tháng) | | 38.333 | 55.833 | Gia hạn ~460.000/năm; năm đầu ~450.000–670.000 |
-| HTTPS, băng thông, Turnstile, Brevo, Gemini | | 0 | 0 | Miễn phí ở quy mô phường |
+| HTTPS, băng thông, Turnstile, Brevo | | 0 | 0 | Miễn phí ở quy mô phường |
 | Dự phòng phát sinh 15% | | — | 287.126 | 15% × 1.914.173 |
 | **Cộng / tháng** | | **1.203.233** | **2.201.299** | |
 | **Cộng / năm** | | **14.438.800** | **26.415.592** | Khuyến nghị: 1.164.900 × 12 + 460.000. Tối đa: (1.858.340 × 12 + 670.000) × 1,15 |

@@ -5,7 +5,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink } from 'react-router-dom';
 import { Shield, X, Type, Moon, Sun } from 'lucide-react';
 import NutNgonNgu from '../common/NutNgonNgu';
-import { NAV_LINKS, STORAGE_KEYS, UNIT } from '../../utils/constants';
+import { NAV_LINKS, STORAGE_KEYS } from '../../utils/constants';
+import { useDonVi } from '../../services/donViService';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { cn } from '../../utils/helpers';
 
@@ -18,6 +19,8 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ open, onClose, cheDoToi = false, onDoiCheDo }: SidebarProps) {
+  /* Số trực ban lãnh đạo đặt trên trang cán bộ (P150) */
+  const dv = useDonVi();
   /* Công tắc chữ lớn dùng chung khoá lưu trữ với nút trên Header — bật ở đâu
      cũng đồng bộ, vì cùng đọc/ghi một chỗ trong localStorage. */
   const [chuLon, setChuLon] = useLocalStorage<boolean>(STORAGE_KEYS.chuLon, false);
@@ -47,7 +50,7 @@ export default function Sidebar({ open, onClose, cheDoToi = false, onDoiCheDo }:
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-600 to-secondary-500 text-white">
                   <Shield className="h-4 w-4" />
                 </span>
-                <div className="text-sm font-bold text-primary-700 dark:text-primary-300">{UNIT.name}</div>
+                <div className="text-sm font-bold text-primary-700 dark:text-primary-300">{dv.name}</div>
               </div>
               <button
                 onClick={onClose}
@@ -151,8 +154,8 @@ export default function Sidebar({ open, onClose, cheDoToi = false, onDoiCheDo }:
             </div>
 
             <div className="mt-6 rounded-xl bg-primary-50 p-4 text-xs leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              <p className="font-semibold text-primary-700 dark:text-primary-300">Khẩn cấp gọi {UNIT.emergency}</p>
-              <p className="mt-1">Hotline: {UNIT.hotline}</p>
+              <p className="font-semibold text-primary-700 dark:text-primary-300">Khẩn cấp gọi {dv.emergency}</p>
+              <p className="mt-1">Hotline: {dv.hotline}</p>
             </div>
           </motion.aside>
         </motion.div>

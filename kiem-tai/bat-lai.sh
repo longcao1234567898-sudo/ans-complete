@@ -11,7 +11,7 @@ if ! grep -q "Ban sao kiem tai" /etc/hosts; then
   cat >> /etc/hosts <<'H'
 # --- Ban sao kiem tai (kiem-tai/) — xoa khoi nay khi bo may ---
 127.0.0.1 chanh-hiep.test www.chanh-hiep.test api.chanh-hiep.test canbo-api.chanh-hiep.test
-127.0.0.2 challenges.cloudflare.com api.speedsms.vn rest.esms.vn generativelanguage.googleapis.com api.open-meteo.com api.met.no translate.google.com translate.googleapis.com api.cloudinary.com res.cloudinary.com fcm.googleapis.com updates.push.services.mozilla.com web.push.apple.com
+127.0.0.2 challenges.cloudflare.com api.speedsms.vn rest.esms.vn api.open-meteo.com api.met.no translate.google.com translate.googleapis.com api.cloudinary.com res.cloudinary.com fcm.googleapis.com updates.push.services.mozilla.com web.push.apple.com
 H
 fi
 pgrep -x mysqld >/dev/null || (service mysql start >/dev/null 2>&1 || true)

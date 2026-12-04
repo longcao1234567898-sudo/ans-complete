@@ -1,6 +1,7 @@
 /**
- * Widget trợ lý AI: nút nổi góc phải màn hình + bảng chat cá thể hoá theo địa phương.
- * Trả lời thủ tục hành chính / an ninh / pháp luật (mock RAG tại services/aiService.ts).
+ * Widget trợ lý ảo: nút nổi + khung trò chuyện. Trả lời cách dùng trang web theo bộ
+ * tri thức soạn sẵn, chạy ngay trên trình duyệt (src/tro-ly/, ADR-010) — câu hỏi không
+ * rời máy bà con, không gọi dịch vụ AI nào.
  */
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -9,23 +10,9 @@ import PoliceAvatar from '../common/PoliceAvatar';
 import ChatBubble from './ChatBubble';
 import MessageList from './MessageList';
 import { useChat } from '../../hooks/useChat';
-import { AI_ENGINE_LABEL } from '../../services/aiService';
+import { napTroLy } from '../../services/aiService';
+import { useNgonNgu } from '../../i18n/useNgonNgu';
 import { UNIT } from '../../utils/constants';
-
-/* Câu hỏi gợi ý — ưu tiên câu về CÁCH DÙNG WEB (bot đã được nạp kiến thức hệ thống)
-   Gộp danh sách từ hai nhánh: giữ các câu về thao tác, bổ sung hai câu về
-   QUYỀN của bà con (xoá dữ liệu cá nhân theo Nghị định 13/2023) và cảnh giác
-   lừa đảo — đúng hai nhóm bà con hay hỏi nhất khi gọi lên trực ban. */
-const SUGGESTIONS = [
-  'Cách gửi ý kiến?',
-  'Gửi ẩn danh thế nào?',
-  'Không nhận được mã qua email',
-  'Quên mã tra cứu phải làm sao?',
-  'Bao lâu thì được giải quyết?',
-  'Thông tin của tôi có bị lộ không?',
-  'Tôi muốn xoá thông tin cá nhân',
-  'Cảnh giác lừa đảo qua điện thoại',
-];
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
@@ -58,7 +45,20 @@ export default function ChatWidget() {
     };
   }, []);
   const [input, setInput] = useState('');
-  const { messages, isTyping, sendMessage, clearChat } = useChat();
+  const { t, laTiengAnh } = useNgonNgu();
+  const { messages, isTyping, sendMessage, clearChat } = useChat(laTiengAnh);
+
+  /* Câu gợi ý lúc mới mở lấy từ chính bộ tri thức — mỗi câu chắc chắn dẫn tới đúng một chủ
+     đề (test tro-ly-hoi-dap kiểm). Mở khung là bắt đầu nạp trợ lý, câu hỏi đầu trả lời ngay. */
+  const [goiYDau, setGoiYDau] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let huy = false;
+    napTroLy()
+      .then((troLy) => { if (!huy) setGoiYDau(troLy.goiYMoDau(laTiengAnh)); })
+      .catch(() => { /* mất mạng: gửi câu hỏi sẽ nhận lời báo kèm số trực ban (useChat) */ });
+    return () => { huy = true; };
+  }, [open, laTiengAnh]);
 
   const handleSend = (text?: string) => {
     const value = text ?? input;
@@ -80,34 +80,29 @@ export default function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-            className="glass fixed bottom-24 right-5 z-40 flex h-[32rem] max-h-[75vh] w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl shadow-xl sm:bottom-24 sm:right-6"
+            /* ND-133 — ĐIỆN THOẠI: khung đứng TRÊN hàng nút nổi (SOS bên trái, nút chatbox bên
+               phải: đáy ở 1.25rem + --tab-bar-h, cao 3.5rem). Trước đây đáy cố định 6rem nên
+               thanh dưới hiện là nút SOS (z-50) trùm góc trái ô nhập, bấm gõ lại mở bảng SOS.
+               Nhấc khung chứ không dời/ẩn SOS — nút khẩn cấp phải luôn thấy và bấm được.
+               Chiều cao trừ thêm phần đầu trang để khung không lấn lên che đầu trang.
+               Máy tính (sm:) giữ nguyên như cũ. tro-ly-giao-dien.test.js canh công thức. */
+            className="glass fixed bottom-[calc(5.5rem_+_var(--tab-bar-h,0rem))] right-5 z-40 flex h-[32rem] max-h-[min(75vh,calc(100vh_-_10.5rem_-_var(--tab-bar-h,0rem)))] w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl shadow-xl transition-[bottom] duration-300 sm:bottom-24 sm:right-6 sm:max-h-[75vh]"
             role="dialog"
-            aria-label="Trợ lý AI"
+            aria-label={t('tl.ten')}
           >
             {/* Header */}
             <div className="flex items-center justify-between bg-gradient-to-r from-primary-600 to-secondary-500 px-4 py-3 text-white">
               <div className="flex items-center gap-2">
                 <PoliceAvatar className="h-9 w-9 ring-2 ring-white/60" />
                 <div>
-                  <p className="text-sm font-bold leading-tight">Trợ lý AI {UNIT.name}</p>
-                  <p className="flex items-center gap-1 text-[11px] leading-tight text-white/80">
-                    Chào bà con {UNIT.communeName}
-                    {AI_ENGINE_LABEL && (
-                      <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-1.5 py-px font-semibold">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" aria-hidden />
-                        {/* Chỉ báo trợ lý đang sẵn sàng, KHÔNG hiện tên nhà cung cấp.
-                            Bà con không cần biết hệ thống dùng dịch vụ hãng nào —
-                            thông tin đó chỉ gây phân tâm. */}
-                        Đang hoạt động
-                      </span>
-                    )}
-                  </p>
+                  <p className="text-sm font-bold leading-tight">{t('tl.ten')}</p>
+                  <p className="text-[11px] leading-tight text-white/80">{UNIT.name}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   onClick={clearChat}
-                  aria-label="Xoá hội thoại"
+                  aria-label={t('tl.xoaHoiThoai')}
                   className="rounded-lg p-1.5 transition hover:bg-white/15"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -123,7 +118,7 @@ export default function ChatWidget() {
                     nằm chỗ nào. */}
                 <button
                   onClick={() => setOpen(false)}
-                  aria-label="Đóng trợ lý"
+                  aria-label={t('tl.dong')}
                   className="rounded-lg p-1.5 transition hover:bg-white/15"
                 >
                   <X className="h-4 w-4" />
@@ -133,25 +128,40 @@ export default function ChatWidget() {
 
             {/* Nội dung */}
             {messages.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
-                <PoliceAvatar className="h-24 w-24 shadow-soft" />
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Chào bà con {UNIT.communeName}! Tôi có thể hỗ trợ thủ tục hành chính, an ninh trật tự và pháp luật.
-                </p>
-                <div className="flex flex-wrap justify-center gap-1.5">
-                  {SUGGESTIONS.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => handleSend(s)}
-                      className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-900/20 dark:text-primary-300"
-                    >
-                      {s}
-                    </button>
-                  ))}
+              /* Căn giữa bằng m-auto ở khối trong, KHÔNG dùng justify-center: nội dung dài hơn
+                 khung (điện thoại nhỏ, chữ lớn) thì justify-center đẩy phần đầu ra ngoài mép
+                 trên, cuộn không tới được — đã thấy hình đại diện bị cắt mất nửa. */
+              <div className="flex flex-1 flex-col overflow-y-auto px-5 py-4">
+                <div className="m-auto flex flex-col items-center gap-3 text-center">
+                  <PoliceAvatar className="h-16 w-16 shrink-0 shadow-soft" />
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {t('tl.chao').replace('{xa}', UNIT.communeName)}
+                  </p>
+                  {/* Nói rõ ngay từ đầu: gõ lời trình báo vào đây KHÔNG phải là đã báo */}
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                    {t('tl.khongNhanTin').replace('{khan}', UNIT.emergency)}
+                  </p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500">{t('tl.riengTu')}</p>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {goiYDau.map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => handleSend(s)}
+                        className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-900/20 dark:text-primary-300"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : (
-              <MessageList messages={messages} isTyping={isTyping} />
+              <MessageList
+                messages={messages}
+                isTyping={isTyping}
+                onChonGoiY={(cau) => handleSend(cau)}
+                onMoTrang={() => setOpen(false)}
+              />
             )}
 
             {/* Ô nhập */}
@@ -165,14 +175,14 @@ export default function ChatWidget() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Nhập câu hỏi của bà con..."
-                aria-label="Nhập tin nhắn"
+                placeholder={t('tl.oNhap')}
+                aria-label={t('tl.nhapCauHoi')}
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || isTyping}
-                aria-label="Gửi tin nhắn"
+                aria-label={t('tl.guiCauHoi')}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <SendHorizonal className="h-4 w-4" />

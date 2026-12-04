@@ -30,24 +30,22 @@ for (const duongDan of CAC_ROUTER) {
   });
 }
 
-/* ĐỌC danh sách import thẳng từ mã nguồn, KHÔNG liệt kê cứng.
-   Bản cũ liệt kê cứng ['aiAvailable','geminiChat','geminiAnalyze','geminiModerateImage'].
-   Khi phân loại chuyển sang chạy nội bộ bằng lib/phan-loai.js, hai hàm gemini*
-   kia bị bỏ đi ĐÚNG CHỦ Ý — nhưng test vẫn đòi nên báo đỏ, khiến người đọc
-   tưởng có hồi quy. Đọc từ nguồn thì test luôn kiểm đúng thứ đang được import. */
-test('lib/ai.js export ĐỦ những gì routes/ai.js import', async () => {
-  const { readFileSync } = await import('node:fs');
-  const nguon = readFileSync(new URL('../src/routes/ai.js', import.meta.url), 'utf8');
-  const khop = nguon.match(/import\s*\{([^}]+)\}\s*from\s*['"]\.\.\/lib\/ai\.js['"]/);
-  assert.ok(khop, 'routes/ai.js phải import từ ../lib/ai.js');
-
-  const canCo = khop[1].split(',').map((s) => s.trim().split(/\s+as\s+/)[0]).filter(Boolean);
-  assert.ok(canCo.length > 0, 'phải import ít nhất một thứ');
-
-  const ai = await import('../src/lib/ai.js');
-  for (const ten of canCo) {
-    assert.equal(typeof ai[ten], 'function', `lib/ai.js phải export hàm ${ten}`);
+/* P148 (ADR-010): trợ lý hỏi đáp chạy trên trình duyệt, máy chủ KHÔNG còn gọi Gemini.
+   Test cũ ở chỗ này kiểm "lib/ai.js export đủ thứ routes/ai.js import" — lib/ai.js nay đã xoá.
+   Thay bằng canh ngược: không ai lặng lẽ nối lại dịch vụ AI ngoài. Câu hỏi của bà con hay chứa
+   đúng những gì sắp tố giác, nên đường đó mở lại phải là một quyết định có ADR, không phải một
+   dòng import tiện tay. */
+test('máy chủ không còn đường gọi Gemini hay trò chuyện qua máy chủ (ADR-010)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const goc = new URL('../src/', import.meta.url);
+  const tep = readdirSync(goc, { recursive: true }).filter((p) => String(p).endsWith('.js'));
+  assert.ok(tep.length > 10);
+  for (const p of tep) {
+    const ma = readFileSync(new URL(String(p), goc), 'utf8');
+    assert.doesNotMatch(ma, /generativelanguage\.googleapis\.com|process\.env\.GEMINI|geminiChat/, `${p} còn mã gọi Gemini`);
   }
+  const ai = readFileSync(new URL('routes/ai.js', goc), 'utf8');
+  assert.doesNotMatch(ai, /router\.(get|post)\('\/(chat|status)'/, 'routes/ai.js còn /chat hoặc /status');
 });
 
 test('nạp được src/index.js mà KHÔNG mở cổng, KHÔNG cần MySQL', async () => {

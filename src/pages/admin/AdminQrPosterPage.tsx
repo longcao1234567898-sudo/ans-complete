@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, QrCode, Printer } from 'lucide-react';
 import QRCode from 'qrcode';
 import AdminLayout from '../../components/admin/AdminLayout';
-import { UNIT } from '../../utils/constants';
+import { useDonVi } from '../../services/donViService';
 
 const TARGETS = [
   { id: 'home', label: 'Trang chủ', path: '/' },
@@ -32,6 +32,8 @@ export default function AdminQrPosterPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [target, setTarget] = useState('send');
   const [note, setNote] = useState('Quét để phản ánh tình hình an ninh trật tự');
+  /* Số trực ban lãnh đạo đã sửa (P150): có dữ liệu mới thì vẽ lại áp phích */
+  const dv = useDonVi();
 
   const url = window.location.origin + (TARGETS.find((t) => t.id === target)?.path ?? '/');
 
@@ -62,7 +64,7 @@ export default function AdminQrPosterPage() {
       ctx.font = 'bold 40px "Be Vietnam Pro", sans-serif';
       ctx.fillText('HỘP THƯ SỐ — ĐIỂM CHẠM AN NINH', W / 2, 65);
       ctx.font = '24px "Be Vietnam Pro", sans-serif';
-      ctx.fillText(UNIT.name, W / 2, 108);
+      ctx.fillText(dv.name, W / 2, 108);
 
       // Mã QR ở giữa
       const qrCanvas = document.createElement('canvas');
@@ -92,13 +94,13 @@ export default function AdminQrPosterPage() {
       ctx.fillStyle = '#475569';
       ctx.font = '24px "Be Vietnam Pro", sans-serif';
       ctx.fillText(window.location.host, W / 2, y + 60);
-      if (UNIT.hotline) {
+      if (dv.hotline) {
         ctx.font = 'bold 26px "Be Vietnam Pro", sans-serif';
         ctx.fillStyle = '#B91C1C';
-        ctx.fillText(`Khẩn cấp: 113 · Trực ban: ${UNIT.hotline}`, W / 2, y + 105);
+        ctx.fillText(`Khẩn cấp: 113 · Trực ban: ${dv.hotline}`, W / 2, y + 105);
       }
     })();
-  }, [url, note]);
+  }, [url, note, dv]);
 
   function download() {
     const canvas = canvasRef.current;

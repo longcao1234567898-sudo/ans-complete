@@ -20,6 +20,7 @@ import { batTuDonDauNoi } from './lib/vong-doi-dau-noi.js';
 import { batGiuThuc } from './lib/giu-thuc.js';
 import { batThongBaoDay } from './lib/thong-bao-day.js';
 import { batNapCauHinhGuiMa } from './lib/cau-hinh-gui-ma.js';
+import { batNapThongTinDonVi } from './lib/thong-tin-don-vi.js';
 import { loadBannedWords } from './lib/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { taoApp, ganDuoi, ganDocThan, diaChiNghe } from './nen-tang.js';
@@ -33,6 +34,8 @@ import banDoRouter from './routes/ban-do.js';
 import khieuNaiRouter from './routes/khieu-nai.js';
 import thongKeRouter from './routes/thong-ke.js';
 import diemDenRouter from './routes/diem-den.js';
+import donViRouter from './routes/don-vi.js';
+import canhSatKhuVucRouter from './routes/canh-sat-khu-vuc.js';
 import ttsRouter from './routes/tts.js';
 import submissionsRouter from './routes/submissions.js';
 import otpRouter from './routes/otp.js';
@@ -63,6 +66,10 @@ app.use('/api/khieu-nai', khieuNaiRouter);
 app.use('/api/thong-ke', thongKeRouter);
 /* Điểm đen giao thông — công khai, số liệu càng nhiều người biết càng tốt. */
 app.use('/api/diem-den', diemDenRouter);
+/* Số trực ban, giờ làm việc, đường dẫn Zalo / Facebook / web do lãnh đạo sửa (P150) */
+app.use('/api/don-vi', donViRouter);
+/* Danh bạ cảnh sát khu vực từng khu phố do lãnh đạo nhập (P151) */
+app.use('/api/canh-sat-khu-vuc', canhSatKhuVucRouter);
 app.use('/api/tts', ttsRouter);
 app.use('/api/otp', otpRouter);
 /* Mã xác minh số điện thoại qua Zalo/SMS (P86) — tắt khi chưa khai KENH_XAC_MINH_SDT */
@@ -84,6 +91,8 @@ async function start() {
   batThongBaoDay(pool);
   /* P136: kênh gửi mã / trần tin/ngày lãnh đạo đặt trên trang cán bộ — đọc lại mỗi 30 giây */
   batNapCauHinhGuiMa(pool);
+  /* P150: thông tin liên hệ lãnh đạo sửa trên trang cán bộ — đọc lại mỗi 30 giây */
+  batNapThongTinDonVi(pool);
   try {
     await pool.query('SELECT 1');
     console.log('✅ [công khai] Kết nối MySQL thành công');

@@ -69,9 +69,6 @@ nguồn này luôn là **bản trống**.
 | `CORS_ORIGIN` | 3 | `https://www.ten-mien.vn` (không có `/` cuối) | — | `can-bo.env` |
 | `CLIENT_URL` | 3 | `https://www.ten-mien.vn` | — | |
 | `TURNSTILE_SECRET_KEY` | 3 | Render (hoặc Cloudflare → Turnstile → site → Settings) | 🔒 | `can-bo.env`; **cùng site** với `VITE_TURNSTILE_SITE_KEY` (mục 4) |
-| `GEMINI_API_KEY` | 3 | Render. Để trống = tắt trợ lý hỏi đáp | 🔒 | |
-| `GEMINI_MODEL` | 3 | Render | — | |
-| `GEMINI_CHAT_MODEL` | 3 | Render | — | |
 | `BREVO_API_KEY` | 3 | Render — gửi email mã xác thực | 🔒 | |
 | `MAIL_USER` | 3 | Render — địa chỉ người gửi email | — | |
 | `BAT_XAC_THUC_EMAIL` | 3 | `false` (như B7) | — | |
@@ -84,7 +81,6 @@ nguồn này luôn là **bản trống**.
 
 | Biến | Dùng khi | Bí mật |
 |---|---|---|
-| `GEMINI_FALLBACK_MODEL` | Muốn đổi model dự phòng của trợ lý | — |
 | `KENH_XAC_MINH_SDT` | Bật mã xác minh số điện thoại (B9c). Để trống = tắt. Từ P136 là **danh sách kênh được phép** — lãnh đạo chọn một kênh trên trang cán bộ | — |
 | `ESMS_API_KEY`, `ESMS_SECRET_KEY` | Đi kèm `KENH_XAC_MINH_SDT` (B9c) | 🔒 |
 | `ESMS_ZALO_OAID`, `ESMS_ZALO_TEMPID` | Kênh Zalo của B9c | — |
@@ -254,14 +250,14 @@ PHIẾU BIẾN TRIỂN KHAI — ngày bắt đầu: ........
  [ ] IP công khai CS1: ............   [ ] IP riêng CS1: ............
  [ ] Khu vực/VPC: ............
  [ ] DNS api + canbo-api -> IP công khai (không đám mây cam)
- [ ] Giấy+USB: 3 khoá, Turnstile, Gemini, Brevo, Cloudinary, mật khẩu root CS1, Aiven
+ [ ] Giấy+USB: 3 khoá, Turnstile, Brevo, Cloudinary, mật khẩu root CS1, Aiven
 [GĐ3] cong-khai.env + can-bo.env
  [ ] PORT=4000 / ADMIN_PORT=4001     [ ] HOST=127.0.0.1 (cả hai)
  [ ] DB_USER=hop_thu_ung_dung  DB_NAME=hop_thu_an_ninh_so
  [ ] DB_HOST, DB_PORT, DB_PASSWORD để trống — CHƯA ghi DB_SSL_CA
  [ ] 3 khoá + TURNSTILE_SECRET_KEY: lệnh so ra GIỐNG, đếm ra 4/4
  [ ] CORS_ORIGIN=https://www.<tên miền>   CLIENT_URL (cong-khai)
- [ ] GEMINI_*, BREVO_API_KEY, MAIL_USER, BAT_XAC_THUC_EMAIL=false, CLOUDINARY_*, TRICH_CHU_OCR
+ [ ] BREVO_API_KEY, MAIL_USER, BAT_XAC_THUC_EMAIL=false, CLOUDINARY_*, TRICH_CHU_OCR (không còn GEMINI_*)
  [ ] ADMIN_ALLOWED_IPS: ............ (hoặc trống)
  [ ] chmod 600 hai tệp .env
 [GĐ4] giao-dien.env

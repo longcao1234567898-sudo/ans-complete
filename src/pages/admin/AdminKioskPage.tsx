@@ -16,7 +16,7 @@ import { Printer, RotateCcw, CheckCircle2, Loader2, Mic } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import VoiceInput from '../../components/common/VoiceInput';
 import { adminFetch } from '../../services/adminService';
-import { UNIT } from '../../utils/constants';
+import { donViHienTai, useDonVi } from '../../services/donViService';
 
 const CATEGORIES = [
   { code: 'to_giac', label: 'Tố giác tin báo', desc: 'Báo tin tội phạm, vi phạm' },
@@ -34,6 +34,8 @@ interface KioskResult {
 }
 
 export default function AdminKioskPage() {
+  /* Nạp sẵn số trực ban lãnh đạo đã sửa (P150) để phiếu in ra ghi đúng số */
+  useDonVi();
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
   const [fullName, setFullName] = useState('');
@@ -107,7 +109,7 @@ export default function AdminKioskPage() {
       </style></head><body>
       <div class="box">
         <h1>PHIẾU TIẾP NHẬN Ý KIẾN</h1>
-        <div class="unit">${thoatHtml(UNIT.name)}</div>
+        <div class="unit">${thoatHtml(donViHienTai().name)}</div>
         <div style="text-align:center;font-size:13px;color:#555">Mã tra cứu của bà con</div>
         <div class="code">${thoatHtml(result.trackingCode)}</div>
         <table>
@@ -125,7 +127,7 @@ export default function AdminKioskPage() {
           3. Hoặc gọi trực ban đơn vị để được hỗ trợ tra cứu<br><br>
           Danh tính của bà con được bảo mật theo quy định pháp luật.
         </div>
-        <div class="hotline">Khẩn cấp gọi 113 · Trực ban: ${thoatHtml(UNIT.hotline)}</div>
+        <div class="hotline">Khẩn cấp gọi 113 · Trực ban: ${thoatHtml(donViHienTai().hotline)}</div>
       </div>
       </body></html>
     `);

@@ -17,7 +17,7 @@ cả ngày người dân và cán bộ dùng web, chạy lại bao nhiêu lần 
 | Hai máy chủ `NODE_ENV=production`, hai tài khoản hệ thống, `HOST=127.0.0.1` (B5, B7, B8) | Không có systemd: `chay-may-chu.sh` làm thay (môi trường sạch, tự chạy lại) |
 | Nginx đúng khối B9 của tài liệu + `deploy/nginx` (F5), HTTPS, `worker_connections` như B9 (4096 từ P145; P141 đo với mặc định 768) | Chứng chỉ do CA cục bộ ký (thay Let's Encrypt) |
 | Giao diện dựng bằng chính `deploy/dung-giao-dien.sh` (F4) | Tên miền `*.chanh-hiep.test` |
-| Bật Turnstile, bắt buộc xác minh số (SpeedSMS), trần 500 tin/ngày, Web Push, trợ lý AI | Dịch vụ ngoài là **máy giả** (`may-gia.mjs`): mã Turnstile dùng một lần, SMS trễ 0,3–0,9 s, Gemini trễ 0,8–2,5 s, có thể đặt hạn mức |
+| Bật Turnstile, bắt buộc xác minh số (SpeedSMS), trần 500 tin/ngày, Web Push (trợ lý hỏi đáp chạy trên trình duyệt từ P148 — không tạo tải máy chủ) | Dịch vụ ngoài là **máy giả** (`may-gia.mjs`): mã Turnstile dùng một lần, SMS trễ 0,3–0,9 s, có thể đặt hạn mức |
 | Máy chủ + Nginx ghim **2 nhân** (giả máy Viettel T1.Base 03, 2 vCPU) | Bộ sinh tải chạy chung máy (nhân 3 riêng) |
 
 Mỗi người ảo nối từ **một địa chỉ 127.x.y.z riêng** (Linux cho mọi địa chỉ 127/8), Nginx ghi đè

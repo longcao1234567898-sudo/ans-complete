@@ -95,7 +95,8 @@ mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v38.sql           #    M
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v39.sql           #    Nhãn "đã xác minh số điện thoại" cho tin có danh tính (P89) — thêm cột sdt_xac_minh; chưa chạy thì vẫn nhận ý kiến, chỉ không lưu nhãn
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v40.sql           #    Gửi lại cùng một lần không tạo đơn trùng (P91) — 3 cột lan_gui_* trên submissions (chỉ giữ băm, tự xoá sau 24 giờ và khi xoá danh tính); chưa chạy thì vẫn nhận ý kiến, chỉ không nhận ra lần gửi lại
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v41.sql           #    Báo người dân khi cán bộ nhắn, cả khi đã đóng trang (P133, ADR-009) — bảng dang_ky_thong_bao (địa chỉ Web Push mã hoá, tự xoá); chạy lúc nào cũng được, chưa chạy thì chỉ báo khi trang còn mở
-mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v42.sql           #    Lãnh đạo đổi kênh gửi mã xác minh số (Zalo / SMS) và trần tin/ngày trên trang cán bộ (P136) — bảng cau_hinh; chạy lúc nào cũng được, chưa chạy thì gửi mã theo biến môi trường như cũ
+mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v42.sql           #    Lãnh đạo đổi kênh gửi mã xác minh số (Zalo / SMS) và trần tin/ngày (P136), số trực ban, giờ làm việc, đường dẫn Zalo / Facebook / web (P150, ADR-011) trên trang cán bộ — bảng cau_hinh; chạy lúc nào cũng được, chưa chạy thì gửi mã theo biến môi trường và trang người dân dùng thông tin gốc như cũ
+mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v43.sql           #    Danh bạ cảnh sát khu vực từng khu phố do lãnh đạo nhập, hiện ở trang Giới thiệu (P151, ADR-011) — bảng canh_sat_khu_vuc; chạy lúc nào cũng được, chưa chạy thì trang Giới thiệu không hiện mục này; cần quyền REFERENCES
 ```
 **Máy chạy thật (cài mới):** tệp nền có sẵn 4 hồ sơ mẫu `DEMO01`–`DEMO04` (tên giả) cho máy thử. Cài xong thì xoá:
 `mysql -u root -p hop_thu_an_ninh_so < database/xoa_ho_so_mau.sql` — chỉ xoá đúng hồ sơ mẫu, không đụng hồ sơ thật (ND-085).
@@ -116,7 +117,7 @@ cd server && node scripts-create-admin.js "<mật khẩu ≥ 12 ký tự: chữ 
 ### Công khai (người dân)
 - Gửi ý kiến/tố giác — ẩn danh hoặc có danh tính, xác thực bằng **OTP gửi qua email** trước khi backend nhận (`/api/otp`), kèm mức độ khẩn cấp (bình thường/quan trọng/khẩn cấp).
 - Lá chắn nội dung 2 lớp phía trình duyệt (`src/utils/security.ts`) + kiểm tra lại phía server.
-- Trợ lý AI hỏi đáp (chatbot) — chạy qua backend proxy nếu có, fallback về câu trả lời mẫu nếu không.
+- **Chatbox hỗ trợ** (hỏi đáp) — bộ tri thức soạn sẵn về cách dùng trang, chạy ngay trên trình duyệt (`src/tro-ly/`); câu hỏi không rời máy, không gọi dịch vụ AI nào ([ADR-010](docs/adr/010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md)). Từ P152 đọc thêm dữ liệu công khai đang hiện trên web (dự báo mưa, đường ngập, điểm đen, bản đồ an ninh, tin tức, số liệu, cảnh sát khu vực) bằng các lệnh GET cố định, nạp khi mở khung trò chuyện.
 - Tra cứu tiến độ bằng mã 6 ký tự.
 - Phòng trao đổi với cán bộ (vào bằng mã PIN). Cán bộ nhắn thì báo cho người dân qua thông báo của trình duyệt: khi trang còn mở (không cần cấu hình), và — nếu người dân tự bật — cả khi đã đóng trang (Web Push, cần `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` ở cả hai máy chủ, tạo bằng `npm run tao-khoa-vapid`; [ADR-009](docs/adr/009-bao-nguoi-dan-khi-can-bo-nhan-web-push.md)).
 - Tin tức đơn vị.
@@ -150,7 +151,7 @@ cd server && node scripts-create-admin.js "<mật khẩu ≥ 12 ký tự: chữ 
 
 **Backend** (`server/.env`, xem `server/.env.example` và [server/README.md](server/README.md)) — chi tiết đầy đủ ở đó. Ba khoá `JWT_SECRET`/`ENCRYPTION_KEY`/`HASH_PEPPER` là bắt buộc, thiếu là server từ chối khởi động (cố ý, fail-safe).
 
-⚠️ Không bao giờ đặt key AI (`GEMINI_API_KEY`) hay bất kỳ secret nào vào biến `VITE_*` — Vite inline thẳng vào bundle JS, ai mở DevTools cũng đọc được.
+⚠️ Không bao giờ đặt secret nào vào biến `VITE_*` — Vite inline thẳng vào bundle JS, ai mở DevTools cũng đọc được.
 
 ## Bảo mật
 Dự án từng trải qua một đợt vá bảo mật khẩn cấp lớn (2026-08-03) — chi tiết đầy đủ (lỗ hổng, cách vá, cách kiểm chứng) ở [docs/CHANGELOG-BAO-MAT.md](docs/CHANGELOG-BAO-MAT.md). Tóm tắt các nguyên tắc còn áp dụng:

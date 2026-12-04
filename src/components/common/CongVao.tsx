@@ -18,9 +18,11 @@ import Turnstile, { captchaEnabled } from './Turnstile';
 import { hasBackend } from '../../services/api';
 import { layVeMoi } from '../../services/congVaoService';
 import { layVe, SU_KIEN_CAN_XAC_MINH } from '../../utils/veVaoCua';
-import { UNIT } from '../../utils/constants';
+import { useDonVi } from '../../services/donViService';
 
 export default function CongVao({ children }: { children: ReactNode }) {
+  /* Số trực ban lãnh đạo đặt trên trang cán bộ (P150) */
+  const dv = useDonVi();
   const canCong = hasBackend && captchaEnabled;
   const [coVe, setCoVe] = useState(() => !canCong || Boolean(layVe()));
   const [dangGui, setDangGui] = useState(false);
@@ -72,11 +74,11 @@ export default function CongVao({ children }: { children: ReactNode }) {
         <div className="mt-5 rounded-xl bg-rose-50 p-3 text-left text-sm text-rose-800 dark:bg-rose-900/20 dark:text-rose-200">
           <p className="font-bold">Không qua được bước này mà có việc gấp?</p>
           <p className="mt-1 flex items-center gap-1.5">
-            <Phone className="h-4 w-4" /> Gọi ngay <a href={`tel:${UNIT.emergency}`} className="font-extrabold underline">{UNIT.emergency}</a>
+            <Phone className="h-4 w-4" /> Gọi ngay <a href={`tel:${dv.emergency}`} className="font-extrabold underline">{dv.emergency}</a>
           </p>
           <p className="mt-0.5 flex items-center gap-1.5">
-            <Phone className="h-4 w-4" /> Trực ban {UNIT.shortName}:{' '}
-            <a href={`tel:${UNIT.hotline.replace(/\s/g, '')}`} className="font-bold underline">{UNIT.hotline}</a>
+            <Phone className="h-4 w-4" /> Trực ban {dv.shortName}:{' '}
+            <a href={`tel:${dv.hotline.replace(/[^0-9+]/g, '')}`} className="font-bold underline">{dv.hotline}</a>
           </p>
         </div>
       </div>

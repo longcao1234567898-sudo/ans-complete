@@ -16,9 +16,10 @@ Bản cấu hình hiện tại: **Công an thị xã Tân Châu, tỉnh An Giang
 | Gửi ẩn danh | Không khai danh tính; tin ẩn danh qua hàng chờ kiểm duyệt trước khi vào xử lý |
 | Đính kèm | Ảnh bằng chứng và toạ độ vị trí vụ việc |
 | Tra cứu tiến độ | Mã 6 ký tự, xem được toàn bộ các bước xử lý |
-| Trợ lý hỏi đáp | Hướng dẫn cách gửi, giải thích quy trình |
+| Trợ lý hỏi đáp (chatbox hỗ trợ) | Hướng dẫn cách gửi, giải thích quy trình; trả lời từ dữ liệu công khai đang hiện trên web: dự báo mưa, đường ngập, điểm đen, bản đồ an ninh, tin tức, số liệu trang chủ, cảnh sát khu vực |
 | Tin cảnh báo | Tin an ninh trật tự, thủ đoạn lừa đảo mới |
 | Nhóm Zalo | Mã QR ở chân trang, bấm được để mở thẳng nhóm |
+| Cảnh sát khu vực | Trang Giới thiệu: CSKV phụ trách từng khu phố (cấp bậc, họ tên, nút gọi) — chỉ khu phố lãnh đạo đã nhập |
 
 ### Phía cán bộ
 
@@ -36,6 +37,8 @@ Bản cấu hình hiện tại: **Công an thị xã Tân Châu, tỉnh An Giang
 | Gộp sự kiện trùng | Nhiều người cùng báo một vụ việc |
 | Mã QR định vị | Dán tại hiện trường hoặc quầy tiếp dân |
 | Màn hình kiosk | Đặt máy tại trụ sở cho bà con dùng |
+| Thông tin đơn vị | Chỉ lãnh đạo: sửa số trực ban, giờ làm việc, lịch tiếp công dân, địa chỉ, email, Facebook, nhóm Zalo, web Công an Thành phố — mọi trang người dân và chatbox dùng giá trị mới ([ADR-011](adr/011-thong-tin-lien-he-don-vi-lanh-dao-sua.md)) |
+| Cảnh sát khu vực | Chỉ lãnh đạo: nhập, đổi, bỏ CSKV từng khu phố (họ tên, cấp bậc, số điện thoại); mỗi lần ghi nhật ký |
 
 ---
 
@@ -48,8 +51,12 @@ Trình duyệt (React + TypeScript)
 Máy chủ Node.js + Express          ─────┬──► MySQL 8 (Aiven)
    · xác thực JWT                       ├──► Brevo        (gửi mã OTP)
    · phân loại bằng bộ từ khoá          ├──► Cloudinary   (lưu ảnh)
-   · chặn spam theo thiết bị            ├──► Turnstile    (chống người máy)
-   · mã hoá danh tính                   └──► Google Gemini (chỉ trợ lý hỏi đáp)
+   · chặn spam theo thiết bị            └──► Turnstile    (chống người máy)
+   · mã hoá danh tính
+
+Trợ lý hỏi đáp chạy ngay trên trình duyệt (src/tro-ly/) — không có đường ra ngoài.
+Dữ liệu công khai cho trợ lý: vài lệnh GET cố định tới chính máy chủ trên, nạp khi
+mở khung trò chuyện — câu hỏi không gửi lên (P152).
 ```
 
 **Frontend** dựng bằng Vite, triển khai trên Netlify.
@@ -65,7 +72,7 @@ Hai bên tách rời hoàn toàn, chỉ nói chuyện qua API.
 | Giao diện | Framer Motion, Lucide, Recharts, Leaflet |
 | Backend | Node.js, Express (ESM), mysql2 |
 | Bảo mật | JWT, bcrypt, Helmet, express-rate-limit |
-| CSDL | MySQL 8 — 19 bảng |
+| CSDL | MySQL 8 — lược đồ ở `database/TRON_BO_DATABASE_V5.sql` cộng các tệp `nang_cap_v*.sql` (không chép số bảng: mỗi bản nâng cấp có thể thêm bảng) |
 
 ---
 
@@ -91,7 +98,9 @@ Ba lý do:
 
 3. **Không gửi dữ liệu ra ngoài.** Nội dung tố giác không rời khỏi hệ thống. Gọi dịch vụ AI để phân loại là gửi nguyên văn tin báo của người dân sang máy chủ bên thứ ba.
 
-**Google Gemini chỉ dùng cho trợ lý hỏi đáp** — hướng dẫn công dân cách gửi ý kiến. Không tham gia phân loại, không đọc nội dung tố giác đã gửi.
+**Trợ lý hỏi đáp cũng không dùng AI** (từ P148, [ADR-010](adr/010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md)): nhận ra câu hỏi thuộc chủ đề nào trong bộ tri thức soạn sẵn rồi trả câu trả lời soạn sẵn, chạy ngay trên trình duyệt. Câu hỏi bà con gõ không rời máy; câu nào ngoài phạm vi thì nói rõ là ngoài phạm vi, kèm số trực ban.
+
+Từ P152 trợ lý còn đọc dữ liệu công khai các trang đang hiện (dự báo mưa, đường ngập, điểm đen, bản đồ an ninh, tin tức, số liệu trang chủ, danh bạ cảnh sát khu vực) bằng một bảng lệnh GET cố định, nạp khi bà con mở khung trò chuyện — không nạp theo câu hỏi, nên máy chủ không biết bà con hỏi gì. Dữ liệu quá hạn thì bỏ, không đọc chuyện cũ như đang xảy ra.
 
 ---
 
@@ -168,7 +177,7 @@ npm run dev
 
 Điền `server/.env` các biến bắt buộc: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER`.
 
-Tuỳ chọn: `GEMINI_API_KEY` (trợ lý), `TURNSTILE_SECRET_KEY` (chống người máy), `CORS_ORIGIN`.
+Tuỳ chọn: `TURNSTILE_SECRET_KEY` (chống người máy), `CORS_ORIGIN`. Trợ lý hỏi đáp không cần biến nào.
 
 Phía frontend: `VITE_API_URL`, `VITE_TURNSTILE_SITE_KEY`, `VITE_CLOUDINARY_*`.
 
