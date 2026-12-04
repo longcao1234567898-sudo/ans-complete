@@ -226,6 +226,9 @@ describe('tiếng Anh', () => {
       ['how long does it take', 'bao-lau'],
       ['is my data safe', 'bao-mat-thong-tin'],
       ['how do I track my case', 'tra-cuu'],
+      /* P152: dự báo mưa, cảnh sát khu vực có bản tiếng Anh */
+      ['where can I see the rain forecast', 'du-bao-mua'],
+      ['who is the neighbourhood police officer', 'canh-sat-khu-vuc'],
     ]) {
       const r = troLy.hoi(cau);
       assert.equal(r.chuDe, id, `${cau} ${moTa(cau)}`);
@@ -235,8 +238,9 @@ describe('tiếng Anh', () => {
   });
 
   test('chủ đề chỉ có tiếng Việt thì nói trước một câu bằng tiếng Anh', () => {
-    const r = troLy.hoi('where can I see the rain forecast');
-    assert.equal(r.chuDe, 'du-bao-mua', moTa('where can I see the rain forecast'));
+    /* Trước P152 thử bằng dự báo mưa — nay chủ đề đó có bản tiếng Anh, thử bằng điểm đen */
+    const r = troLy.hoi('where can I see the accident black spots');
+    assert.equal(r.chuDe, 'diem-den', moTa('where can I see the accident black spots'));
     assert.match(r.noiDung, /only available in Vietnamese/);
   });
 });

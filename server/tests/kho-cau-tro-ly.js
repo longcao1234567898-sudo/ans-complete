@@ -104,8 +104,11 @@ export const BO_CAU_HOI = {
     'email công an phường',
     'facebook của công an phường',
     'sdt cua ca phuong la j',
+    /* P152: web Công an thành phố lãnh đạo đặt ở trang cán bộ (P150) */
+    'web công an thành phố',
+    'trang web của công an thành phố là gì',
   ],
-  'gio-lam-viec': ['giờ làm việc', 'thứ 7 có làm việc không', 'mấy giờ mở cửa', 'chủ nhật có làm không'],
+  'gio-lam-viec': ['giờ làm việc', 'thứ 7 có làm việc không', 'mấy giờ mở cửa', 'chủ nhật có làm không', 'lịch tiếp công dân', 'lịch tiếp dân của công an phường'],
   'den-tru-so': ['ông bà tôi không biết dùng điện thoại thì báo kiểu gì', 'có thể đến trực tiếp trụ sở không', 'nhờ cán bộ nhập hộ được không'],
   'nhom-zalo': ['có nhóm zalo không', 'vào nhóm zalo công an phường', 'quét mã vào nhóm zalo'],
   'mien-phi': ['gửi ý kiến có mất phí không', 'có tốn tiền không', 'có thu phí không'],
@@ -116,7 +119,7 @@ export const BO_CAU_HOI = {
   'che-do-toi': ['chế độ tối ở đâu', 'dark mode', 'nền đen'],
   'doc-to': ['trang có đọc to không', 'tôi không đọc được chữ', 'nút loa để làm gì'],
   'huong-dan-su-dung': ['hướng dẫn sử dụng', 'xem lại hướng dẫn ở đâu', 'menu ở đâu'],
-  'so-lieu-trang-chu': ['các con số ở trang chủ là gì', 'lượt truy cập là gì'],
+  'so-lieu-trang-chu': ['các con số ở trang chủ là gì', 'lượt truy cập là gì', 'trang đã tiếp nhận bao nhiêu ý kiến', 'đã giải quyết được bao nhiêu ý kiến rồi'],
 
   'gui-y-kien': [
     'cách gửi ý kiến',
@@ -252,11 +255,19 @@ export const BO_CAU_HOI = {
   ],
   'lua-dao-vneid': ['có người gọi hướng dẫn cài lại vneid', 'nhận link cập nhật định danh'],
 
-  'ban-do-an-ninh': ['bản đồ an ninh xem được gì', 'chấm đỏ trên bản đồ là gì', 'khu nào nhiều vụ việc'],
-  'diem-den': ['điểm đen là gì', 'đoạn đường nguy hiểm hay tai nạn', 'xem điểm đen giao thông'],
-  'du-bao-mua': ['dự báo mưa', 'đường nào hay ngập', 'hôm nay có mưa không', 'thời tiết hôm nay thế nào'],
+  'ban-do-an-ninh': ['bản đồ an ninh xem được gì', 'chấm đỏ trên bản đồ là gì', 'khu nào nhiều vụ việc',
+    /* P152: hỏi tình hình một khu phố — trả số đã công bố trên bản đồ */
+    'tình hình an ninh khu phố Chánh Lộc thế nào', 'tình hình an ninh trật tự ở khu phố Tương Bình Hiệp', 'tinh hinh an ninh khu pho binh hoa',
+    'khu phố Bình Đức dạo này có nhiều vụ việc không'],
+  'diem-den': ['điểm đen là gì', 'đoạn đường nguy hiểm hay tai nạn', 'xem điểm đen giao thông', 'chỗ nào hay tai nạn nhất'],
+  'du-bao-mua': ['dự báo mưa', 'đường nào hay ngập', 'hôm nay có mưa không', 'thời tiết hôm nay thế nào',
+    /* P152: đọc dự báo, tuyến đang ngập / có nguy cơ ngập đang có trên trang */
+    'đường nào đang ngập', 'hôm nay đường nào có nguy cơ ngập', 'chiều nay có mưa lớn không', 'will it rain today'],
+  /* P152: danh bạ cảnh sát khu vực lãnh đạo nhập (P151) */
+  'canh-sat-khu-vuc': ['cảnh sát khu vực khu phố Chánh Lộc là ai', 'số điện thoại công an khu vực', 'ai phụ trách khu phố Bình Đức',
+    'cskv khu pho chanh loc', 'xin số cảnh sát khu vực', 'công an khu vực của khu phố tôi là ai', 'who is the neighbourhood police officer'],
   'bao-ngap': ['đường nhà tôi đang ngập báo ở đâu', 'cống nghẹt', 'hẻm nhà tôi ngập nước, cống thoát nước bị nghẹt'],
-  'tin-tuc': ['tin tức', 'đọc tin an ninh', 'có tin gì mới'],
+  'tin-tuc': ['tin tức', 'đọc tin an ninh', 'có tin gì mới', 'tin mới nhất hôm nay là gì'],
 
   'bao-tin-toi-pham': [
     'hàng xóm tôi bán ma tuý',

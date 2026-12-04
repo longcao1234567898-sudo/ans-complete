@@ -67,8 +67,10 @@ function timMaTraCuu(goc) {
 /**
  * Dựng bộ tri thức theo thông tin đơn vị.
  * @param {object} DV — UNIT của src/utils/constants.ts, cộng `gioLamViec` / `gioLamViecEn` (chữ trang Giới thiệu)
+ * @param {() => object | null} [layDuLieu] — dữ liệu công khai các trang đang hiện (P152), gọi lúc
+ *   trả lời; vắng / lỗi thì trả lời như khi không có dữ liệu. Hàm không nhận câu hỏi.
  */
-export function taoTriThuc(DV) {
+export function taoTriThuc(DV, layDuLieu) {
   const ten = DV.name;
   const tenNgan = DV.shortName || DV.name;
   const phuong = DV.communeName;
@@ -100,6 +102,234 @@ export function taoTriThuc(DV) {
     'bình phước', 'hà nội', 'đà nẵng', 'cần thơ', '!hải phòng']
     .filter((x) => !tenCuaDonVi.some((t) => t.includes(khongDau(x.replace(/^!/, '')))));
   const loaiNguyHiem = (ngu) => (ngu.co(...CUM_CHAY) ? 'chay' : ngu.co(...CUM_Y_TE) ? 'yTe' : 'canhSat');
+
+  /* ===================================================================== */
+  /* DỮ LIỆU CÔNG KHAI CÁC TRANG ĐANG HIỆN (P152)                           */
+  /* ===================================================================== */
+  /* layDuLieu() trả dữ liệu đã kiểm dạng ở src/utils/duLieuTroLy.ts. Ở đây vẫn kiểm lại kiểu
+     từng ô: vắng, sai kiểu, hàm lỗi -> trả lời y như khi không có dữ liệu, không lọt
+     "undefined" vào câu trả lời của công an. */
+  const laChu = (x) => typeof x === 'string' && x.trim() !== '';
+  const laSo = (x) => Number.isSafeInteger(x) && x >= 0;
+  const laDoiTuong = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+  function duLieu() {
+    if (typeof layDuLieu !== 'function') return {};
+    try {
+      const d = layDuLieu();
+      return laDoiTuong(d) ? d : {};
+    } catch {
+      return {};
+    }
+  }
+  /** Danh sách trong dữ liệu, chỉ giữ phần tử đúng dạng; không phải mảng -> null */
+  const dsHopLe = (ds, hopLe) => (Array.isArray(ds) ? ds.filter((x) => laDoiTuong(x) && hopLe(x)) : null);
+
+  /**
+   * Chữ trong dữ liệu (tên tuyến, tiêu đề tin, họ tên… do người nhập) -> Markdown CHỈ LÀ CHỮ:
+   * gộp xuống dòng, thoát mọi dấu câu ASCII (CommonMark: "\" đứng trước dấu câu ASCII thì dấu
+   * đó là chữ thường). Không liên kết, ảnh, thẻ HTML, tiêu đề, mã nào lọt ra được — tài khoản
+   * cán bộ bị chiếm cũng không biến được chatbox của công an thành chỗ phát đường dẫn lừa đảo.
+   * Nút bấm không đi qua đây: nút do tri thức dựng, nút gọi chỉ nhận chữ số.
+   */
+  const md = (x) => String(x).replace(/\s+/g, ' ').trim().replace(/[!-\/:-@[-`{-~]/g, '\\$&');
+  const so = (n) => n.toLocaleString('vi-VN');
+  /** Giờ do utils/duBaoMua.ts viết ("15:10 hôm nay") -> tiếng Anh */
+  const gioEn = (s) => s.replace(/hôm nay/g, 'today').replace(/ngày mai/g, 'tomorrow').replace(/hôm qua/g, 'yesterday')
+    .replace(/ngày (\d{2}\/\d{2})/g, '$1');
+  /** Ghép câu tĩnh với phần dữ liệu: không có dữ liệu thì y nguyên câu tĩnh */
+  const kem = (truoc, sau) => (truoc && sau ? `${truoc}\n\n${sau}` : truoc || sau);
+  /** Nút gọi: chỉ chữ số và dấu + đầu, đủ dài; lạ thì không có nút */
+  const telCua = (so) => {
+    const t = String(so).replace(/[^\d+]/g, '');
+    return /^\+?\d{3,15}$/.test(t) ? `tel:${t}` : null;
+  };
+  /** Tên khu phố bà con nhắc trong câu: khớp trọn chữ (bỏ dấu), tên dài nhất thắng — hỏi
+      "Tương Bình Hiệp" không bị hiểu là "Bình Hiệp" */
+  const chuanTen = (x) => ` ${khongDau(x).replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  function khuPhoTrongCau(ngu, cacTen) {
+    const cau = chuanTen(ngu.goc);
+    let chon = null;
+    for (const t of cacTen) {
+      const k = chuanTen(t);
+      if (k.length > 2 && cau.includes(k) && (!chon || k.length > chuanTen(chon).length)) chon = t;
+    }
+    return chon;
+  }
+
+  /* ---- Đọc từng nguồn (null: chưa có) ---- */
+  function docDuBao(d) {
+    const b = d.duBao;
+    if (!laDoiTuong(b) || ![0, 1, 2, 3].includes(b.muc) || !laChu(b.capNhat)) return null;
+    return {
+      muc: b.muc, cu: b.cu === true, capNhat: b.capNhat, dinhMua: laChu(b.dinhMua) ? b.dinhMua : null,
+      duongNguyCo: dsHopLe(b.duongNguyCo, (x) => laChu(x.ten)) ?? [],
+    };
+  }
+  const docDuongNgap = (d) => dsHopLe(d.duongNgap, (x) => laChu(x.ten) && typeof x.dangNgap === 'boolean');
+  const docDiemDen = (d) => dsHopLe(d.diemDen, (x) => laChu(x.ten) && laSo(x.soVu) && laSo(x.soTuVong) && laSo(x.soBiThuong));
+  function docBanDo(d) {
+    const b = d.banDo;
+    if (!laDoiTuong(b) || !laSo(b.ngay) || b.ngay === 0) return null;
+    const diaBan = dsHopLe(b.diaBan, (x) => laChu(x.ten) && (x.tong === null || laSo(x.tong)));
+    /* 0 tin cũng như chưa đủ dữ liệu: không đọc số nhỏ */
+    return diaBan ? { ngay: b.ngay, diaBan: diaBan.map((x) => ({ ten: x.ten, tong: x.tong || null })) } : null;
+  }
+  const LOAI_TIN = ['an_ninh', 'canh_giac', 'thu_tuc', 'van_ban'];
+  const TEN_LOAI_TIN = ['Tin an ninh', 'Cảnh giác', 'Hướng dẫn thủ tục', 'Văn bản mới'];
+  const docTinTuc = (d) => dsHopLe(d.tinTuc, (x) => laChu(x.tieuDe) && laChu(x.ngay) && LOAI_TIN.includes(x.loai));
+  function docThongKe(d) {
+    const t = d.thongKe;
+    return laDoiTuong(t) && ['tongYKien', 'yKienDaXuLy', 'luotTruyCap', 'ngayHoatDong'].every((k) => laSo(t[k])) ? t : null;
+  }
+  const docCanhSat = (d) => dsHopLe(d.canhSat, (x) => ['khuPho', 'hoTen', 'capBac', 'capBacEn', 'soDienThoai'].every((k) => laChu(x[k])));
+
+  /* ---- Dự báo mưa, đường ngập (trang Điểm đen) ---- */
+  const MUC_MUA = ['Bình thường', 'Theo dõi', 'Cảnh báo', 'Nguy hiểm'];
+  const MUC_MUA_EN = ['Normal', 'Watch', 'Warning', 'Danger'];
+  /* Cùng lời khuyên khung dự báo trên trang Điểm đen (utils/duBaoMua.ts — HIEN_MUC) */
+  const KHUYEN_MUA = [
+    'Không có mưa đáng kể trong 24 giờ tới.',
+    'Có thể mưa vừa. Chỗ trũng có thể đọng nước khi mưa — đi chậm, quan sát mặt đường.',
+    'Dự báo mưa to — các tuyến đường hay ngập có thể bị ngập. Hạn chế đi qua lúc mưa và ngay sau mưa.',
+    'Dự báo mưa rất to — nguy cơ ngập sâu, diện rộng. Hạn chế ra đường khi mưa; không đi qua chỗ nước sâu hoặc chảy xiết; tránh xa dây điện, cột điện, trạm biến áp khi đường ngập.',
+  ];
+  const KHUYEN_MUA_EN = [
+    'No significant rain expected in the next 24 hours.',
+    'Moderate rain possible. Low spots may collect water — drive slowly and watch the road.',
+    'Heavy rain expected — roads that often flood may flood. Avoid them during and right after the rain.',
+    'Very heavy rain expected — deep, widespread flooding possible. Stay off the roads when it rains; do not cross deep or fast-flowing water; keep away from power lines, poles and transformers.',
+  ];
+  /** null: chưa có dự báo lẫn danh sách tuyến ngập — trả lời như cũ */
+  function phanMua(en) {
+    const d = duLieu();
+    const db = docDuBao(d);
+    const ngap = docDuongNgap(d);
+    if (!db && !ngap) return null;
+    const ra = [];
+    const ds = [];
+    if (db) {
+      ra.push(en
+        ? `**24-hour rain forecast: ${MUC_MUA_EN[db.muc]}**${db.cu ? ' — the server could not refresh it, so it **may be out of date**' : ''}. ${KHUYEN_MUA_EN[db.muc]}`
+        : `**Dự báo mưa 24 giờ tới: mức ${MUC_MUA[db.muc]}**${db.cu ? ' — máy chủ chưa làm mới được, số liệu **có thể đã cũ**' : ''}. ${KHUYEN_MUA[db.muc]}`);
+      if (db.dinhMua) ds.push(en ? `Heaviest rain: **${md(gioEn(db.dinhMua))}**` : `Mưa nhiều nhất: **${md(db.dinhMua)}**`);
+    }
+    if (ngap) {
+      /* "Đang ngập" chỉ khi cán bộ đã xác nhận — dự báo không bao giờ thành "đang ngập" */
+      const dang = ngap.filter((x) => x.dangNgap)
+        .map((x) => `${md(x.ten)}${laChu(x.tuLuc) ? (en ? ` (confirmed at ${md(gioEn(x.tuLuc))})` : ` (xác nhận lúc ${md(x.tuLuc)})`) : ''}`);
+      if (dang.length) ds.push(en ? `**Flooded now** (confirmed by officers): ${dang.join('; ')}` : `**Đang ngập** (cán bộ đã xác nhận): ${dang.join('; ')}`);
+      else ds.push(en ? 'No road is currently confirmed as flooded by officers.' : 'Hiện chưa có tuyến nào được cán bộ xác nhận đang ngập.');
+    }
+    if (db?.duongNguyCo.length) {
+      const nguyCo = db.duongNguyCo.map((x) => `${md(x.ten)}${laChu(x.khung) ? ` (${md(en ? gioEn(x.khung) : x.khung)})` : ''}`);
+      ds.push(en ? `**Flood risk** in the forecast: ${nguyCo.join('; ')}` : `**Có nguy cơ ngập** theo dự báo: ${nguyCo.join('; ')}`);
+    }
+    if (ds.length) ra.push(ds.map((x) => `- ${x}`).join('\n'));
+    ra.push(en
+      ? `${db ? `Updated ${md(gioEn(db.capNhat))}. ` : ''}Levels: Normal · Watch · Warning · Danger; road by road on the **Điểm đen** page. Automatic forecasts can be wrong, especially for thunderstorms — the official bulletin is at nchmf.gov.vn.`
+      : `${db ? `Cập nhật lúc ${md(db.capNhat)}. ` : ''}Bốn mức: Bình thường · Theo dõi · Cảnh báo · Nguy hiểm; từng tuyến xem ở trang **Điểm đen**. Dự báo tự động **có thể sai lệch**, nhất là mưa dông — bản tin chính thức xem ở nchmf.gov.vn.`);
+    return ra.join('\n\n');
+  }
+  function phanBaoNgap() {
+    const dang = (docDuongNgap(duLieu()) ?? []).filter((x) => x.dangNgap);
+    if (!dang.length) return null;
+    return `Lúc này cán bộ đã xác nhận **đang ngập**: ${dang.map((x) => `${md(x.ten)}${laChu(x.tuLuc) ? ` (xác nhận lúc ${md(x.tuLuc)})` : ''}`).join('; ')}.`;
+  }
+
+  /* ---- Điểm đen tai nạn ---- */
+  function phanDiemDen() {
+    const ds = docDiemDen(duLieu());
+    if (!ds?.length) return null;
+    const dau = ds.slice(0, 5);
+    const vu = (x) => [`${so(x.soVu)} vụ`, ...(x.soTuVong ? [`${so(x.soTuVong)} người tử vong`] : []),
+      ...(x.soBiThuong ? [`${so(x.soBiThuong)} người bị thương`] : [])].join(', ');
+    return `Trang **Điểm đen** đang có ${so(ds.length)} điểm hay xảy ra tai nạn${ds.length > dau.length ? ` (dưới đây là ${dau.length} điểm đầu danh sách)` : ''}:
+${dau.map((x) => `- **${md(x.ten)}**${laChu(x.diaBan) ? ` (${md(x.diaBan)})` : ''}: ${vu(x)}${laChu(x.kyThongKe) ? ` — ${md(x.kyThongKe)}` : ''}`).join('\n')}
+
+Đi qua những nơi này **xin đi chậm và quan sát kỹ**. Phát hiện điểm nguy hiểm chưa có trong danh sách: **gửi ý kiến** để đơn vị bổ sung. Trang này còn có **dự báo mưa 24 giờ** và các tuyến đường hay ngập.`;
+  }
+
+  /* ---- Bản đồ an ninh: chỉ tổng số đã công bố (lớn hơn 0) từng khu phố. Không đọc số theo
+     nhóm việc, không cộng thành tổng chung (khu chưa đủ dữ liệu không được cộng), không nhắc
+     cách che số (luật 6). ---- */
+  const NHIEU_TIN = 'Nhiều tin không có nghĩa là kém an toàn hơn — có khi chỉ là bà con ở đó báo nhiều hơn.';
+  function phanBanDo(ngu, tinh) {
+    const bd = docBanDo(duLieu());
+    if (!bd) return tinh;
+    const kp = khuPhoTrongCau(ngu, [...bd.diaBan.map((x) => x.ten), ...(DV.khuPho ?? [])]);
+    if (kp) {
+      const muc = bd.diaBan.find((x) => chuanTen(x.ten) === chuanTen(kp));
+      const duoi = 'Trang **Bản đồ** chỉ hiện tổng số tin theo khu phố — không hiện nội dung tin, không hiện ai đã báo.';
+      if (muc?.tong) {
+        return `**Khu phố ${md(muc.ten)}**: **${so(muc.tong)}** tin bà con gửi trong ${so(bd.ngay)} ngày qua, theo số đã công bố trên trang **Bản đồ**. ${NHIEU_TIN}\n\n${duoi}`;
+      }
+      return `**Khu phố ${md(muc ? muc.ten : kp)}**: chưa đủ dữ liệu để công bố số — không có nghĩa là nơi đó không có việc gì.\n\n${duoi}`;
+    }
+    const nhieu = bd.diaBan.filter((x) => x.tong).sort((a, b) => b.tong - a.tong).slice(0, 5);
+    if (!nhieu.length) return kem(`${so(bd.ngay)} ngày qua chưa khu phố nào đủ dữ liệu để công bố số.`, tinh);
+    return kem(`Trang **Bản đồ** — ${so(bd.ngay)} ngày qua, những khu phố bà con gửi nhiều tin nhất:
+${nhieu.map((x) => `- **${md(x.ten)}**: ${so(x.tong)} tin`).join('\n')}
+
+${NHIEU_TIN} Hỏi kèm tên khu phố để xem riêng khu đó.`, tinh);
+  }
+
+  /* ---- Tin tức, số liệu trang chủ ---- */
+  function phanTinTuc(chiCanhGiac) {
+    const ds = (docTinTuc(duLieu()) ?? []).filter((t) => !chiCanhGiac || t.loai === 'canh_giac').slice(0, chiCanhGiac ? 3 : 5);
+    if (!ds.length) return null;
+    return `${chiCanhGiac ? 'Tin **Cảnh giác** mới nhất trên trang' : 'Tin mới nhất trên trang'}:
+${ds.map((t) => `- **${md(t.tieuDe)}** (${md(t.ngay)}${chiCanhGiac ? '' : `, ${TEN_LOAI_TIN[LOAI_TIN.indexOf(t.loai)]}`})`).join('\n')}`;
+  }
+  function phanSoLieu() {
+    const t = docThongKe(duLieu());
+    /* Như khối số liệu trang chủ: chưa có ý kiến nào thì ẩn cả khối, ô nào bằng 0 thì bỏ ô đó */
+    if (!t || t.tongYKien === 0) return null;
+    const o = [[t.tongYKien, 'ý kiến đã tiếp nhận'], [t.yKienDaXuLy, 'ý kiến đã giải quyết'], [t.luotTruyCap, 'lượt bà con truy cập'],
+      [t.ngayHoatDong, 'ngày phục vụ liên tục']].filter(([n]) => n > 0);
+    return `Số liệu trang chủ lúc này: ${o.map(([n, nhan]) => `**${so(n)}** ${nhan}`).join(', ')}.`;
+  }
+
+  /* ---- Cảnh sát khu vực (danh bạ lãnh đạo nhập — P151, trang Giới thiệu đang hiện) ---- */
+  const GIU_KIN = 'Gọi điện là cán bộ thấy **số máy** của bà con. Muốn **giữ kín** danh tính, bà con gửi tin ở mục **Gửi ý kiến** (gửi ẩn danh được).';
+  const GIU_KIN_EN = 'Calling shows the officer your **phone number**. To stay anonymous, send a report on this website instead (anonymous reports are accepted).';
+  function canhSatTheoCau(ngu) {
+    const d = duLieu();
+    const ds = docCanhSat(d);
+    const kp = khuPhoTrongCau(ngu, [...(ds ?? []).map((x) => x.khuPho), ...(DV.khuPho ?? []), ...(docBanDo(d)?.diaBan ?? []).map((x) => x.ten)]);
+    const nguoi = kp && ds ? ds.find((x) => chuanTen(x.khuPho) === chuanTen(kp)) ?? null : null;
+    return { ds: ds?.length ? ds : null, kp, nguoi };
+  }
+  function phanCanhSat(ngu, en) {
+    const { ds, kp, nguoi } = canhSatTheoCau(ngu);
+    const ai = (x) => `${md(en ? x.capBacEn : x.capBac)} ${md(x.hoTen)}`;
+    if (nguoi) {
+      return en
+        ? `The neighbourhood police officer for **${md(nguoi.khuPho)}** is **${ai(nguoi)}** — **${md(nguoi.soDienThoai)}**.\n\n${GIU_KIN_EN}`
+        : `Cảnh sát khu vực **khu phố ${md(nguoi.khuPho)}**: **${ai(nguoi)}** — **${md(nguoi.soDienThoai)}**.\n\n${GIU_KIN}`;
+    }
+    if (ds && !kp) {
+      const dau = ds.slice(0, 30);
+      return en
+        ? `Neighbourhood police officers (full list on the **About** page):\n${dau.map((x) => `- **${md(x.khuPho)}**: ${ai(x)} — ${md(x.soDienThoai)}`).join('\n')}\n\n${GIU_KIN_EN}`
+        : `Cảnh sát khu vực từng khu phố (đủ danh bạ ở trang **Giới thiệu**):\n${dau.map((x) => `- **${md(x.khuPho)}**: ${ai(x)} — ${md(x.soDienThoai)}`).join('\n')}\n\nHỏi kèm tên khu phố để tôi chỉ đúng người. ${GIU_KIN}`;
+    }
+    /* Chưa có danh bạ, hoặc khu phố được hỏi chưa có người: không đoán tên ai */
+    return en
+      ? `I don't have ${kp ? `the neighbourhood police officer for **${md(kp)}**` : 'the neighbourhood police directory'} right now. Please check the **About** page or call the duty desk **${trucBan}**.\n\n${GIU_KIN_EN}`
+      : `Chatbox **chưa có** ${kp ? `thông tin cảnh sát khu vực của **khu phố ${md(kp)}**` : 'danh bạ cảnh sát khu vực'} lúc này — bà con xem trang **Giới thiệu** hoặc gọi trực ban **${trucBan}** để được chỉ đúng người phụ trách.\n\n${GIU_KIN}`;
+  }
+  function nutCanhSat(ngu) {
+    const { nguoi } = canhSatTheoCau(ngu);
+    const tel = nguoi ? telCua(nguoi.soDienThoai) : null;
+    return [
+      ...(tel ? [{ nhan: `Gọi ${nguoi.capBac} ${nguoi.hoTen}`, nhanEn: `Call ${nguoi.capBacEn} ${nguoi.hoTen}`, duong: tel }] : []),
+      GOI_TRUC_BAN,
+      { nhan: 'Danh bạ ở trang Giới thiệu', nhanEn: 'Open the About page', duong: TRANG.gioiThieu },
+    ];
+  }
+
+  const coWeb = laChu(DV.websiteUrl) && /^https:\/\//.test(DV.websiteUrl);
+  const coLichTiepDan = laChu(DV.lichTiepDan);
 
   const chuDe = [
     /* ===================================================================== */
@@ -537,7 +767,8 @@ Việc xảy ra ở nơi khác, bà con nên báo công an xã/phường nơi x�
         ['email', 2], ['địa chỉ trụ sở', 4], ['trụ sở ở đâu', 4], ['trụ sở', 2], ['địa chỉ công an', 4], ['facebook', 1.5], ['fanpage', 4],
         ['trang facebook', 4], ['facebook + công an', 4], ['police station', 4], ['where + police', 3], ['email + công an', 4],
         [`${ten} ở đâu`, 4], ['công an phường ở đâu', 4], ['số điện thoại công an', 4], ['gọi công an phường', 4],
-        ['trang web công an thành phố', 4], ['cổng thông tin', 3], ['contact', 3], ['phone number', 3], ['address', 2],
+        ['trang web công an thành phố', 4], ['web công an thành phố', 4], ['web công an', 3], ['trang web công an', 4], ['website công an', 4],
+        ['cổng thông tin', 3], ['contact', 3], ['phone number', 3], ['address', 2],
       ],
       tru: ['điền email', 'điền số', 'điền thông tin', 'không điền', 'phải điền', 'bắt buộc điền', 'nhập email', 'bỏ trống', 'để trống', 'xác nhận', 'xác thực', 'bắt buộc', 'shared', 'share my', 'my phone number', 'my number', 'hack', 'khẩn cấp', '113'],
       mau: ['Số điện thoại trực ban công an phường', 'Địa chỉ trụ sở công an phường', 'Liên hệ công an phường bằng cách nào', 'Email công an phường là gì', 'Fanpage của công an phường', 'Cho tôi xin số công an phường', 'How can I contact the ward police', 'Cho xin số điện thoại công an phường', 'Địa chỉ công an phường ở đâu', 'Email của công an phường', 'Facebook của công an phường', 'Liên hệ trực ban thế nào', `${ten} ở đâu`],
@@ -546,11 +777,13 @@ Việc xảy ra ở nơi khác, bà con nên báo công an xã/phường nơi x�
 - Khẩn cấp: **${DV.emergency}**
 - Email: ${DV.email}
 - Địa chỉ: ${DV.address}${DV.gioLamViec ? `
-- Giờ làm việc: ${DV.gioLamViec}` : ''}
+- Giờ làm việc: ${DV.gioLamViec}` : ''}${coLichTiepDan ? `
+- Lịch tiếp công dân: ${md(DV.lichTiepDan)}` : ''}
 
-Facebook, Cổng TTĐT Công an TP. Hồ Chí Minh và nhóm Zalo nằm ở **chân trang** (kéo xuống cuối trang).`,
-      dapEn: `**${ten}** — duty desk (24/7): **${trucBan}** · emergency: **${DV.emergency}** · email: ${DV.email} · address: ${DV.address}. Facebook and the Zalo group are in the page footer.`,
-      link: [GOI_TRUC_BAN, ...(DV.facebookUrl ? [{ nhan: 'Facebook đơn vị', duong: DV.facebookUrl }] : [])],
+Facebook${coWeb ? `, trang web Công an ${DV.province}` : ''} và nhóm Zalo nằm ở **chân trang** (kéo xuống cuối trang)${coWeb ? ', hoặc bấm nút bên dưới' : ''}.`,
+      dapEn: `**${ten}** — duty desk (24/7): **${trucBan}** · emergency: **${DV.emergency}** · email: ${DV.email} · address: ${DV.address}. Facebook${coWeb ? ', the city police website' : ''} and the Zalo group are in the page footer.`,
+      link: [GOI_TRUC_BAN, ...(DV.facebookUrl ? [{ nhan: 'Facebook đơn vị', duong: DV.facebookUrl }] : []),
+        ...(coWeb ? [{ nhan: `Trang web Công an ${DV.province}`, nhanEn: 'City police website', duong: DV.websiteUrl }] : [])],
       them: ['gio-lam-viec', 'nhom-zalo', 'den-tru-so'],
     },
     {
@@ -558,19 +791,42 @@ Facebook, Cổng TTĐT Công an TP. Hồ Chí Minh và nhóm Zalo nằm ở **ch
       hoi: 'Giờ làm việc của công an phường?',
       hoiEn: 'Office hours?',
       tu: [
-        ['tiếp dân', 3], ['có tiếp dân không', 4], ['giờ tiếp dân', 4], ['lịch tiếp dân', 4], ['buổi trưa', 3], ['giờ trưa', 3], ['trưa', 2],
+        ['tiếp dân', 3], ['có tiếp dân không', 4], ['giờ tiếp dân', 4], ['lịch tiếp dân', 4], ['tiếp công dân', 4], ['lịch tiếp công dân', 4], ['buổi trưa', 3], ['giờ trưa', 3], ['trưa', 2],
         ['chủ nhật', 3], ['thứ bảy', 3], ['có ai trực', 4], ['ai trực', 3], ['buổi tối có ai', 3], ['trực 24', 4],
         ['mấy giờ mở cửa', 4], ['mấy giờ làm việc', 4], ['có làm việc không', 3], ['giờ hành chính', 4], ['opening hours', 4], ['office hours', 4],
         ['giờ làm việc', 4], ['mấy giờ làm việc', 4], ['làm việc mấy giờ', 4], ['thứ bảy có làm', 4], ['thứ 7 có làm', 4], ['chủ nhật có làm', 4],
         ['ngày lễ', 2], ['mở cửa', 1.5], ['công an + mở cửa', 4], ['trụ sở + mở cửa', 4], ['phường + mở cửa', 4], ['nghỉ trưa', 3], ['office hours', 4], ['opening hours', 4], ['giờ hành chính', 3],
       ],
       mau: ['Giờ làm việc của công an phường', 'Mấy giờ công an phường mở cửa', 'Thứ bảy chủ nhật có làm việc không', 'Buổi trưa có tiếp dân không', 'Ngày lễ có người trực không', 'Tối có ai trực ở phường không', 'What are the office hours', 'Công an phường làm việc giờ nào', 'Thứ bảy có làm việc không', 'Mấy giờ nghỉ trưa', 'Buổi tối có ai trực không'],
-      dap: () => `${DV.gioLamViec ? `**${DV.gioLamViec}**` : 'Giờ hành chính các ngày làm việc; trực ban 24/24.'}
+      dap: () => `${DV.gioLamViec ? `**${DV.gioLamViec}**` : 'Giờ hành chính các ngày làm việc; trực ban 24/24.'}${coLichTiepDan ? `
+
+Lịch tiếp công dân: **${md(DV.lichTiepDan)}**` : ''}
 
 Ngoài giờ, bà con vẫn **gửi ý kiến trên trang bất cứ lúc nào** (hệ thống nhận 24/7) hoặc gọi trực ban **${trucBan}**. Khẩn cấp: **113**.`,
       dapEn: `${DV.gioLamViecEn || 'Working days, office hours; duty desk 24/7.'} You can send feedback on the website at any time. Duty desk: **${trucBan}**.`,
       link: [GOI_TRUC_BAN],
       them: ['lien-he', 'den-tru-so'],
+    },
+    {
+      id: 'canh-sat-khu-vuc',
+      hoi: 'Cảnh sát khu vực của khu phố tôi là ai?',
+      hoiEn: 'Who is the neighbourhood police officer?',
+      /* Đọc danh bạ trang Giới thiệu đang hiện (P151), lúc hỏi (P152). Không có thì nói chưa có,
+         không đoán tên ai. Luôn nhắc: gọi điện là lộ số máy — muốn giữ kín thì gửi tin trên trang. */
+      tu: [
+        ['cảnh sát khu vực', 4], ['công an khu vực', 4], ['cskv', 4], ['phụ trách khu phố', 4], ['ai phụ trách', 3], ['công an khu phố', 3],
+        ['cảnh sát phụ trách', 4], ['công an phụ trách', 4], ['số cảnh sát khu vực', 4],
+        ['neighbourhood police', 4], ['neighborhood police', 4], ['police officer', 3], ['community police', 4],
+      ],
+      /* Khen, phàn nàn, nhắn cán bộ khu vực: chủ đề góp ý, khiếu nại, nhờ chuyển lời — không phải hỏi danh bạ */
+      tru: ['khen', 'cảm ơn', 'biểu dương', 'thư khen', 'phàn nàn', 'khiếu nại', 'tố cáo', 'thái độ', 'hách dịch', 'nhũng nhiễu', 'vòi tiền',
+        'gọi lại cho tôi', 'liên hệ lại', 'liên hệ tôi', 'chuyển lời', 'nhắn giúp'],
+      mau: ['Cảnh sát khu vực của khu phố tôi là ai', 'Số điện thoại cảnh sát khu vực', 'Ai phụ trách khu phố tôi', 'Xin số công an khu vực',
+        'Công an khu vực của khu phố là ai', 'Who is the neighbourhood police officer'],
+      dap: (ngu) => phanCanhSat(ngu, false),
+      dapEn: (ngu) => phanCanhSat(ngu, true),
+      link: (ngu) => nutCanhSat(ngu),
+      them: ['lien-he', 'gui-an-danh'],
     },
     {
       id: 'den-tru-so',
@@ -727,12 +983,13 @@ Ngại gõ phím thì dùng nút **micro "Nói thay vì gõ"** ở bước 1.`,
       id: 'so-lieu-trang-chu',
       hoi: 'Các con số ở trang chủ nghĩa là gì?',
       tu: [
-        ['con số', 2], ['mấy con số', 4], ['các con số', 4], ['con số trên trang', 4], ['trang đầu', 2.5], ['trang chủ + số', 4], ['trang đầu + số', 4], ['số liệu', 3], ['số lượt', 3],['con số ở trang chủ', 4], ['số liệu trang chủ', 4], ['lượt truy cập', 4], ['ý kiến đã tiếp nhận', 4], ['ý kiến đã giải quyết', 4], ['ngày phục vụ', 4], ['thống kê', 2]],
+        ['con số', 2], ['mấy con số', 4], ['các con số', 4], ['con số trên trang', 4], ['trang đầu', 2.5], ['trang chủ + số', 4], ['trang đầu + số', 4], ['số liệu', 3], ['số lượt', 3],['con số ở trang chủ', 4], ['số liệu trang chủ', 4], ['lượt truy cập', 4], ['ý kiến đã tiếp nhận', 4], ['ý kiến đã giải quyết', 4], ['ngày phục vụ', 4], ['thống kê', 2],
+        ['bao nhiêu ý kiến', 4], ['tiếp nhận bao nhiêu', 4], ['giải quyết được bao nhiêu', 4], ['giải quyết bao nhiêu', 4], ['bao nhiêu lượt', 4]],
       tru: ['bản đồ', 'điểm đen'],
       mau: ['Các con số trên trang chủ là gì', 'Số ý kiến đã tiếp nhận ở trang chủ', 'Số liệu trên trang chủ có thật không', 'Thống kê trên trang đầu', 'Ngày phục vụ là gì', 'Số ở trang chủ là gì', 'Con số đã tiếp nhận nghĩa là sao', 'Thống kê trang chủ', 'Các con số trên trang chủ có thật không'],
-      dap: `Khối số liệu ở trang chủ cho biết: số **ý kiến đã tiếp nhận**, số **ý kiến đã giải quyết**, **lượt bà con truy cập** và số **ngày phục vụ liên tục** của hệ thống. Chỉ là con số tổng, không hiện nội dung hay danh tính ai.
+      dap: () => kem(phanSoLieu(), `Khối số liệu ở trang chủ cho biết: số **ý kiến đã tiếp nhận**, số **ý kiến đã giải quyết**, **lượt bà con truy cập** và số **ngày phục vụ liên tục** của hệ thống. Chỉ là con số tổng, không hiện nội dung hay danh tính ai.
 
-Muốn xem tình hình theo từng khu vực: trang **Bản đồ**.`,
+Muốn xem tình hình theo từng khu vực: trang **Bản đồ**.`),
       link: [{ nhan: 'Mở Bản đồ an ninh', duong: TRANG.banDo }],
       them: ['ban-do-an-ninh'],
     },
@@ -1764,7 +2021,7 @@ Còn thông tin mới: **gửi ý kiến mới**, ghi rõ *"liên quan mã XXXXX
       tru: ['trang này', 'trang web này', 'bị lừa', 'đã chuyển', 'mất tiền', 'vneid', 'xưng công an', 'giả công an', 'lỡ chuyển', 'giữ không cho về', 'không cho về',
         'không rút được', 'nạp tiền'],
       mau: ['Cách nhận biết lừa đảo', 'Việc nhẹ lương cao có phải lừa đảo', 'Cảnh báo lừa đảo mới', 'Cuộc gọi lạ yêu cầu chuyển tiền', 'Nhận biết lừa đảo qua mạng', 'Tin nhắn trúng thưởng có thật không', 'Lừa đảo việc nhẹ lương cao', 'Cuộc gọi lạ đòi chuyển tiền', 'Các chiêu lừa đảo hay gặp hiện nay', 'Làm sao nhận biết cuộc gọi lừa đảo', 'Có tin nhắn bảo tôi trúng thưởng'],
-      dap: `**Công an KHÔNG BAO GIỜ gọi điện hay nhắn tin** hỏi mật khẩu, mã OTP, số tài khoản, hay bắt chuyển tiền để "chứng minh trong sạch". Ai làm vậy là kẻ lừa đảo — **tắt máy và báo công an**.
+      dap: () => kem(`**Công an KHÔNG BAO GIỜ gọi điện hay nhắn tin** hỏi mật khẩu, mã OTP, số tài khoản, hay bắt chuyển tiền để "chứng minh trong sạch". Ai làm vậy là kẻ lừa đảo — **tắt máy và báo công an**.
 
 Thủ đoạn hay gặp:
 - Giả **công an, viện kiểm sát, toà án** báo "liên quan vụ án", đòi chuyển tiền
@@ -1775,7 +2032,7 @@ Thủ đoạn hay gặp:
 - **Đường link, mã QR lạ** dẫn tới trang giả đăng nhập ngân hàng, cài ứng dụng lạ
 - Hứa **"lấy lại tiền bị lừa"** có thu phí
 
-Mục **Tin tức** → **Cảnh giác** cập nhật thủ đoạn mới.`,
+Mục **Tin tức** → **Cảnh giác** cập nhật thủ đoạn mới.`, phanTinTuc(true)),
       dapEn: `Police **never** call or text asking for passwords, OTP codes or bank details, or ask you to transfer money "to prove your innocence". Common scams: fake police/court calls, "easy job, high pay", quick-profit investments, fake relatives asking for money (sometimes on a video call with a faked face or voice), "online kidnapping" calls demanding ransom for a child studying away (call the child or the school directly, never pay, call 113), strange links/QR codes, and "we can recover your lost money" offers. Hang up and report it.`,
       link: [{ nhan: 'Xem tin Cảnh giác', nhanEn: 'News', duong: TRANG.tinTuc }],
       them: ['bi-lua-dao', 'gia-danh-cong-an', 'lua-dao-vneid'],
@@ -1851,13 +2108,14 @@ Mục **Tin tức** → **Cảnh giác** cập nhật thủ đoạn mới.`,
         ['tình hình', 3], ['xem tình hình', 4], ['quanh nhà', 3], ['quanh khu', 3], ['khu vực mình', 3],
         ['bản đồ', 3], ['bản đồ an ninh', 4], ['tình hình an ninh', 4], ['khu nào nhiều', 4], ['khu nào nguy hiểm', 4], ['chấm đỏ', 4], ['chấm xám', 4],
         ['cảnh báo tại địa bàn', 4], ['7 ngày qua', 3], ['30 ngày', 3], ['3 tháng', 3], ['map', 2],
+        ['nhiều vụ việc', 4], ['an ninh trật tự', 3], ['antt', 3], ['tình hình an ninh trật tự', 4], ['an ninh khu phố', 4],
       ],
       tru: ['đánh dấu chỗ', 'đánh dấu vị trí', 'đánh dấu nơi', 'chỗ xảy ra', 'nơi xảy ra', 'ghim vị trí', 'chọn vị trí', 'vị trí vụ việc', 'gửi vị trí', 'điểm đen'],
       mau: ['Khu nào nhiều vụ việc', 'Xem tình hình an ninh khu phố', 'Bản đồ an ninh xem gì', 'Chấm trên bản đồ là gì', 'Xem khu nào nhiều vụ việc', 'Bản đồ tội phạm'],
-      dap: `Trang **Bản đồ** cho bà con xem **số lượng tin đã tiếp nhận theo từng địa bàn** trong **7 ngày, 30 ngày hoặc 3 tháng qua** — để biết khu mình đang có vấn đề gì mà phòng ngừa.
+      dap: (ngu) => phanBanDo(ngu, `Trang **Bản đồ** cho bà con xem **số lượng tin đã tiếp nhận theo từng địa bàn** trong **7 ngày, 30 ngày hoặc 3 tháng qua** — để biết khu mình đang có vấn đề gì mà phòng ngừa.
 - **Chấm càng lớn, càng đỏ**: địa bàn đó nhiều tin báo hơn. **Chấm xám**: chưa đủ dữ liệu để công bố — không phải nơi đó không có việc gì.
 - Khung **"Cảnh báo tại địa bàn"** liệt kê những nơi nhiều tin báo nhất.
-- **Không hiện nội dung tin, không hiện ai đã báo.**`,
+- **Không hiện nội dung tin, không hiện ai đã báo.**`),
       link: [{ nhan: 'Mở Bản đồ', duong: TRANG.banDo }],
       them: ['diem-den', 'ai-xem-duoc'],
     },
@@ -1867,10 +2125,10 @@ Mục **Tin tức** → **Cảnh giác** cập nhật thủ đoạn mới.`,
       tu: [
         ['hay tai nạn', 4], ['hay xảy ra tai nạn', 4], ['nhiều tai nạn', 4], ['hay bị tai nạn', 4],
         ['điểm đen', 4], ['điểm đen giao thông', 4], ['hay xảy ra tai nạn', 4], ['thường xảy ra tai nạn', 4], ['đoạn đường nguy hiểm', 4],
-        ['khu hay tai nạn', 4], ['ngã tư nguy hiểm', 4], ['black spot', 4],
+        ['khu hay tai nạn', 4], ['ngã tư nguy hiểm', 4], ['black spot', 4], ['hay tai nạn nhất', 4], ['tai nạn nhất', 4],
       ],
       mau: ['Điểm đen giao thông', 'Đoạn đường hay xảy ra tai nạn', 'Điểm đen là gì', 'Đoạn đường nào nguy hiểm', 'Chỗ hay tai nạn', 'Xem điểm đen ở đâu'],
-      dap: `Trang **Điểm đen** liệt kê **những khu thường xảy ra tai nạn** trên địa bàn, mỗi khu có số **vụ tai nạn, người tử vong, người bị thương** theo kỳ thống kê ghi ở mỗi khu, và nút **"Xem trên bản đồ"**. Đi qua những nơi này **xin đi chậm và quan sát kỹ** — biết trước là tránh được.
+      dap: () => phanDiemDen() ?? `Trang **Điểm đen** liệt kê **những khu thường xảy ra tai nạn** trên địa bàn, mỗi khu có số **vụ tai nạn, người tử vong, người bị thương** theo kỳ thống kê ghi ở mỗi khu, và nút **"Xem trên bản đồ"**. Đi qua những nơi này **xin đi chậm và quan sát kỹ** — biết trước là tránh được.
 
 Phát hiện điểm nguy hiểm chưa có trong danh sách: **gửi ý kiến** để đơn vị bổ sung. Trang này còn có **dự báo mưa 24 giờ** và các tuyến đường hay ngập.`,
       link: [{ nhan: 'Mở trang Điểm đen', duong: TRANG.diemDen }],
@@ -1879,21 +2137,26 @@ Phát hiện điểm nguy hiểm chưa có trong danh sách: **gửi ý kiến**
     {
       id: 'du-bao-mua',
       hoi: 'Dự báo mưa, đường ngập xem ở đâu?',
+      hoiEn: 'Will it rain today?',
       tu: [
         ['!bão', 2.5], ['!có bão', 4], ['!mưa', 2], ['có mưa không', 4], ['có bão không', 4],
         ['dự báo mưa', 4], ['trời mưa', 3], ['có mưa', 3], ['mưa lớn', 3], ['mưa bão', 3], ['cơn bão', 3], ['bão lũ', 3], ['ngập', 3], ['đường ngập', 4], ['ngập nước', 4], ['đường hay ngập', 4], ['nguy cơ ngập', 4], ['mưa to', 3],
         ['thời tiết', 3], ['mức cảnh báo', 4], ['mức nguy hiểm', 3], ['đang ngập', 3], ['flood', 3], ['rain', 2], ['weather', 3],
+        ['đường nào đang ngập', 4], ['đường nào ngập', 4], ['will it rain', 4], ['rain today', 4], ['rain forecast', 4],
+        ['flooded', 3], ['flooding', 3],
       ],
       tru: ['hà nội', 'đà nẵng', 'hải phòng', 'cần thơ', 'huế', 'đà lạt', 'nha trang', 'vũng tàu', 'sa pa', 'miền bắc', 'miền trung', 'miền tây', 'nước ngoài', 'thế giới', 'đầu gối', 'tới đầu', 'trước nhà', 'nhà tôi', 'báo ngập', 'phản ánh ngập', 'báo ở đâu', 'phản ánh', 'ngập + báo', 'cống', 'nghẹt', 'đề nghị', 'lâu rồi'],
       mau: ['Dự báo mưa', 'Tuyến đường nào hay ngập', 'Mưa lớn có ngập không', 'Hôm nay có mưa không', 'Dự báo mưa ở đâu', 'Đường nào hay ngập', 'Tuần này mưa lớn không'],
-      dap: `Trang **Điểm đen** có khung **"Dự báo mưa 24 giờ tới"** với 4 mức:
+      dap: () => phanMua(false) ?? `Trang **Điểm đen** có khung **"Dự báo mưa 24 giờ tới"** với 4 mức:
 - **Bình thường** — không có mưa đáng kể.
 - **Theo dõi** — có thể mưa vừa; chỗ trũng có thể đọng nước, đi chậm.
 - **Cảnh báo** — mưa to; tuyến hay ngập có thể bị ngập, hạn chế đi qua.
 - **Nguy hiểm** — mưa rất to, nguy cơ ngập sâu diện rộng; hạn chế ra đường, tránh chỗ nước sâu, chảy xiết, tránh xa cột điện, trạm biến áp.
 
 Bên dưới là danh sách **tuyến đường hay ngập**; tuyến ghi **"Đang ngập"** là do cán bộ xác nhận. Dự báo tự động **có thể sai lệch**, nhất là mưa dông — bản tin chính thức xem ở nchmf.gov.vn.`,
-      link: [{ nhan: 'Mở trang Điểm đen', duong: TRANG.diemDen }, { nhan: 'Bản tin thời tiết chính thức', duong: BAN_TIN_THOI_TIET }],
+      dapEn: () => phanMua(true) ?? `The **Điểm đen** (black spots) page has a **24-hour rain forecast** with 4 levels: **Normal**, **Watch**, **Warning** (heavy rain — roads that often flood may flood) and **Danger** (very heavy rain — deep, widespread flooding possible). Below it is the list of roads that often flood; roads marked **"Đang ngập"** (flooded) were confirmed by officers. Automatic forecasts can be wrong, especially for thunderstorms — the official bulletin is at nchmf.gov.vn.`,
+      link: [{ nhan: 'Mở trang Điểm đen', nhanEn: 'Open the Điểm đen page', duong: TRANG.diemDen },
+        { nhan: 'Bản tin thời tiết chính thức', nhanEn: 'Official weather bulletin', duong: BAN_TIN_THOI_TIET }],
       them: ['bao-ngap', 'diem-den'],
     },
     {
@@ -1906,10 +2169,10 @@ Bên dưới là danh sách **tuyến đường hay ngập**; tuyến ghi **"Đa
         ['ngập + báo', 4], ['ngập + phản ánh', 4],
       ],
       mau: ['Đường đang ngập nước', 'Cống bị nghẹt', 'Phản ánh ngập nước', 'Đường nhà tôi đang ngập', 'Cống bị tắc', 'Báo ngập ở đâu', 'Nước ngập tới đầu gối'],
-      dap: `- **Có nguy hiểm ngay** (dây điện đứt rơi xuống nước, cây đổ đè người, nước chảy xiết cuốn người): gọi **114** (cứu nạn) hoặc **113**.
+      dap: () => kem(`- **Có nguy hiểm ngay** (dây điện đứt rơi xuống nước, cây đổ đè người, nước chảy xiết cuốn người): gọi **114** (cứu nạn) hoặc **113**.
 - **Không gấp**: gửi qua **Gửi ý kiến**, nhóm **Phản ánh, kiến nghị** — ghi rõ đoạn đường, khu phố, mức nước, kèm ảnh và **gửi vị trí** nếu đang đứng tại chỗ.
 
-Khi một tuyến được cán bộ xác nhận **đang ngập**, trang **Điểm đen** hiện nhãn **"Đang ngập"** để bà con tránh.`,
+Khi một tuyến được cán bộ xác nhận **đang ngập**, trang **Điểm đen** hiện nhãn **"Đang ngập"** để bà con tránh.`, phanBaoNgap()),
       link: [MO_GUI],
       them: ['du-bao-mua', 'gui-vi-tri'],
     },
@@ -1951,13 +2214,13 @@ Street lights, road surfaces, trees, rubbish and public buildings are usually ha
       tu: [
         ['tin cảnh báo', 4], ['cảnh báo mới', 4], ['tin mới nhất', 4], ['bản tin', 4], ['thông tin mới', 3], ['có gì mới', 3], ['tin tức mới', 4],
         ['tin tức', 4], ['tin mới', 3], ['bài viết', 3], ['tin an ninh', 4], ['văn bản mới', 4], ['hướng dẫn thủ tục', 3], ['tin hôm nay', 4],
-        ['đọc tin', 3], ['news', 3],
+        ['đọc tin', 3], ['news', 3], ['tin mới nhất hôm nay', 4],
       ],
       tru: ['!bão', '!mưa', 'thời tiết', 'tin nhắn', 'tin báo', 'gửi tin'],
       mau: ['Tin tức an ninh', 'Có tin mới không', 'Xem tin cảnh báo', 'Xem tin tức ở đâu', 'Có tin an ninh mới không', 'Đọc bài cảnh báo', 'Văn bản mới'],
-      dap: `Mục **Tin tức & Pháp luật** có 4 chủ đề: **Tin an ninh**, **Cảnh giác** (thủ đoạn lừa đảo mới), **Hướng dẫn thủ tục**, **Văn bản mới**.
+      dap: () => kem(phanTinTuc(false), `Mục **Tin tức & Pháp luật** có 4 chủ đề: **Tin an ninh**, **Cảnh giác** (thủ đoạn lừa đảo mới), **Hướng dẫn thủ tục**, **Văn bản mới**.
 - Lọc nhanh: **Tất cả**, **Hôm nay**, **Trong tuần** (nút hiện số tin mới).
-- Mỗi bài có nút **Nghe** để máy đọc to; có nút nghe lần lượt các tiêu đề.`,
+- Mỗi bài có nút **Nghe** để máy đọc to; có nút nghe lần lượt các tiêu đề.`),
       link: [{ nhan: 'Mở Tin tức', duong: TRANG.tinTuc }],
       them: ['canh-giac-lua-dao', 'doc-to'],
     },

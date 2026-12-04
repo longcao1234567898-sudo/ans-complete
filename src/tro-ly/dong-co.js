@@ -364,7 +364,9 @@ const CHU_TIENG_ANH = new Set((
   + 'number phone call contact address office hours open privacy delete safe secure '
   + 'scam scammed fraud website site page find code receipt chat officer complaint '
   + 'it this that there here with without about from into '
-  + 'i send photos pictures upload mean official status pending after happens station ward ambulance fire'
+  + 'i send photos pictures upload mean official status pending after happens station ward ambulance fire '
+  /* P152: thời tiết, đường ngập, cảnh sát khu vực — không chữ nào trùng một tiếng Việt bỏ dấu */
+  + 'will rain today tomorrow weather forecast flood flooded flooding neighbourhood neighborhood news'
 ).split(' '));
 
 /** Câu này viết bằng tiếng Anh? Cần ít nhất hai chữ chỉ tiếng Anh mới có, và câu gốc không có dấu tiếng Việt. */
