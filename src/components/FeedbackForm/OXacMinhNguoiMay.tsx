@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Phone, ShieldCheck } from 'lucide-react';
 import Turnstile from '../common/Turnstile';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
-import { UNIT } from '../../utils/constants';
+import { useDonVi } from '../../services/donViService';
 import { layVe, SU_KIEN_CAN_XAC_MINH } from '../../utils/veVaoCua';
 import { canVeVaoCua, layVeMoi } from '../../services/congVaoService';
 import { useMatMang } from '../../hooks/useMatMang';
@@ -30,6 +30,8 @@ export function useCoVe() {
 }
 
 export default function OXacMinhNguoiMay({ coVe, onCoVe }: { coVe: boolean; onCoVe: () => void }) {
+  /* Số trực ban lãnh đạo đặt trên trang cán bộ (P150) */
+  const dv = useDonVi();
   const { t } = useNgonNgu();
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState('');
@@ -88,9 +90,9 @@ export default function OXacMinhNguoiMay({ coVe, onCoVe }: { coVe: boolean; onCo
       {loi && <p role="alert" className="mt-2 text-center text-xs font-medium text-rose-600">{loi}</p>}
       <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-xs text-rose-700 dark:text-rose-300">
         <Phone className="h-3.5 w-3.5" /> {t('xnm.gap')}
-        <a href={`tel:${UNIT.emergency}`} className="font-extrabold underline">{UNIT.emergency}</a>
+        <a href={`tel:${dv.emergency}`} className="font-extrabold underline">{dv.emergency}</a>
         · {t('xnm.trucBan')}
-        <a href={`tel:${UNIT.hotline.replace(/\s/g, '')}`} className="font-bold underline">{UNIT.hotline}</a>
+        <a href={`tel:${dv.hotline.replace(/[^0-9+]/g, '')}`} className="font-bold underline">{dv.hotline}</a>
       </p>
     </div>
   );

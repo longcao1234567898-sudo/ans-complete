@@ -10,7 +10,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '../types/chat';
 import { getChatReply } from '../services/aiService';
-import { STORAGE_KEYS, UNIT } from '../utils/constants';
+import { STORAGE_KEYS } from '../utils/constants';
+import { donViHienTai } from '../services/donViService';
 import { delay, randomId } from '../utils/helpers';
 import { sanitizeText } from '../utils/security';
 
@@ -45,14 +46,16 @@ function ghiPhien(ds: ChatMessage[]) {
 
 /** Trợ lý không tải được (mất mạng đúng lúc mở lần đầu): vẫn chỉ đường cho người cần gấp */
 function tinKhongTaiDuoc(en: boolean): Pick<ChatMessage, 'content' | 'lienKet'> {
-  const trucBan = UNIT.hotline;
+  /* Số trực ban lãnh đạo đặt trên trang cán bộ (P150), chưa nạp được thì số gốc */
+  const dv = donViHienTai();
+  const trucBan = dv.hotline;
   return {
     content: en
-      ? `The support chatbox could not load — please check your connection and try again. To talk to an officer, call the duty desk **${trucBan}**. Emergencies: **${UNIT.emergency}**.`
-      : `Chưa tải được chatbox hỗ trợ — bà con kiểm tra mạng rồi hỏi lại. Cần người trả lời ngay: gọi trực ban **${trucBan}**. Khẩn cấp: **${UNIT.emergency}**.`,
+      ? `The support chatbox could not load — please check your connection and try again. To talk to an officer, call the duty desk **${trucBan}**. Emergencies: **${dv.emergency}**.`
+      : `Chưa tải được chatbox hỗ trợ — bà con kiểm tra mạng rồi hỏi lại. Cần người trả lời ngay: gọi trực ban **${trucBan}**. Khẩn cấp: **${dv.emergency}**.`,
     lienKet: [
-      { nhan: en ? 'Call the duty desk' : 'Gọi trực ban', duong: `tel:${trucBan.replace(/[\s.]/g, '')}` },
-      { nhan: en ? `Call ${UNIT.emergency}` : `Gọi ${UNIT.emergency}`, duong: `tel:${UNIT.emergency}` },
+      { nhan: en ? 'Call the duty desk' : 'Gọi trực ban', duong: `tel:${trucBan.replace(/[^0-9+]/g, '')}` },
+      { nhan: en ? `Call ${dv.emergency}` : `Gọi ${dv.emergency}`, duong: `tel:${dv.emergency}` },
     ],
   };
 }

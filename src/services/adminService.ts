@@ -90,7 +90,13 @@ export async function adminFetch<T>(path: string, options: RequestInit = {}, ret
   }
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string })?.error || `Lỗi máy chủ (${res.status})`);
+  /* loi: lỗi theo từng ô của form (vd trang Thông tin đơn vị — P150) để trang chỉ đúng ô sai */
+  if (!res.ok) {
+    throw Object.assign(new Error((data as { error?: string })?.error || `Lỗi máy chủ (${res.status})`), {
+      status: res.status,
+      loi: (data as { loi?: Record<string, string> })?.loi,
+    });
+  }
   return data as T;
 }
 
@@ -951,6 +957,22 @@ export interface CauHinhGuiMa {
 export const layCauHinhGuiMa = () => adminFetch<CauHinhGuiMa>('/api/admin/gui-ma');
 export const luuCauHinhGuiMa = (thayDoi: { kenh?: string; tranNgay?: number }) =>
   adminFetch<CauHinhGuiMa & { ok: boolean }>('/api/admin/gui-ma', { method: 'PUT', body: JSON.stringify(thayDoi) });
+
+/* ===== THÔNG TIN LIÊN HỆ CỦA ĐƠN VỊ — chỉ lãnh đạo (P150) ===== */
+export interface OThongTinDonVi {
+  /** Tên ô trong API: trucBan, gioLamViec, ..., webThanhPho */
+  ten: string;
+  nhan: string;
+  /** null = đang dùng thông tin gốc của bản build */
+  giaTri: string | null;
+  suaLuc: string | null;
+  suaBoi: string | null;
+}
+export interface ThongTinDonViQuanTri { coBang: boolean; truong: OThongTinDonVi[] }
+export const layThongTinDonVi = () => adminFetch<ThongTinDonViQuanTri>('/api/admin/thong-tin-don-vi');
+/** Giá trị null = trả ô đó về thông tin gốc */
+export const luuThongTinDonVi = (thayDoi: Record<string, string | null>) =>
+  adminFetch<ThongTinDonViQuanTri & { ok: boolean; daDoi: string[] }>('/api/admin/thong-tin-don-vi', { method: 'PUT', body: JSON.stringify(thayDoi) });
 
 /** Bốn nút sàng lọc (ADR-003 việc 14). Tin giả bắt buộc ghiChu (lý do). */
 export const sangLoc = (id: number, hanhDong: 'xac_nhan' | 'chua_xac_minh' | 'tin_gia' | 'ngoai_tham_quyen', ghiChu?: string) =>

@@ -8,7 +8,7 @@
  * Vẽ bằng canvas ngay trên máy người dùng, không gửi gì lên máy chủ.
  */
 import QRCode from 'qrcode';
-import { UNIT } from './constants';
+import { donViHienTai } from '../services/donViService';
 
 /* --------------------------------------------------------------------------
    VẼ MÃ QR TRỰC TIẾP LÊN PHIẾU
@@ -98,7 +98,7 @@ export function buildReceiptImage(data: ReceiptData): string {
   ctx.font = 'bold 34px "Be Vietnam Pro", Arial, sans-serif';
   ctx.fillText('PHIẾU TIẾP NHẬN Ý KIẾN', W / 2, 62);
   ctx.font = '20px "Be Vietnam Pro", Arial, sans-serif';
-  ctx.fillText(UNIT.name, W / 2, 100);
+  ctx.fillText(donViHienTai().name, W / 2, 100);
 
   /* ========================================================================
      BỐ CỤC MỚI — HAI CỘT
@@ -237,7 +237,9 @@ export function buildReceiptImage(data: ReceiptData): string {
   ctx.fillText('Khẩn cấp gọi ngay 113', W / 2, H - 72);
   ctx.fillStyle = '#7F1D1D';
   ctx.font = '18px "Be Vietnam Pro", Arial, sans-serif';
-  ctx.fillText(`Trực ban ${UNIT.shortName ?? UNIT.name}: ${UNIT.hotline}`, W / 2, H - 40);
+  /* Số trực ban lãnh đạo đặt trên trang cán bộ (P150) — phiếu bà con giữ phải ghi đúng số đang trực */
+  const dv = donViHienTai();
+  ctx.fillText(`Trực ban ${dv.shortName ?? dv.name}: ${dv.hotline}`, W / 2, H - 40);
 
   return canvas.toDataURL('image/png');
 }

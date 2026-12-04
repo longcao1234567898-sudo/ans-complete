@@ -19,7 +19,7 @@
 import { ShieldAlert, Clock, PhoneCall, ArrowLeft } from 'lucide-react';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import { Link } from 'react-router-dom';
-import { UNIT } from '../../utils/constants';
+import { useDonVi } from '../../services/donViService';
 import KhieuNaiMoKhoa from './KhieuNaiMoKhoa';
 
 interface Props {
@@ -28,6 +28,8 @@ interface Props {
 }
 
 export default function ManHinhBiKhoa({ conLaiPhut }: Props) {
+  /* Số trực ban lãnh đạo đặt trên trang cán bộ (P150) */
+  const dv = useDonVi();
   const { t } = useNgonNgu();
   const gio = Math.floor(conLaiPhut / 60);
   const phut = conLaiPhut % 60;
@@ -91,12 +93,12 @@ export default function ManHinhBiKhoa({ conLaiPhut }: Props) {
             </p>
             <p className="text-xs leading-relaxed text-rose-800 dark:text-rose-300">
               Có nguy hiểm cần lực lượng đến ngay, bà con gọi{' '}
-              <a href={`tel:${UNIT.emergency}`} className="font-extrabold underline">
-                {UNIT.emergency}
+              <a href={`tel:${dv.emergency}`} className="font-extrabold underline">
+                {dv.emergency}
               </a>
               {' '}hoặc số trực ban{' '}
-              <a href={`tel:${UNIT.hotline.replace(/\s/g, '')}`} className="font-extrabold underline">
-                {UNIT.hotline}
+              <a href={`tel:${dv.hotline.replace(/[^0-9+]/g, '')}`} className="font-extrabold underline">
+                {dv.hotline}
               </a>
               {t('mk.haiSoNayLuon')}
             </p>
@@ -125,7 +127,7 @@ export default function ManHinhBiKhoa({ conLaiPhut }: Props) {
 
           <p className="mt-4 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
             Bà con cho rằng đây là nhầm lẫn cần xử lý gấp thì liên hệ trực tiếp{' '}
-            {UNIT.name} theo số {UNIT.hotline} để được hướng dẫn.
+            {dv.name} theo số {dv.hotline} để được hướng dẫn.
           </p>
         </div>
       </div>

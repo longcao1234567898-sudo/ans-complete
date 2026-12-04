@@ -4,7 +4,10 @@
 import { Link } from 'react-router-dom';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
 import { Facebook, Globe, Mail, MapPin, Phone, Shield, ShieldCheck, LayoutDashboard, MessageCircle, ExternalLink } from 'lucide-react';
-import { NAV_LINKS, UNIT } from '../../utils/constants';
+import { QRCodeSVG } from 'qrcode.react';
+import { NAV_LINKS } from '../../utils/constants';
+import { useDonVi, type DonViHienTai } from '../../services/donViService';
+import { tenMien } from '../../utils/donViSong';
 
 /* ============================================================================
    KHỐI NHÓM ZALO Ở CHÂN TRANG
@@ -17,8 +20,8 @@ import { NAV_LINKS, UNIT } from '../../utils/constants';
    <span> mang dáng nút, vì cả khối đã bấm được rồi. Lồng hai thẻ liên kết là
    HTML sai chuẩn, trình duyệt tự tách ra và bố cục vỡ.
    ============================================================================ */
-function ZaloBlock() {
-  const coLink = Boolean(UNIT.zaloJoinUrl);
+function ZaloBlock({ dv }: { dv: DonViHienTai }) {
+  const coLink = Boolean(dv.zaloJoinUrl);
 
   const noiDung = (
     <>
@@ -37,12 +40,12 @@ function ZaloBlock() {
         </span>
         <span className="min-w-0">
           <span className="block text-sm font-bold leading-tight text-white">
-            {UNIT.zaloGroupName}
+            {dv.zaloGroupName}
           </span>
           {/* KHÔNG dùng truncate: tên đơn vị dài, cắt mất chữ đúng ngay chỗ
               cần khẳng định nhóm này của ai. Cho xuống dòng. */}
           <span className="block text-[11px] leading-snug text-slate-400">
-            Do {UNIT.name} quản lý
+            Do {dv.name} quản lý
           </span>
         </span>
       </div>
@@ -51,19 +54,32 @@ function ZaloBlock() {
           chữ bị vắt thành từng dòng hai ba chữ, đọc rất mệt. Xếp dọc: mã ở
           giữa cho cân, chữ chạy hết bề ngang bên dưới. */}
       <span className="mt-1 flex justify-center rounded-xl bg-white p-2">
-        <img
-          src={UNIT.zaloQrImage}
-          alt={`Mã QR ${UNIT.zaloGroupName} — ${UNIT.name}`}
-          /* object-CONTAIN, không phải object-cover. Ảnh mã QR bị cắt xén là
-             hỏng hẳn: mất một ô vuông định vị ở góc thì camera không dò ra
-             mã nữa. Thà chừa viền trắng còn hơn cắt. */
-          className="h-32 w-32 rounded-lg object-contain"
-          loading="lazy"
-        />
+        {/* P150: lãnh đạo đổi đường dẫn nhóm trên trang cán bộ thì ảnh mã tĩnh không còn
+            khớp ("bấm một đằng quét một nẻo") — vẽ mã ngay từ đường dẫn mới. */}
+        {dv.zaloQrTuLienKet ? (
+          <QRCodeSVG
+            value={dv.zaloJoinUrl}
+            size={128}
+            level="M"
+            role="img"
+            aria-label={`Mã QR ${dv.zaloGroupName} — ${dv.name}`}
+            className="h-32 w-32"
+          />
+        ) : (
+          <img
+            src={dv.zaloQrImage}
+            alt={`Mã QR ${dv.zaloGroupName} — ${dv.name}`}
+            /* object-CONTAIN, không phải object-cover. Ảnh mã QR bị cắt xén là
+               hỏng hẳn: mất một ô vuông định vị ở góc thì camera không dò ra
+               mã nữa. Thà chừa viền trắng còn hơn cắt. */
+            className="h-32 w-32 rounded-lg object-contain"
+            loading="lazy"
+          />
+        )}
       </span>
 
       <p className="mt-2.5 text-xs leading-relaxed text-white/80">
-        Quét mã bằng camera điện thoại để vào nhóm — nơi {UNIT.name} thông báo
+        Quét mã bằng camera điện thoại để vào nhóm — nơi {dv.name} thông báo
         tình hình an ninh trật tự và nhắc bà con cảnh giác thủ đoạn lừa đảo mới.
       </p>
 
@@ -82,7 +98,7 @@ function ZaloBlock() {
 
   return (
     <a
-      href={UNIT.zaloJoinUrl}
+      href={dv.zaloJoinUrl}
       target="_blank"
       rel="noopener noreferrer"
       className={`${lop} transition hover:border-[#0068FF] hover:bg-white/[0.12]`}
@@ -93,6 +109,8 @@ function ZaloBlock() {
 }
 
 export default function Footer() {
+  /* Số trực ban, email, đường dẫn: giá trị lãnh đạo đã sửa (P150), dự phòng thông tin gốc */
+  const dv = useDonVi();
   const { staff } = useAdminAuth();
   return (
     <div className="relative z-10">
@@ -127,7 +145,7 @@ export default function Footer() {
             <span className="block py-0.5 text-[17px] font-bold leading-[1.5] text-white">Điểm Chạm An Ninh</span>
           </div>
           <p className="text-sm leading-relaxed text-slate-300">
-            Nền tảng tiếp nhận, phân loại và xử lý ý kiến công dân của {UNIT.name}.
+            Nền tảng tiếp nhận, phân loại và xử lý ý kiến công dân của {dv.name}.
           </p>
 
           {/* ==================================================================
@@ -144,8 +162,8 @@ export default function Footer() {
               nên phản xạ tự nhiên là bấm thẳng vào mã — bấm mà không có gì xảy
               ra thì tưởng trang hỏng.
               ================================================================== */}
-          {UNIT.zaloQrImage && (
-            <ZaloBlock />
+          {(dv.zaloQrImage || dv.zaloQrTuLienKet) && (
+            <ZaloBlock dv={dv} />
           )}
         </div>
 
@@ -197,15 +215,15 @@ export default function Footer() {
           <ul className="space-y-2.5 text-sm text-slate-300">
             <li className="flex items-start gap-2">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-500" aria-hidden />
-              {UNIT.address}
+              {dv.address}
             </li>
             <li className="flex items-center gap-2">
               <Phone className="h-4 w-4 shrink-0 text-accent-500" aria-hidden />
-              {UNIT.hotline} — Khẩn cấp: {UNIT.emergency}
+              {dv.hotline} — Khẩn cấp: {dv.emergency}
             </li>
             <li className="flex items-center gap-2">
               <Mail className="h-4 w-4 shrink-0 text-accent-500" aria-hidden />
-              {UNIT.email}
+              {dv.email}
             </li>
           </ul>
           
@@ -224,7 +242,7 @@ export default function Footer() {
                 điện thoại quét mãi không ra.
                 ============================================================== */}
             <a
-              href={UNIT.facebookUrl}
+              href={dv.facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#1877F2]/60 hover:bg-[#1877F2]/20 hover:shadow-lg hover:shadow-[#1877F2]/20"
@@ -243,7 +261,7 @@ export default function Footer() {
             </a>
 
             <a
-              href={UNIT.websiteUrl}
+              href={dv.websiteUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-accent-500/70 hover:bg-accent-500/15 hover:shadow-lg hover:shadow-accent-500/20"
@@ -256,7 +274,7 @@ export default function Footer() {
                   Cổng TTĐT Công an TP. Hồ Chí Minh
                 </span>
                 <span className="block truncate text-xs text-slate-400 transition group-hover:text-slate-200">
-                  congan.tphcm.gov.vn — kênh chính thức
+                  {tenMien(dv.websiteUrl)} — kênh chính thức
                 </span>
               </span>
             </a>
@@ -292,7 +310,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
-        © {new Date().getFullYear()} {UNIT.name}. Dữ liệu công dân được bảo mật theo quy định pháp luật.
+        © {new Date().getFullYear()} {dv.name}. Dữ liệu công dân được bảo mật theo quy định pháp luật.
       </div>
     </footer>
     </div>

@@ -10,7 +10,7 @@
  */
 import { useState } from 'react';
 import { Phone, PhoneCall, X, Siren } from 'lucide-react';
-import { UNIT } from '../../utils/constants';
+import { useDonVi } from '../../services/donViService';
 import { useDangGo } from '../../hooks/useDangGo';
 
 export default function EmergencyButton() {
@@ -19,6 +19,8 @@ export default function EmergencyButton() {
      hooks/useDangGo.ts. */
   const dangGo = useDangGo();
   const [open, setOpen] = useState(false);
+  /* Số trực ban lãnh đạo đặt trên trang cán bộ (P150); 113 cố định */
+  const dv = useDonVi();
 
   return (
     <div
@@ -66,17 +68,17 @@ export default function EmergencyButton() {
               </span>
             </a>
 
-            {UNIT.hotline && (
+            {dv.hotline && (
               <a
-                href={`tel:${UNIT.hotline.replace(/[^0-9+]/g, '')}`}
+                href={`tel:${dv.hotline.replace(/[^0-9+]/g, '')}`}
                 className="flex min-h-[52px] items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 transition hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white">
                   <Phone className="h-5 w-5" />
                 </span>
                 <span>
-                  <span className="block text-sm font-bold leading-tight text-slate-700 dark:text-slate-200">{UNIT.hotline}</span>
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">Trực ban {UNIT.shortName ?? 'Công an phường'}</span>
+                  <span className="block text-sm font-bold leading-tight text-slate-700 dark:text-slate-200">{dv.hotline}</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">Trực ban {dv.shortName ?? 'Công an phường'}</span>
                 </span>
               </a>
             )}

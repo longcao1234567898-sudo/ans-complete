@@ -14,7 +14,7 @@ import type { AIAnalysisResult, FeedbackCategory } from '../types/feedback';
 import type { KetQuaTroLy, TroLy } from '../tro-ly/dong-co.js';
 import type { DonVi } from '../tro-ly/tri-thuc.js';
 import { CATEGORY_KEYWORDS, KEYWORD_DISPLAY } from '../utils/mockData';
-import { UNIT } from '../utils/constants';
+import { donViHienTai, napDonVi, type DonViHienTai } from './donViService';
 import { EN, VI } from '../i18n/chu';
 import { delay, stripDiacritics, capitalize } from '../utils/helpers';
 import { apiFetch, hasBackend, dangMatMang, hanCho } from './api';
@@ -95,46 +95,61 @@ export async function analyzeContent(raw: string): Promise<AIAnalysisResult> {
 /* Trợ lý hỏi đáp — chạy ngay trên trình duyệt (ADR-010)                */
 /* ------------------------------------------------------------------ */
 
-/** Thông tin đơn vị cho tri thức. Tên, số điện thoại, địa chỉ đều lấy từ UNIT — tri thức
- *  không gõ thẳng thứ gì, đổi đơn vị chỉ sửa UNIT. */
+/** Thông tin đơn vị cho tri thức — tri thức không gõ thẳng thứ gì. Số trực ban, email,
+ *  địa chỉ, đường dẫn, giờ làm việc: giá trị lãnh đạo đã sửa trên trang cán bộ (P150),
+ *  dự phòng thông tin gốc của bản build (UNIT) — cùng nguồn với chân trang, nút SOS. */
 function donViChoTroLy(): DonVi {
+  const dv = donViHienTai();
   return {
-    name: UNIT.name,
-    shortName: UNIT.shortName,
-    communeName: UNIT.communeName,
-    province: UNIT.province,
-    address: UNIT.address,
-    hotline: UNIT.hotline,
-    emergency: UNIT.emergency,
-    email: UNIT.email,
-    facebookUrl: UNIT.facebookUrl,
-    zaloGroupName: UNIT.zaloGroupName,
-    zaloJoinUrl: UNIT.zaloJoinUrl,
-    khuPho: UNIT.khuPho,
-    diaDanhCu: UNIT.diaDanhCu,
-    lichSuDiaBan: UNIT.lichSuDiaBan,
-    /* Giờ làm việc lấy đúng chữ trang Giới thiệu đang hiện: một nguồn, hai nơi không lệch nhau */
-    gioLamViec: VI['ab.thu2Thu6'],
-    gioLamViecEn: EN['ab.thu2Thu6'],
+    name: dv.name,
+    shortName: dv.shortName,
+    communeName: dv.communeName,
+    province: dv.province,
+    address: dv.address,
+    hotline: dv.hotline,
+    emergency: dv.emergency,
+    email: dv.email,
+    facebookUrl: dv.facebookUrl,
+    zaloGroupName: dv.zaloGroupName,
+    zaloJoinUrl: dv.zaloJoinUrl,
+    khuPho: dv.khuPho,
+    diaDanhCu: dv.diaDanhCu,
+    lichSuDiaBan: dv.lichSuDiaBan,
+    /* Giờ làm việc: đúng chữ trang Giới thiệu đang hiện (cùng quy tắc: lãnh đạo đặt giờ mới
+       mà chưa ghi tiếng Anh thì dùng bản tiếng Việt) */
+    gioLamViec: dv.gioLamViec ?? VI['ab.thu2Thu6'],
+    gioLamViecEn: dv.gioLamViec ? (dv.gioLamViecEn ?? dv.gioLamViec) : EN['ab.thu2Thu6'],
   };
 }
 
-let dangNap: Promise<TroLy> | null = null;
+type MoDunTroLy = [typeof import('../tro-ly/dong-co.js'), typeof import('../tro-ly/tri-thuc.js')];
+let dangNapMoDun: Promise<MoDunTroLy> | null = null;
+let banDangDung: { dv: DonViHienTai; troLy: TroLy } | null = null;
+/* Lần đầu mở khung mà thông tin đơn vị chưa về: chờ chừng này rồi dùng thông tin gốc */
+const HAN_CHO_DON_VI_MS = 1500;
 
 /**
  * Nạp bộ máy + tri thức. Nạp động (đoạn mã riêng) nên trang chỉ tải phần này khi bà con
  * mở khung trò chuyện — không làm nặng lần mở trang đầu.
+ * Tri thức dựng theo thông tin đơn vị đang dùng; thông tin lãnh đạo sửa về muộn (P150)
+ * thì lượt hỏi sau dựng lại — chatbox không đọc số trực ban cũ trong khi chân trang đã
+ * hiện số mới.
  */
-export function napTroLy(): Promise<TroLy> {
-  if (!dangNap) {
-    dangNap = Promise.all([import('../tro-ly/dong-co.js'), import('../tro-ly/tri-thuc.js')])
-      .then(([dongCo, triThuc]) => dongCo.taoTroLy(triThuc.taoTriThuc(donViChoTroLy())))
+export async function napTroLy(): Promise<TroLy> {
+  if (!dangNapMoDun) {
+    dangNapMoDun = Promise.all([import('../tro-ly/dong-co.js'), import('../tro-ly/tri-thuc.js')])
       .catch((e: unknown) => {
-        dangNap = null;   // tải hỏng giữa chừng (mất mạng): lần hỏi sau tải lại, không kẹt lỗi cũ
+        dangNapMoDun = null;   // tải hỏng giữa chừng (mất mạng): lần hỏi sau tải lại, không kẹt lỗi cũ
         throw e;
       });
   }
-  return dangNap;
+  await Promise.race([napDonVi(), new Promise((xong) => setTimeout(xong, HAN_CHO_DON_VI_MS))]);
+  const [dongCo, triThuc] = await dangNapMoDun;
+  const dv = donViHienTai();
+  if (!banDangDung || banDangDung.dv !== dv) {
+    banDangDung = { dv, troLy: dongCo.taoTroLy(triThuc.taoTriThuc(donViChoTroLy())) };
+  }
+  return banDangDung.troLy;
 }
 
 /**

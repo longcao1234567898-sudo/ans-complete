@@ -2,10 +2,10 @@
  * Trang "Giới thiệu": mục đích hệ thống, quy trình xử lý, cam kết bảo mật, liên hệ đơn vị.
  */
 import { motion } from 'framer-motion';
-import { Clock, Mail, MapPin, Phone, ShieldCheck, Siren, Sparkles, Workflow, PlayCircle } from 'lucide-react';
+import { CalendarDays, Clock, Mail, MapPin, Phone, ShieldCheck, Siren, Sparkles, Workflow, PlayCircle } from 'lucide-react';
 import { useNgonNgu } from '../i18n/useNgonNgu';
 import Card from '../components/common/Card';
-import { UNIT } from '../utils/constants';
+import { useDonVi } from '../services/donViService';
 import PageBackground from '../components/common/PageBackground';
 import Reveal from '../components/common/Reveal';
 
@@ -29,7 +29,14 @@ const PROCESS_STEPS = [
 ];
 
 export default function AboutPage() {
-  const { t } = useNgonNgu();
+  const { t, laTiengAnh } = useNgonNgu();
+  /* Địa chỉ, số trực ban, email, giờ làm việc, lịch tiếp dân: giá trị lãnh đạo đã sửa (P150) */
+  const dv = useDonVi();
+  /* Lãnh đạo đặt giờ làm việc mới mà chưa ghi bản tiếng Anh: hiện bản tiếng Việt — giờ
+     đúng mà chưa dịch còn hơn bản dịch đẹp của giờ cũ. */
+  const gioLamViec = dv.gioLamViec
+    ? (laTiengAnh ? (dv.gioLamViecEn ?? dv.gioLamViec) : dv.gioLamViec)
+    : t('ab.thu2Thu6');
   return (
     <>
       {/* Ảnh nền: di tích tiêu biểu của địa bàn */}
@@ -41,7 +48,7 @@ export default function AboutPage() {
         </span>
         <h1 className="text-2xl font-extrabold text-slate-800 dark:text-slate-100 sm:text-3xl">{t('ab.diemChamAnNinh')}</h1>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-          {t('ab.laKenhTiepNhan').replace('{don_vi}', UNIT.name)}
+          {t('ab.laKenhTiepNhan').replace('{don_vi}', dv.name)}
         </p>
 
         {/* XEM LẠI HƯỚNG DẪN — cho người lỡ bỏ qua vòng hướng dẫn lần đầu.
@@ -113,34 +120,44 @@ export default function AboutPage() {
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">{t('ab.diaChi')}</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{UNIT.address}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{dv.address}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">Hotline</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{UNIT.hotline}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{dv.hotline}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">Email</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{UNIT.email}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{dv.email}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
             <div>
               <p className="text-xs font-medium text-slate-400">{t('ab.gioLamViec')}</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{t('ab.thu2Thu6')}</p>
+              <p className="text-sm text-slate-700 dark:text-slate-200">{gioLamViec}</p>
             </div>
           </div>
+          {/* Chỉ hiện khi lãnh đạo đã ghi lịch trên trang cán bộ (P150) */}
+          {dv.lichTiepDan && (
+            <div className="flex items-start gap-3">
+              <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
+              <div>
+                <p className="text-xs font-medium text-slate-400">{t('ab.lichTiepDan')}</p>
+                <p className="text-sm text-slate-700 dark:text-slate-200">{dv.lichTiepDan}</p>
+              </div>
+            </div>
+          )}
         </Card>
         <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-700 dark:bg-red-900/10 dark:text-red-300">
           <Siren className="h-5 w-5 shrink-0" />
-          {t('ab.khanCap113').replace('113', UNIT.emergency)}
+          {t('ab.khanCap113').replace('113', dv.emergency)}
         </div>
       </section>
     </div>

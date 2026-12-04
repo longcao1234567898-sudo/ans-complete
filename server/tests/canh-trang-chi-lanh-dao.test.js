@@ -23,7 +23,7 @@ const q = BO_QUA ? {} : await import(goc('src/utils/quyenTrang.ts').href);
 
 test('trang chỉ lãnh đạo khớp các router máy chủ chỉ cho lãnh đạo', { skip: BO_QUA }, async () => {
   /* Router dùng router.use(authorize(...LANH_DAO)) -> trang giao diện của nó */
-  const TRANG_CUA_ROUTER = { logs: ['/quan-tri/nhat-ky'], reports: ['/quan-tri/bao-cao', '/quan-tri/ban-do'], 'cau-hinh-gui-ma': ['/quan-tri/gui-ma-xac-minh'] };
+  const TRANG_CUA_ROUTER = { logs: ['/quan-tri/nhat-ky'], reports: ['/quan-tri/bao-cao', '/quan-tri/ban-do'], 'cau-hinh-gui-ma': ['/quan-tri/gui-ma-xac-minh'], 'thong-tin-don-vi': ['/quan-tri/thong-tin-don-vi'] };
   for (const [router, cacTrang] of Object.entries(TRANG_CUA_ROUTER)) {
     const ma = await readFile(goc(`server/src/routes/admin/${router}.js`), 'utf8');
     assert.match(ma, /router\.use\(authorize\(\.\.\.LANH_DAO\)\)/, `routes/admin/${router}.js không còn chỉ cho lãnh đạo — sửa lại danh sách ở quyenTrang.ts`);
