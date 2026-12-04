@@ -48,8 +48,8 @@ function tinKhongTaiDuoc(en: boolean): Pick<ChatMessage, 'content' | 'lienKet'> 
   const trucBan = UNIT.hotline;
   return {
     content: en
-      ? `The assistant could not load — please check your connection and try again. To talk to an officer, call the duty desk **${trucBan}**. Emergencies: **${UNIT.emergency}**.`
-      : `Chưa tải được trợ lý — bà con kiểm tra mạng rồi hỏi lại. Cần người trả lời ngay: gọi trực ban **${trucBan}**. Khẩn cấp: **${UNIT.emergency}**.`,
+      ? `The support chatbox could not load — please check your connection and try again. To talk to an officer, call the duty desk **${trucBan}**. Emergencies: **${UNIT.emergency}**.`
+      : `Chưa tải được chatbox hỗ trợ — bà con kiểm tra mạng rồi hỏi lại. Cần người trả lời ngay: gọi trực ban **${trucBan}**. Khẩn cấp: **${UNIT.emergency}**.`,
     lienKet: [
       { nhan: en ? 'Call the duty desk' : 'Gọi trực ban', duong: `tel:${trucBan.replace(/[\s.]/g, '')}` },
       { nhan: en ? `Call ${UNIT.emergency}` : `Gọi ${UNIT.emergency}`, duong: `tel:${UNIT.emergency}` },

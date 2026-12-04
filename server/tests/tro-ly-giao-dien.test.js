@@ -78,3 +78,17 @@ test('mọi tham số đơn vị tri thức nhận được đều truyền từ
   const thieu = truong.filter((t) => !new RegExp(`^\\s*${t}:`, 'm').test(ham[1]));
   assert.deepEqual(thieu, [], 'tri thức có tham số này nhưng giao diện không truyền — câu trả lời sẽ thiếu thông tin đơn vị');
 });
+
+test('tên hiển thị là "Chatbox hỗ trợ" ở giao diện và trong lời bot tự xưng (P149)', async () => {
+  const chu = await doc('src/i18n/chu.ts');
+  assert.match(chu, /'tl\.ten':\s*'Chatbox hỗ trợ'/, 'tên khung tiếng Việt phải là "Chatbox hỗ trợ"');
+  assert.match(chu, /'tl\.ten':\s*'Support chatbox'/, 'tên khung tiếng Anh phải là "Support chatbox"');
+  /* Tên cũ còn sót ở chữ người dân đọc thì một trang hai tên — bà con tưởng hai thứ khác nhau */
+  const sai = [];
+  for (const p of ['src/i18n/chu.ts', 'src/tro-ly/tri-thuc.js', 'src/pages/HomePage.tsx', 'src/hooks/useChat.ts']) {
+    /* Cụm nhận diện ['trợ lý ảo', 3] được giữ: bà con quen miệng vẫn gõ tên cũ, bot vẫn phải hiểu */
+    const ma = boChuThich(await doc(p)).replace(/\['[^'\]]*',\s*[\d.]+\]/g, '');
+    for (const m of ma.match(/[^\n]{0,40}(trợ lý ảo|virtual assistant)[^\n]{0,20}/gi) ?? []) sai.push(`${p}: ${m.trim()}`);
+  }
+  assert.deepEqual(sai, []);
+});

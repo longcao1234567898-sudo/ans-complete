@@ -86,12 +86,12 @@ export const BO_CAU_HOI = {
   'tim-nguoi-lac': ['bà tôi bị lẫn đi lạc từ chiều', 'con tôi đi học chưa về nhà', 'báo mất tích người thân thế nào'],
   'tai-nan-giao-thong': ['tôi bị xe tông rồi bỏ chạy', 'thấy tai nạn giao thông phải gọi ai', 'va chạm xe máy thì xử lý sao'],
 
-  'chao-hoi': ['xin chào', 'chao ban', 'alo', 'chào trợ lý', 'có ai không', 'giúp tôi với', 'bạn giúp được gì'],
+  'chao-hoi': ['xin chào', 'chao ban', 'alo', 'chào trợ lý', 'chào chatbox', 'có ai không', 'giúp tôi với', 'bạn giúp được gì'],
   'cam-on': ['cảm ơn', 'cam on nhieu', 'ok cảm ơn bạn', 'tks', 'hiểu rồi'],
   'tam-biet': ['tạm biệt', 'bye', 'bye bye'],
-  'tro-ly-la-ai': ['bạn là ai', 'ban la nguoi that hay may', 'có phải robot không', 'tôi muốn nói chuyện với người thật', 'who are you'],
-  'tro-ly-luu-gi': ['trợ lý có lưu câu hỏi của tôi không', 'xoá cuộc trò chuyện thế nào', 'câu hỏi có bị gửi đi đâu không'],
-  'phan-nan-tro-ly': ['trả lời sai rồi', 'bot ngu thế', 'bạn không hiểu gì cả', 'vô dụng quá'],
+  'tro-ly-la-ai': ['bạn là ai', 'ban la nguoi that hay may', 'có phải robot không', 'tôi muốn nói chuyện với người thật', 'who are you', 'bạn là chatbox à', 'chatbox hỗ trợ là người thật hay máy'],
+  'tro-ly-luu-gi': ['trợ lý có lưu câu hỏi của tôi không', 'chatbox có lưu câu hỏi của tôi không', 'xoá cuộc trò chuyện thế nào', 'câu hỏi có bị gửi đi đâu không'],
+  'phan-nan-tro-ly': ['trả lời sai rồi', 'chatbox trả lời sai rồi', 'bot ngu thế', 'bạn không hiểu gì cả', 'vô dụng quá'],
 
   'gioi-thieu-he-thong': ['trang web này dùng để làm gì', 'điểm chạm an ninh là gì', 'trang này có những chức năng gì', 'web nay de lam gi'],
   'trang-that-gia': ['trang này có phải lừa đảo không', 'làm sao biết web này của công an thật', 'đây có phải trang chính thức không'],

@@ -116,7 +116,7 @@ cd server && node scripts-create-admin.js "<mật khẩu ≥ 12 ký tự: chữ 
 ### Công khai (người dân)
 - Gửi ý kiến/tố giác — ẩn danh hoặc có danh tính, xác thực bằng **OTP gửi qua email** trước khi backend nhận (`/api/otp`), kèm mức độ khẩn cấp (bình thường/quan trọng/khẩn cấp).
 - Lá chắn nội dung 2 lớp phía trình duyệt (`src/utils/security.ts`) + kiểm tra lại phía server.
-- Trợ lý ảo hỏi đáp — bộ tri thức soạn sẵn về cách dùng trang, chạy ngay trên trình duyệt (`src/tro-ly/`); câu hỏi không rời máy, không gọi dịch vụ AI nào ([ADR-010](docs/adr/010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md)).
+- **Chatbox hỗ trợ** (hỏi đáp) — bộ tri thức soạn sẵn về cách dùng trang, chạy ngay trên trình duyệt (`src/tro-ly/`); câu hỏi không rời máy, không gọi dịch vụ AI nào ([ADR-010](docs/adr/010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md)).
 - Tra cứu tiến độ bằng mã 6 ký tự.
 - Phòng trao đổi với cán bộ (vào bằng mã PIN). Cán bộ nhắn thì báo cho người dân qua thông báo của trình duyệt: khi trang còn mở (không cần cấu hình), và — nếu người dân tự bật — cả khi đã đóng trang (Web Push, cần `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` ở cả hai máy chủ, tạo bằng `npm run tao-khoa-vapid`; [ADR-009](docs/adr/009-bao-nguoi-dan-khi-can-bo-nhan-web-push.md)).
 - Tin tức đơn vị.

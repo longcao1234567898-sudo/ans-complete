@@ -351,7 +351,7 @@ tay:
 
 - Ô **"Tôi không phải người máy"** không hiện trong bản quay. Lời đọc vẫn nhắc ở bước 4.
 - Khung trợ lý ở cảnh 12 quay trước P148: tên khung "Trợ lý AI", câu gợi ý cũ, lời đáp là câu soạn
-  sẵn của bản chạy thử. Từ P148 trang thật ghi **"Trợ lý ảo"**, trả lời bằng bộ tri thức soạn sẵn chạy
+  sẵn của bản chạy thử. Từ P149 trang thật ghi **"Chatbox hỗ trợ"**, trả lời bằng bộ tri thức soạn sẵn chạy
   ngay trên máy (ADR-010) — câu gợi ý, câu chữ khác video; lời dặn "đừng kể vào ô trợ lý" vẫn đúng.
 - Số liệu bản đồ an ninh và ba điểm đen giao thông là **mẫu** (cảnh 17, 18).
 

@@ -116,7 +116,7 @@ export function taoTriThuc(DV) {
         return ngu.co('pin', 'mã', 'otp', 'code', 'xác minh', 'xác nhận', 'mật khẩu')
           && !ngu.co('đồng', 'triệu', 'nghìn', 'ngàn', 'vnd', 'tiền');
       },
-      dap: `**Bà con đừng gõ mã PIN hay mã xác minh vào bất kỳ ô trò chuyện nào**, kể cả ô này. Trợ lý không cần và không dùng các mã đó.
+      dap: `**Bà con đừng gõ mã PIN hay mã xác minh vào bất kỳ ô trò chuyện nào**, kể cả ô này. Chatbox không cần và không dùng các mã đó.
 
 - **Mã PIN 6 số** chỉ nhập ở khung **"Trao đổi thêm với cán bộ"** (trang Tra cứu) để vào phòng trao đổi.
 - **Mã xác minh 6 số** (gửi qua Zalo/SMS) chỉ nhập ở bước 4 khi gửi ý kiến.
@@ -130,7 +130,7 @@ Cán bộ công an **không bao giờ** hỏi các mã này qua điện thoại 
       id: 'ma-trong-cau',
       hoi: 'Xem giúp tôi hồ sơ theo mã tra cứu',
       batBuoc: ({ goc }) => Boolean(timMaTraCuu(goc)),
-      dap: ({ goc }) => `Trợ lý **không xem được hồ sơ** — tôi chỉ hướng dẫn cách dùng trang. Bà con bấm nút bên dưới để mở trang Tra cứu với mã **${timMaTraCuu(goc)}**, trang sẽ hiện trạng thái xử lý.
+      dap: ({ goc }) => `Chatbox **không xem được hồ sơ** — tôi chỉ hướng dẫn cách dùng trang. Bà con bấm nút bên dưới để mở trang Tra cứu với mã **${timMaTraCuu(goc)}**, trang sẽ hiện trạng thái xử lý.
 
 Nhắc bà con: chỉ cần mã tra cứu để xem tiến độ. **Mã PIN thì giữ riêng**, không gửi cho ai.`,
       link: ({ goc }) => [{ nhan: `Tra cứu mã ${timMaTraCuu(goc)}`, nhanEn: `Track code ${timMaTraCuu(goc)}`, duong: `${TRANG.traCuu}?ma=${timMaTraCuu(goc)}` }],
@@ -361,17 +361,17 @@ Xe gây tai nạn đã bỏ chạy: ghi nhớ biển số, màu xe, hướng ch�
       hoiEn: 'Hello',
       tu: [
         ['cho hỏi', 1.5], ['hỏi chút', 1.5], ['cho hỏi chút', 1.5], ['em ơi', 1.5], ['anh ơi', 1.5], ['ad ơi', 2],
-        ['xin chào', 3], ['chào bạn', 3], ['chào trợ lý', 3], ['chào em', 3], ['chào anh', 3], ['chào chị', 3], ['chào ad', 3],
+        ['xin chào', 3], ['chào bạn', 3], ['chào trợ lý', 3], ['chào chatbox', 3], ['chào em', 3], ['chào anh', 3], ['chào chị', 3], ['chào ad', 3],
         ['chào', 2], ['alo', 2], ['hello', 3], ['hi', 2], ['hey', 2], ['good morning', 3], ['chào buổi sáng', 3], ['có ai không', 3], ['có ai ở đó không', 3],
         ['giúp tôi', 1.5], ['giúp mình', 1.5], ['giúp em', 1.5], ['giúp với', 1.5], ['cần giúp', 1.5], ['cần hỗ trợ', 1.5], ['help', 1.5],
         ['bạn giúp được gì', 4], ['hỏi được gì', 4], ['bạn làm được gì', 4], ['what can you do', 4],
       ],
       mau: ['Xin chào', 'Chào em', 'Hi bạn', 'Alo alo', 'Chào buổi sáng', 'Hello ad', 'Chào bạn', 'Xin chào trợ lý', 'Alo có ai không', 'Chào buổi tối'],
       tru: ['dịch', 'câu hello', 'nghĩa là', 'vĩnh biệt', 'từ biệt', 'trăn trối', 'trăng trối'],
-      dap: `Chào bà con! Tôi là **trợ lý ảo của ${ten}**. Tôi hướng dẫn cách dùng trang web: gửi ý kiến, gửi ẩn danh, tra cứu kết quả, mã PIN và phòng trao đổi, bảo mật thông tin, cảnh giác lừa đảo, số điện thoại cần gọi…
+      dap: `Chào bà con! Tôi là **chatbox hỗ trợ của ${ten}**. Tôi hướng dẫn cách dùng trang web: gửi ý kiến, gửi ẩn danh, tra cứu kết quả, mã PIN và phòng trao đổi, bảo mật thông tin, cảnh giác lừa đảo, số điện thoại cần gọi…
 
 Bà con cứ gõ câu hỏi tự nhiên, **không cần dấu**. Việc khẩn cấp xin gọi ngay **113**.`,
-      dapEn: `Hello! I'm the **virtual assistant of ${ten}**. I can explain how to use this website: sending feedback or a crime report, staying anonymous, tracking your case, the PIN chat room, privacy, scams and who to call. In an emergency, call **113** now.`,
+      dapEn: `Hello! I'm the **support chatbox of ${ten}**. I can explain how to use this website: sending feedback or a crime report, staying anonymous, tracking your case, the PIN chat room, privacy, scams and who to call. In an emergency, call **113** now.`,
       them: ['gui-y-kien', 'gui-an-danh', 'tra-cuu'],
     },
     {
@@ -403,32 +403,32 @@ Bà con cứ gõ câu hỏi tự nhiên, **không cần dấu**. Việc khẩn c
       tu: [
         ['máy hay người', 4], ['người hay máy', 4],
         ['bạn là ai', 4], ['em là ai', 3], ['mày là ai', 3], ['ai đang trả lời', 4], ['người thật', 3], ['người hay máy', 4], ['là máy à', 3],
-        ['có phải ai không', 3], ['trí tuệ nhân tạo', 3], ['chatbot', 3], ['chat bot', 3], ['robot', 3], ['trợ lý ảo', 3],
+        ['có phải ai không', 3], ['trí tuệ nhân tạo', 3], ['chatbot', 3], ['chat bot', 3], ['robot', 3], ['trợ lý ảo', 3], ['chatbox', 3], ['chat box', 3],
         ['nói chuyện với cán bộ', 3], ['gặp cán bộ', 3], ['gặp người thật', 4], ['who are you', 4], ['are you a bot', 4], ['are you human', 4],
       ],
       tru: ['không phải robot', 'không phải người máy', 'bấm không được', 'tích', 'lưu'],
       mau: ['Bạn là ai', 'Bạn là người hay máy', 'Đây là cán bộ trả lời hay máy trả lời', 'Bạn có phải AI không', 'Tôi đang chat với ai', 'Are you a bot', 'Đang nói chuyện với người hay máy', 'Bạn có phải công an không', 'Ai đang trả lời tôi vậy', 'Bạn là chatbot à'],
-      dap: `Tôi là **trợ lý ảo** của ${ten} — **không phải cán bộ, cũng không phải người thật**. Tôi trả lời theo bộ thông tin soạn sẵn về cách dùng trang web, chạy ngay trên máy của bà con.
+      dap: `Tôi là **chatbox hỗ trợ** của ${ten} — **không phải cán bộ, cũng không phải người thật**. Tôi trả lời theo bộ thông tin soạn sẵn về cách dùng trang web, chạy ngay trên máy của bà con.
 
 Tôi **không xem được hồ sơ**, **không nhận tin báo** và **không chuyển lời** cho cán bộ.
 - Muốn trao đổi với cán bộ về việc đã gửi: vào **Tra cứu** → nhập mã → **"Trao đổi thêm với cán bộ"** bằng mã PIN.
 - Muốn nói chuyện trực tiếp: gọi trực ban **${trucBan}** (24/24).`,
-      dapEn: `I'm the website's **virtual assistant**, not an officer or a human. I answer from pre-written information about how to use the site and run entirely on your device. I can't see case files, accept reports or pass messages to officers. To talk to an officer, call the duty desk **${trucBan}**.`,
+      dapEn: `I'm the website's **support chatbox**, not an officer or a human. I answer from pre-written information about how to use the site and run entirely on your device. I can't see case files, accept reports or pass messages to officers. To talk to an officer, call the duty desk **${trucBan}**.`,
       link: [GOI_TRUC_BAN],
       them: ['tro-ly-luu-gi', 'phong-trao-doi'],
     },
     {
       id: 'tro-ly-luu-gi',
-      hoi: 'Trợ lý có lưu câu hỏi của tôi không?',
+      hoi: 'Chatbox có lưu câu hỏi của tôi không?',
       tu: [
         ['ghi lại', 3], ['ghi lại những gì', 4], ['những gì tôi nói', 4], ['những gì tôi hỏi', 4], ['nhớ những gì', 3],
         ['lưu lại', 3], ['có lưu', 3], ['lưu + hỏi', 4], ['lưu + câu hỏi', 4], ['lưu + trò chuyện', 4], ['lịch sử trò chuyện', 4], ['lịch sử chat', 4], ['xoá lịch sử', 4], ['xóa lịch sử', 4], ['do you store', 4], ['do you save', 4], ['chat history', 4],
         ['lưu câu hỏi', 4], ['lưu tin nhắn', 3], ['lưu cuộc trò chuyện', 4], ['ghi lại câu hỏi', 4], ['ai đọc được', 3],
         ['xoá hội thoại', 4], ['xóa hội thoại', 4], ['xoá cuộc trò chuyện', 4], ['xoá tin nhắn với trợ lý', 4], ['gửi đi đâu', 3],
-        ['trợ lý có lưu', 4], ['câu hỏi có bị gửi', 4], ['google có đọc', 3],
+        ['trợ lý có lưu', 4], ['chatbox có lưu', 4], ['câu hỏi có bị gửi', 4], ['google có đọc', 3],
       ],
       mau: ['Bạn có lưu câu hỏi của tôi không', 'Cuộc trò chuyện này có ai xem không', 'Những gì tôi hỏi có gửi cho công an không', 'Làm sao xoá lịch sử trò chuyện', 'Tin nhắn với trợ lý được lưu ở đâu', 'Do you save my messages', 'Bạn có lưu lại tin nhắn của tôi không', 'Câu hỏi của tôi có ai đọc không', 'Xoá cuộc trò chuyện này thế nào', 'Lịch sử chat lưu ở đâu'],
-      dap: `**Không.** Trợ lý chạy ngay trên trình duyệt của bà con: câu hỏi **không gửi lên máy chủ**, không gửi cho dịch vụ nào bên ngoài, cán bộ không đọc được.
+      dap: `**Không.** Chatbox chạy ngay trên trình duyệt của bà con: câu hỏi **không gửi lên máy chủ**, không gửi cho dịch vụ nào bên ngoài, cán bộ không đọc được.
 
 Cuộc trò chuyện chỉ giữ tạm trong thẻ trình duyệt đang mở để bà con xem lại, **đóng thẻ là mất**. Muốn xoá ngay, bấm biểu tượng **thùng rác** ở đầu khung trò chuyện — nên làm khi dùng máy chung.
 
@@ -438,19 +438,19 @@ Dù vậy, đừng gõ mã PIN, mật khẩu hay chi tiết tố giác vào đâ
     },
     {
       id: 'phan-nan-tro-ly',
-      hoi: 'Trợ lý trả lời không đúng ý tôi',
+      hoi: 'Chatbox trả lời không đúng ý tôi',
       tu: [
         ['không đúng gì', 4], ['trả lời sai', 4],
         ['như không trả lời', 4], ['trả lời cho có', 4], ['chẳng trả lời', 3],
         ['chẳng liên quan', 4], ['không liên quan', 3], ['lạc đề', 4], ['không đúng câu hỏi', 4], ['không phải cái tôi hỏi', 4], ['không phải ý tôi', 4], ['sai bét', 4], ['trả lời gì vậy', 3], ['chả hiểu', 3], ['không giúp ích', 4], ['irrelevant', 4],
         ['ngu quá', 4], ['trả lời ngu', 4], ['!ngu', 2], ['trả lời dở', 4], ['trả lời lung tung', 4], ['lung tung', 3], ['không giúp được gì', 4], ['chẳng giúp được gì', 4], ['không trả lời đúng', 4], ['you are useless', 4], ['stupid', 3], ['not helpful', 4],
         ['trả lời sai', 4], ['trả lời không đúng', 4], ['không đúng ý', 3], ['không hiểu gì', 3], ['bạn không hiểu', 3], ['vô dụng', 3],
-        ['bot ngu', 4], ['trợ lý ngu', 4], ['ngu thế', 3], ['đồ ngu', 3], ['dở quá', 3], ['tệ quá', 3], ['hỏi một đằng', 4], ['vớ vẩn', 3],
+        ['bot ngu', 4], ['trợ lý ngu', 4], ['chatbox ngu', 4], ['ngu thế', 3], ['đồ ngu', 3], ['dở quá', 3], ['tệ quá', 3], ['hỏi một đằng', 4], ['vớ vẩn', 3],
         ['dm', 2], ['dcm', 3], ['vcl', 3], ['vkl', 3], ['clgt', 3], ['useless', 3], ['wrong answer', 4],
       ],
       mau: ['Trả lời sai rồi', 'Bạn không hiểu câu tôi hỏi', 'Hỏi gì cũng không trả lời được', 'Trợ lý vô dụng quá', 'Không phải ý tôi', 'Trả lời không đúng trọng tâm', 'Bạn trả lời không đúng', 'Không hiểu ý tôi gì cả', 'Trả lời vớ vẩn', 'Hỏi một đằng trả lời một nẻo'],
       tru: ['cán bộ'],
-      dap: `Xin lỗi bà con, tôi chỉ là trợ lý ảo trả lời theo bộ thông tin soạn sẵn nên có lúc chưa hiểu đúng ý.
+      dap: `Xin lỗi bà con, tôi chỉ là chatbox hỗ trợ trả lời theo bộ thông tin soạn sẵn nên có lúc chưa hiểu đúng ý.
 
 Bà con thử hỏi ngắn gọn hơn, mỗi lần **một việc** (ví dụ: "mất mã PIN", "gửi ẩn danh", "tra cứu ở đâu"). Muốn gặp người thật: gọi trực ban **${trucBan}**. Góp ý cho trang web thì gửi ở mục **Gửi ý kiến**, nhóm **Đề xuất, thắc mắc**.`,
       link: [GOI_TRUC_BAN],
@@ -471,7 +471,7 @@ Bà con thử hỏi ngắn gọn hơn, mỗi lần **một việc** (ví dụ: "
         ['hộp thư an ninh', 4], ['có những chức năng gì', 4], ['làm được gì', 3], ['giới thiệu', 2], ['của ai', 2],
         ['what is this website', 4], ['what is this site', 4], ['what can i do here', 4],
       ],
-      tru: ['official', 'có thật', 'trợ lý', 'bạn là ai'],
+      tru: ['official', 'có thật', 'trợ lý', 'chatbox', 'bạn là ai'],
       mau: ['Trang này dùng để làm gì', 'Đây là trang gì vậy', 'Trang web này có những chức năng gì', 'Ai quản lý trang này', 'Trang này giúp được gì cho người dân', 'What is this website for', 'Trang này để làm gì', 'Web này của cơ quan nào', 'Ở đây làm được những gì', 'Giới thiệu về trang này', 'Tôi có thể báo những việc gì ở đây', 'Điểm Chạm An Ninh là gì', 'Trang này giúp được gì cho dân'],
       dap: `**Điểm Chạm An Ninh** là kênh tiếp nhận ý kiến, phản ánh, kiến nghị và **tố giác tội phạm** trực tuyến của **${ten}**. Bà con dùng được trên điện thoại, không cần tài khoản:
 - **Gửi ý kiến** — 5 bước, khoảng 1 phút; tố giác có thể **gửi ẩn danh**
@@ -661,7 +661,7 @@ Trên iPhone, muốn nhận thông báo khi cán bộ nhắn lúc đã đóng tr
       mau: ['Có bản tiếng Anh không', 'Đổi ngôn ngữ ở đâu', 'Người nước ngoài có dùng được không', 'Do you speak English', 'Change language to English', 'Đổi sang tiếng Anh', 'Người nước ngoài dùng được không', 'Can I use English'],
       dap: `Có. Trang có **tiếng Việt** và **English** cho phần dành cho người dân. Bấm nút **English** ở đầu trang (trên điện thoại: trong menu ba gạch ở góc trên) để đổi; bấm **Tiếng Việt** để đổi lại.
 
-Người nước ngoài sinh sống, làm việc trên địa bàn cũng gửi ý kiến, tố giác được như người Việt. Trợ lý cũng hiểu một số câu hỏi tiếng Anh.`,
+Người nước ngoài sinh sống, làm việc trên địa bàn cũng gửi ý kiến, tố giác được như người Việt. Chatbox cũng hiểu một số câu hỏi tiếng Anh.`,
       dapEn: `Yes. The citizen pages are available in **Vietnamese** and **English**. Tap **English** at the top of the page (on phones: in the ☰ menu). Foreign residents can send feedback and crime reports just like Vietnamese citizens. I understand basic questions in English.`,
       them: ['gui-y-kien', 'tra-cuu'],
     },
@@ -1344,7 +1344,7 @@ Bà con **vẫn nhận mã tra cứu và mã PIN** để theo dõi và trao đ�
         ['mã hoá', 3], ['mã hóa', 3], ['dữ liệu của tôi', 4], ['ai biết', 2], ['bị lộ số điện thoại', 4], ['privacy', 4], ['is my data safe', 4],
         ['information safe', 4], ['data safe', 4], ['my information', 3], ['my data', 3],
       ],
-      tru: ['ẩn danh', 'xoá', 'xóa', 'trợ lý'],
+      tru: ['ẩn danh', 'xoá', 'xóa', 'trợ lý', 'chatbox'],
       mau: ['Thông tin cá nhân có được bảo mật không', 'Số điện thoại tôi có bị lộ không', 'Dữ liệu được bảo vệ thế nào', 'Có ai bán thông tin của tôi không', 'Is my data safe', 'Thông tin của tôi có bị lộ không', 'Số điện thoại có bị công khai không', 'Dữ liệu cá nhân được bảo vệ thế nào'],
       dap: `Thông tin của bà con được bảo vệ nhiều lớp:
 - **Họ tên, số điện thoại được mã hoá** (chuẩn AES-256) trước khi lưu — kể cả cơ sở dữ liệu bị xâm nhập cũng không đọc được.
@@ -1444,7 +1444,7 @@ Tin **ẩn danh** thì không có gì để xoá — hệ thống vốn không l
       mau: ['Có dùng AI đọc đơn không', 'Phân loại bằng máy hay bằng người', 'Đơn có gửi ra nước ngoài không', 'Có AI đọc đơn không', 'Nội dung có gửi cho Google không', 'Phân loại bằng máy hay người', 'Có dùng ChatGPT không'],
       dap: `**Không.** Nội dung bà con gửi được phân loại bằng **bộ từ khoá nghiệp vụ chạy ngay trong hệ thống** của đơn vị — **KHÔNG gửi sang dịch vụ AI bên ngoài** nào. Hệ thống chỉ ra đúng cụm từ nó bắt được, nên cán bộ và bà con đều thấy vì sao nó xếp như vậy.
 
-Trợ lý hỏi đáp này cũng **không dùng dịch vụ AI bên ngoài**: câu trả lời soạn sẵn, chạy ngay trên máy bà con, không đọc được hồ sơ đã gửi.`,
+Chatbox hỗ trợ này cũng **không dùng dịch vụ AI bên ngoài**: câu trả lời soạn sẵn, chạy ngay trên máy bà con, không đọc được hồ sơ đã gửi.`,
       them: ['buoc-phan-tich', 'tro-ly-luu-gi'],
     },
 
@@ -1620,7 +1620,7 @@ Bà con có thêm thông tin, chứng cứ thì **gửi ý kiến mới**, ghi r
       tru: ['dữ liệu', 'thông tin cá nhân'],
       dap: `Danh sách mã đã gửi chỉ lưu trên máy của bà con, không ai khác xem được qua mạng. Nhưng **dùng máy chung** (máy cơ quan, tiệm net, điện thoại mượn) thì nên dọn:
 - Trang **Tra cứu**: bấm **X** từng mã, hoặc **"Xoá hết"**.
-- Khung trợ lý: bấm biểu tượng **thùng rác** để xoá cuộc trò chuyện.
+- Khung chatbox: bấm biểu tượng **thùng rác** để xoá cuộc trò chuyện.
 - Có tin chờ gửi lúc mất mạng mà không gửi nữa: bấm **"Xoá tin chờ"**.
 - Thông báo khi đóng trang đã bật thì bấm **Tắt** trong phòng trao đổi.`,
       link: [MO_TRA_CUU],
@@ -2001,7 +2001,7 @@ Street lights, road surfaces, trees, rubbish and public buildings are usually ha
       tru: ['đóng tiền', 'mất phí', 'tốn tiền', 'trả tiền', 'nộp tiền', 'tình hình', 'thống kê', 'bản đồ', 'nộp lại', 'giao nộp', 'súng săn', 'nộp súng', 'đem nộp', 'mang nộp', 'có biết tôi', 'biết tôi báo', 'biết ai báo', 'không bị trộm', 'tránh bị trộm', 'cách bảo vệ', 'bị chặn', 'phòng ngừa', 'phòng chống', 'cách chống', 'bị lừa', 'tố giác khác', 'tố giác và tố cáo', 'tố giác là gì', 'lộ tên', 'giấu tên', 'ẩn danh', 'lộ danh tính',
         'giao nộp', 'chơi đá bóng', 'chơi đá banh', 'chơi đá cầu', 'súng nước'],
       mau: ['Tố giác tội phạm', 'Báo trộm cắp', 'Tố giác đánh bạc', 'Phát hiện tội phạm thì báo ở đâu', 'Report a crime', 'Báo có người bán ma tuý', 'Tố giác ổ cờ bạc', 'Báo bị trộm xe', 'Trình báo bị đánh', 'Hàng xóm tôi bán ma tuý', 'Khu tôi có ổ cờ bạc', 'Nhà tôi vừa mất trộm xe máy tối qua', 'Tôi muốn tố giác một người buôn hàng cấm', 'Vụ đánh nhau hôm qua tôi muốn báo', 'Tôi bị đe doạ qua tin nhắn'],
-      dap: `Trợ lý **không nhận tin báo** — bà con gửi qua mục **Gửi ý kiến**, chọn nhóm **Tố giác tin báo**, để có **mã tra cứu** và được cán bộ xác minh, xử lý:
+      dap: `Chatbox **không nhận tin báo** — bà con gửi qua mục **Gửi ý kiến**, chọn nhóm **Tố giác tin báo**, để có **mã tra cứu** và được cán bộ xác minh, xử lý:
 - Kể rõ **thời gian, địa điểm, sự việc, đặc điểm người liên quan** (biển số xe, quần áo, hướng đi…), kèm ảnh nếu có.
 - Nhóm này **gửi ẩn danh được** — không cần tên, số điện thoại; cán bộ không xem được danh tính.
 
@@ -2294,7 +2294,7 @@ Biết người tàng trữ, mua bán trái phép: báo qua **Gửi ý kiến** 
       ],
       tru: ['cắt tóc', 'chức năng', 'trang web', 'nên có', 'khám', 'bệnh', 'bác sĩ', 'bệnh viện', 'nha khoa', 'spa', 'nhà hàng', 'căn cước', 'tạm trú', 'thường trú', 'lý lịch', 'đăng ký xe', 'phạt'],
       mau: ['Dịch vụ công trực tuyến', 'Thủ tục hành chính khác', 'Xin giấy xác nhận', 'Hồ sơ cần những gì', 'Làm thủ tục ở đâu'],
-      dap: `Trợ lý chỉ hướng dẫn chung, **không tiếp nhận hồ sơ** và không nắm được giấy tờ, lệ phí của từng trường hợp — quy định có thể thay đổi. Bà con:
+      dap: `Chatbox chỉ hướng dẫn chung, **không tiếp nhận hồ sơ** và không nắm được giấy tờ, lệ phí của từng trường hợp — quy định có thể thay đổi. Bà con:
 - Tra thủ tục, nộp trực tuyến trên **Cổng dịch vụ công quốc gia** (dichvucong.gov.vn) hoặc ứng dụng **VNeID**.
 - Gọi trực ban **${trucBan}**, hoặc đến trụ sở ${ten}${DV.gioLamViec ? ` (${DV.gioLamViec})` : ''}.
 - Muốn hỏi bằng văn bản: **Gửi ý kiến** → nhóm **Đề xuất, thắc mắc**.`,
@@ -2307,7 +2307,7 @@ Biết người tàng trữ, mua bán trái phép: báo qua **Gửi ý kiến** 
     /* ===================================================================== */
     {
       id: 'nho-chuyen-loi',
-      hoi: 'Nhờ trợ lý chuyển lời, bảo cán bộ gọi lại cho tôi?',
+      hoi: 'Nhờ chatbox chuyển lời, bảo cán bộ gọi lại cho tôi?',
       tu: [
         ['báo cho anh', 3], ['báo cho cán bộ', 4], ['báo cho cảnh sát khu vực', 4], ['nhắn với', 3],
         ['gọi lại cho tôi', 4], ['gọi cho tôi', 4], ['liên hệ lại với tôi', 4], ['liên hệ với tôi', 4], ['chuyển lời', 4], ['nhắn giúp', 4],
@@ -2316,7 +2316,7 @@ Biết người tàng trữ, mua bán trái phép: báo qua **Gửi ý kiến** 
       ],
       tru: ['có ai gọi lại', 'có gọi lại không', 'có ai', 'công khai', 'bị lộ', 'có bị', 'có biết'],
       mau: ['Nhắn cán bộ gọi lại cho tôi', 'Bảo cán bộ khu vực liên hệ tôi', 'Nhờ chuyển lời cho cán bộ', 'Bảo cán bộ gọi lại', 'Nhắn cán bộ giùm tôi'],
-      dap: `Trợ lý **không chuyển được lời nhắn hay số điện thoại** cho cán bộ — những gì bà con gõ ở đây chỉ nằm trên máy của bà con. Muốn cán bộ liên hệ:
+      dap: `Chatbox **không chuyển được lời nhắn hay số điện thoại** cho cán bộ — những gì bà con gõ ở đây chỉ nằm trên máy của bà con. Muốn cán bộ liên hệ:
 - **Gửi ý kiến** và điền số điện thoại ở **bước 4** (cán bộ dùng số đó để phản hồi).
 - Việc đã gửi: nhắn trong **phòng trao đổi** (Tra cứu → mã → mã PIN).
 - Cần ngay: gọi trực ban **${trucBan}**; khẩn cấp **113**.`,
@@ -2344,9 +2344,9 @@ Biết người tàng trữ, mua bán trái phép: báo qua **Gửi ý kiến** 
     ],
     hoiLaiMoDau: 'Có phải bà con muốn hỏi một trong những việc dưới đây? Bấm vào câu gần đúng nhất, hoặc gõ lại câu hỏi ngắn gọn hơn.',
     hoiLaiMoDauEn: 'Did you mean one of these? Tap the closest one, or rephrase your question.',
-    ngoaiPhamVi: `Xin lỗi bà con, câu này **nằm ngoài những gì tôi được soạn để trả lời**. Tôi là trợ lý ảo của ${ten}, chỉ hướng dẫn cách dùng trang web: gửi ý kiến, tố giác, gửi ẩn danh, tra cứu, mã PIN, bảo mật, cảnh giác lừa đảo, số điện thoại cần gọi.
+    ngoaiPhamVi: `Xin lỗi bà con, câu này **nằm ngoài những gì tôi được soạn để trả lời**. Tôi là chatbox hỗ trợ của ${ten}, chỉ hướng dẫn cách dùng trang web: gửi ý kiến, tố giác, gửi ẩn danh, tra cứu, mã PIN, bảo mật, cảnh giác lừa đảo, số điện thoại cần gọi.
 
 Việc cần người thật trả lời: gọi trực ban **${trucBan}**. Khẩn cấp: **113**.`,
-    ngoaiPhamViEn: `Sorry, that's outside what I can answer. I'm the virtual assistant of ${ten} and only explain how to use this website. For anything else, call the duty desk **${trucBan}**. Emergencies: **113**.`,
+    ngoaiPhamViEn: `Sorry, that's outside what I can answer. I'm the support chatbox of ${ten} and only explain how to use this website. For anything else, call the duty desk **${trucBan}**. Emergencies: **113**.`,
   };
 }

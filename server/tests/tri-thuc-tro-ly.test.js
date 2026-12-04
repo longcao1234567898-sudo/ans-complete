@@ -93,11 +93,11 @@ describe('K2 — không mô tả việc phân loại là do AI làm', () => {
   test('nói rõ nội dung không gửi ra dịch vụ AI bên ngoài — kể cả trợ lý này', () => {
     const d = dapCua('phan-loai-khong-dung-ai');
     assert.match(d, /KHÔNG gửi sang dịch vụ AI bên ngoài/);
-    assert.match(d, /Trợ lý hỏi đáp này cũng \*\*không dùng dịch vụ AI bên ngoài/);
+    assert.match(d, /Chatbox hỗ trợ này cũng \*\*không dùng dịch vụ AI bên ngoài/);
   });
 
   test('không câu nào nhắc Gemini hay nói trợ lý là AI', () => {
-    khongCo(/gemini|google ai|trợ lý (AI|trí tuệ nhân tạo)/i, 'trợ lý không còn dùng dịch vụ AI nào');
+    khongCo(/gemini|google ai|(trợ lý|chatbox) (AI|trí tuệ nhân tạo)/i, 'trợ lý không còn dùng dịch vụ AI nào');
   });
 });
 
