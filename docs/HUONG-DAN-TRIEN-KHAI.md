@@ -684,6 +684,28 @@ hết — máy chủ tự xoá khi hãng báo lỗi; người dân muốn nhận
 **Tắt hẳn:** xoá ba dòng `VAPID_*` ở cả hai tệp rồi khởi động lại — nút bật mức hai biến mất; địa chỉ
 đã lưu vẫn tự xoá theo hạn (vòng dọn chạy cả khi tính năng tắt).
 
+### B9e. Số trực ban, giờ làm việc, Zalo, Facebook, web — sửa trên trang cán bộ (P150)
+
+Cần `nang_cap_v42.sql` đã chạy (cùng bảng `cau_hinh` với mục đổi kênh gửi mã ở B9c). Không cần
+biến môi trường, không cần build lại giao diện. Chưa chạy v42 thì trang người dân dùng thông tin gốc
+trong `src/utils/constants.ts`, trang cán bộ báo "chưa có bảng cấu hình".
+
+Trưởng / Phó vào **Trang cán bộ → Thông tin đơn vị**:
+- Sửa số trực ban, giờ làm việc (tiếng Việt, tiếng Anh), lịch tiếp công dân, địa chỉ, email, trang
+  Facebook, tên và đường dẫn nhóm Zalo, web Công an Thành phố. Để trống một ô là dùng thông tin gốc.
+- Máy chủ người dân áp dụng trong vòng 30 giây, trình duyệt giữ thêm tối đa 60 giây. Bà con đang mở
+  trang thấy giá trị mới khi tải lại trang.
+- Mỗi ô đổi ghi một dòng **Nhật ký** (nhóm "Cấu hình hệ thống": ai đổi, từ gì sang gì). Cán bộ thường
+  không thấy mục này. Đổi số trực ban thì trang hỏi lại một lần trước khi lưu.
+- Máy chủ chỉ nhận số điện thoại Việt Nam, email và web đuôi `.gov.vn`, đường dẫn Facebook / Zalo
+  đúng tên miền của họ ([ADR-011](adr/011-thong-tin-lien-he-don-vi-lanh-dao-sua.md)). Đơn vị dùng
+  địa chỉ khác thì sửa `src/utils/constants.ts` rồi build lại.
+- Mã mời nhóm Zalo thường có hạn: hết hạn thì dán đường dẫn mời mới vào ô, mã QR ở chân trang tự vẽ
+  lại theo đường dẫn mới.
+- Lưu xong: bấm **Gọi thử**, **Mở thử** ngay dưới ô, rồi mở trang Giới thiệu trên điện thoại xem lại.
+- `public/du-phong.html` (trang tĩnh hiện khi web chính không tải được) vẫn ghi thông tin gốc. Đổi
+  số trực ban lâu dài thì sửa cả tệp này (ND-044).
+
 ### B10. Cập nhật mã nguồn về sau
 
 Mỗi khi có bản mới trên `master`:

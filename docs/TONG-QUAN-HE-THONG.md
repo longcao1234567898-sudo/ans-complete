@@ -36,6 +36,7 @@ Bản cấu hình hiện tại: **Công an thị xã Tân Châu, tỉnh An Giang
 | Gộp sự kiện trùng | Nhiều người cùng báo một vụ việc |
 | Mã QR định vị | Dán tại hiện trường hoặc quầy tiếp dân |
 | Màn hình kiosk | Đặt máy tại trụ sở cho bà con dùng |
+| Thông tin đơn vị | Chỉ lãnh đạo: sửa số trực ban, giờ làm việc, lịch tiếp công dân, địa chỉ, email, Facebook, nhóm Zalo, web Công an Thành phố — mọi trang người dân và chatbox dùng giá trị mới ([ADR-011](adr/011-thong-tin-lien-he-don-vi-lanh-dao-sua.md)) |
 
 ---
 
