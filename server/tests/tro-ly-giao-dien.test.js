@@ -92,3 +92,24 @@ test('tên hiển thị là "Chatbox hỗ trợ" ở giao diện và trong lời
   }
   assert.deepEqual(sai, []);
 });
+
+test('ND-133: trên điện thoại khung chatbox nằm TRÊN hàng nút nổi, nút SOS không đè ô nhập', async () => {
+  /* Nút SOS (z-50) và nút chatbox đặt đáy ở calc(GỐC + --tab-bar-h), cao h-14 (3.5rem).
+     Khung chatbox (z-40) trước P149 đặt bottom-24 (6rem) cố định: thanh dưới hiện thì
+     nút SOS trùm lên góc trái ô nhập — bấm vào đó là mở bảng SOS thay vì gõ được.
+     Sửa bằng cách nhấc khung lên trên hàng nút, KHÔNG dời hay ẩn nút SOS. */
+  const sos = await doc('src/components/common/EmergencyButton.tsx');
+  const goc = sos.match(/bottom:\s*'calc\(([\d.]+)rem \+ var\(--tab-bar-h/);
+  assert.ok(goc, 'không đọc được công thức bottom của nút SOS');
+  assert.match(sos, /className="animate-ripple[^"]*\bh-14\b/, 'nút SOS không còn cao h-14 — cập nhật test');
+  const dinhNut = Number(goc[1]) + 3.5;
+
+  const w = await doc('src/components/AIChat/ChatWidget.tsx');
+  const lop = w.match(/className="(glass fixed[^"]*)"\s*\n\s*role="dialog"/);
+  assert.ok(lop, 'không tìm thấy lớp của khung chatbox (role="dialog")');
+  const day = lop[1].match(/(?:^|\s)bottom-\[calc\(([\d.]+)rem_\+_var\(--tab-bar-h,0rem\)\)\]/);
+  assert.ok(day, `khung chatbox trên điện thoại phải đặt đáy theo --tab-bar-h như hai nút nổi; đang là: ${lop[1]}`);
+  assert.ok(Number(day[1]) >= dinhNut + 0.5,
+    `đáy khung ${day[1]}rem phải cao hơn đỉnh nút SOS ${dinhNut}rem (cộng khoảng hở 0,5rem)`);
+  assert.match(lop[1], /(?:^|\s)sm:bottom-24(?:\s|$)/, 'máy tính giữ nguyên vị trí cũ (sm:bottom-24)');
+});

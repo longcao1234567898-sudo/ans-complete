@@ -80,7 +80,13 @@ export default function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-            className="glass fixed bottom-24 right-5 z-40 flex h-[32rem] max-h-[75vh] w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl shadow-xl sm:bottom-24 sm:right-6"
+            /* ND-133 — ĐIỆN THOẠI: khung đứng TRÊN hàng nút nổi (SOS bên trái, nút chatbox bên
+               phải: đáy ở 1.25rem + --tab-bar-h, cao 3.5rem). Trước đây đáy cố định 6rem nên
+               thanh dưới hiện là nút SOS (z-50) trùm góc trái ô nhập, bấm gõ lại mở bảng SOS.
+               Nhấc khung chứ không dời/ẩn SOS — nút khẩn cấp phải luôn thấy và bấm được.
+               Chiều cao trừ thêm phần đầu trang để khung không lấn lên che đầu trang.
+               Máy tính (sm:) giữ nguyên như cũ. tro-ly-giao-dien.test.js canh công thức. */
+            className="glass fixed bottom-[calc(5.5rem_+_var(--tab-bar-h,0rem))] right-5 z-40 flex h-[32rem] max-h-[min(75vh,calc(100vh_-_10.5rem_-_var(--tab-bar-h,0rem)))] w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl shadow-xl transition-[bottom] duration-300 sm:bottom-24 sm:right-6 sm:max-h-[75vh]"
             role="dialog"
             aria-label={t('tl.ten')}
           >
