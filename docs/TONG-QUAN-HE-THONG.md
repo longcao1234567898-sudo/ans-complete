@@ -19,6 +19,7 @@ Bản cấu hình hiện tại: **Công an thị xã Tân Châu, tỉnh An Giang
 | Trợ lý hỏi đáp | Hướng dẫn cách gửi, giải thích quy trình |
 | Tin cảnh báo | Tin an ninh trật tự, thủ đoạn lừa đảo mới |
 | Nhóm Zalo | Mã QR ở chân trang, bấm được để mở thẳng nhóm |
+| Cảnh sát khu vực | Trang Giới thiệu: CSKV phụ trách từng khu phố (cấp bậc, họ tên, nút gọi) — chỉ khu phố lãnh đạo đã nhập |
 
 ### Phía cán bộ
 
@@ -37,6 +38,7 @@ Bản cấu hình hiện tại: **Công an thị xã Tân Châu, tỉnh An Giang
 | Mã QR định vị | Dán tại hiện trường hoặc quầy tiếp dân |
 | Màn hình kiosk | Đặt máy tại trụ sở cho bà con dùng |
 | Thông tin đơn vị | Chỉ lãnh đạo: sửa số trực ban, giờ làm việc, lịch tiếp công dân, địa chỉ, email, Facebook, nhóm Zalo, web Công an Thành phố — mọi trang người dân và chatbox dùng giá trị mới ([ADR-011](adr/011-thong-tin-lien-he-don-vi-lanh-dao-sua.md)) |
+| Cảnh sát khu vực | Chỉ lãnh đạo: nhập, đổi, bỏ CSKV từng khu phố (họ tên, cấp bậc, số điện thoại); mỗi lần ghi nhật ký |
 
 ---
 
@@ -68,7 +70,7 @@ Hai bên tách rời hoàn toàn, chỉ nói chuyện qua API.
 | Giao diện | Framer Motion, Lucide, Recharts, Leaflet |
 | Backend | Node.js, Express (ESM), mysql2 |
 | Bảo mật | JWT, bcrypt, Helmet, express-rate-limit |
-| CSDL | MySQL 8 — 19 bảng |
+| CSDL | MySQL 8 — lược đồ ở `database/TRON_BO_DATABASE_V5.sql` cộng các tệp `nang_cap_v*.sql` (không chép số bảng: mỗi bản nâng cấp có thể thêm bảng) |
 
 ---
 

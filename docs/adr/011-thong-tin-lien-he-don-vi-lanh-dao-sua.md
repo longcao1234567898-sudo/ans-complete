@@ -8,6 +8,7 @@
   `server/src/routes/admin/thong-tin-don-vi.js` (trang lãnh đạo), `server/src/routes/don-vi.js`
   (công khai), `src/services/donViService.ts` + `src/utils/donViSong.ts` (giao diện), ND-044,
   ADR-003 (hai cấp vai trò), P136 (cùng bảng `cau_hinh`)
+- **Bổ sung**: P151 — danh bạ cảnh sát khu vực từng khu phố (phần cuối tệp; bảng `canh_sat_khu_vuc`, v43)
 
 ---
 
@@ -76,3 +77,45 @@ dân gọi, nhắn, gửi tố giác kèm danh tính vào tay kẻ khác. Nên m
   (`Cache-Control`). Người đang mở trang thấy số mới khi tải lại.
 - **`public/du-phong.html`** (trang tĩnh khi web chính không tải được) vẫn ghi thông tin gốc. Còn lại
   trong ND-044, cùng tên đơn vị, toạ độ bản đồ và bảng `system_settings` chết.
+
+---
+
+## Bổ sung P151 — danh bạ cảnh sát khu vực từng khu phố
+
+Người vận hành chọn thêm khi mở P150: "Danh bạ CSKV từng khu phố". Bà con cần biết ai là cảnh sát
+khu vực (CSKV) phụ trách khu phố mình và gọi số nào. Rủi ro y như số trực ban: tài khoản lãnh đạo bị
+chiếm đổi số CSKV sang số lừa đảo thì bà con gọi, kể việc, kể cả danh tính vào đó. Nên áp cùng các
+quyết định trên, cộng thêm:
+
+1. **Chỉ lãnh đạo** nhập, đổi, bỏ ở trang cán bộ **Cảnh sát khu vực** (`/quan-tri/canh-sat-khu-vuc`,
+   `server/src/routes/admin/canh-sat-khu-vuc.js`). Mỗi khu phố lưu riêng.
+2. **Bảng riêng `canh_sat_khu_vuc`** (`database/nang_cap_v43.sql`): mỗi khu phố một dòng, khoá ngoại
+   tới `wards`, xoá khu phố thì dòng mất theo (như `qr_points`). **Không nối với tài khoản cán bộ**:
+   danh bạ công khai không được thành đường dò ra tài khoản đăng nhập của ai. Cột `sua_boi` chỉ ghi
+   lãnh đạo sửa gần nhất, không có khoá ngoại.
+3. **Allow-list** (`server/src/lib/canh-sat-khu-vuc.js`): họ tên chỉ chữ, ít nhất hai tiếng (`'` và `-`
+   chỉ ở bên trong một tiếng, cho tên như K'Lơi); cấp bậc trong danh sách cố định Thiếu úy … Đại tá;
+   số điện thoại dùng **chung hàm kiểm** với số trực ban. Không ô nào nhận đường dẫn hay ký hiệu
+   Markdown — chatbox sẽ đọc danh bạ này. Đọc ra cũng kiểm lại: dòng sửa tay sai dạng bị ẩn với người
+   dân, lãnh đạo thấy cờ "sai dạng" để nhập lại hoặc bỏ.
+4. **Nhật ký trước khi lưu hay bỏ**: mỗi lần một dòng `doi_canh_sat_khu_vuc` (khu phố, cũ → mới).
+   Không ghi được nhật ký thì không đổi. Trang hỏi lại khi nhập số mới hoặc đổi số.
+5. **Công khai** `GET /api/canh-sat-khu-vuc`: chỉ khu phố đã nhập và còn hợp lệ; không mã khu phố,
+   không ai sửa. Máy chủ nhớ 60 giây, CSDL chập chờn thì trả bản đọc được gần nhất. Giao diện kiểm lại
+   cùng luật (`src/utils/canhSatKhuVucSong.ts`, test so từng mẫu với máy chủ), rồi mới đưa số vào
+   liên kết `tel:`.
+6. **Không có danh bạ gốc trong bản build**: không có máy chủ hay chưa nhập thì trang Giới thiệu không
+   hiện mục này. Số CSKV đổi theo người; hiện một số cũ còn tệ hơn không hiện.
+
+**Đánh đổi thêm của P151:**
+
+- **Họ tên, số điện thoại của cán bộ lên web công khai.** Lãnh đạo chịu trách nhiệm chỉ ghi số liên
+  lạc công khai, đã được cán bộ đồng ý (trang nhập nhắc điều này). Máy chủ không kiểm được.
+- **Gọi CSKV là lộ số máy người gọi** với chính cán bộ đó (mô hình đe doạ số 2). Trang Giới thiệu nói
+  rõ: muốn giữ kín danh tính khi tố giác thì gửi tin trên web.
+- **Allow-list không chặn được một số di động lạ** — lớp còn lại như số trực ban: nhật ký, dòng "ai
+  sửa", hộp hỏi lại khi đổi số.
+- **Chạy lại `database/thiet_lap_chanh_hiep.sql`** (xoá sạch địa bàn) thì danh bạ mất theo, phải nhập
+  lại.
+- **Độ trễ**: máy chủ người dân nhớ tối đa 60 giây, trình duyệt giữ thêm 60 giây.
+- **Chatbox chưa đọc danh bạ** — để phiên P152 (chatbox trả lời từ dữ liệu động).

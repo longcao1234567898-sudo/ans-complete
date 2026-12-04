@@ -706,6 +706,24 @@ Trưởng / Phó vào **Trang cán bộ → Thông tin đơn vị**:
 - `public/du-phong.html` (trang tĩnh hiện khi web chính không tải được) vẫn ghi thông tin gốc. Đổi
   số trực ban lâu dài thì sửa cả tệp này (ND-044).
 
+### B9f. Danh bạ cảnh sát khu vực từng khu phố (P151)
+
+Cần chạy `nang_cap_v43.sql` (bảng `canh_sat_khu_vuc`, cần quyền REFERENCES vì có khoá ngoại tới
+`wards`). Không cần biến môi trường, không cần build lại giao diện. Chưa chạy v43 thì trang Giới thiệu
+không hiện mục này, trang cán bộ báo "chưa có bảng danh bạ" và nút Lưu bị khoá.
+
+Trưởng / Phó vào **Trang cán bộ → Cảnh sát khu vực**:
+- Mỗi khu phố một dòng: họ tên, cấp bậc (chọn trong danh sách Thiếu úy … Đại tá), số điện thoại. Bấm
+  **Lưu** từng khu phố. Khu phố chưa nhập thì trang Giới thiệu không hiện.
+- Chỉ ghi **số liên lạc công khai** của cán bộ, đã được cán bộ đồng ý đưa lên web. Số nhận như số trực
+  ban (số Việt Nam). Nhập số mới hoặc đổi số thì trang hỏi lại một lần.
+- Mỗi lần nhập, đổi, bỏ ghi một dòng **Nhật ký** (nhóm "Cấu hình hệ thống": ai, khu phố nào, từ gì
+  sang gì). Cán bộ thường không thấy mục này.
+- Máy chủ người dân áp dụng trong vòng 60 giây, trình duyệt giữ thêm tối đa 60 giây.
+- Lưu xong: bấm **Gọi thử**, rồi mở trang Giới thiệu trên điện thoại xem lại.
+- CSKV chuyển công tác: nhập người mới đè lên, hoặc bấm **Bỏ** nếu chưa có người thay.
+- Chạy lại `database/thiet_lap_chanh_hiep.sql` (xoá sạch địa bàn) thì danh bạ mất theo, phải nhập lại.
+
 ### B10. Cập nhật mã nguồn về sau
 
 Mỗi khi có bản mới trên `master`:
