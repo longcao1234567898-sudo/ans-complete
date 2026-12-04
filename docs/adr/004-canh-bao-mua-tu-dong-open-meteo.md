@@ -64,7 +64,9 @@ cống cũ dưới 40 mm — đều trên 25 mm, nên mưa đủ làm tràn cố
 Lấy lỗi, dữ liệu sai dạng, thiếu bất kỳ giờ nào trong khung tính, phản hồi quá lớn → trạng thái
 `khong_co_du_lieu`, không bao giờ quy về mức 0. Làm mới hỏng thì dùng bản cũ tối đa 3 giờ và
 ghi rõ là cũ. Giao diện nói thẳng "không có dự báo không có nghĩa là trời yên" và chỉ tới bản
-tin chính thức nchmf.gov.vn.
+tin chính thức của Trung tâm Dự báo khí tượng thuỷ văn quốc gia. *(P153: chỉ ghi tên cơ quan,
+không kèm liên kết — người bấm liên kết cũ sang trang khí tượng bị đưa tới một trang cờ bạc;
+web không dẫn bà con sang trang ngoài mà mình không kiểm được.)*
 
 ### 5. Dự báo không đánh dấu "đang ngập"
 

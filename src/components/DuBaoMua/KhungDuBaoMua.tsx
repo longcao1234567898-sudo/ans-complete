@@ -19,7 +19,9 @@ const NGUON_TOA_DO: Record<string, string> = {
   diem_den: 'giữa các điểm đen đang công khai (chưa có đường hay ngập có toạ độ)',
 };
 
-const BAN_TIN_CHINH_THUC = 'https://nchmf.gov.vn/';
+/* P153: không dẫn sang trang khí tượng bên ngoài — người bấm liên kết cũ bị đưa sang một
+   trang cờ bạc; trang ngoài có thể bị chiếm mà web không kiểm được. Chỉ ghi tên cơ quan. */
+const BAN_TIN_CHINH_THUC = 'Trung tâm Dự báo khí tượng thuỷ văn quốc gia';
 
 /* Ghi công theo CC BY 4.0 đúng nguồn đang dùng (P64: Open-Meteo hoặc dự phòng MET Norway) */
 const NGUON_HIEN = {
@@ -31,8 +33,7 @@ function GhiChuNguon({ nguon = 'open-meteo' }: { nguon?: keyof typeof NGUON_HIEN
   const n = NGUON_HIEN[nguon] ?? NGUON_HIEN['open-meteo'];
   return (
     <p className="mt-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-      Dự báo tự động từ mô hình thời tiết, có thể sai lệch — nhất là với mưa dông. Bản tin chính thức:{' '}
-      <a href={BAN_TIN_CHINH_THUC} target="_blank" rel="noopener noreferrer" className="underline">nchmf.gov.vn</a>.
+      Dự báo tự động từ mô hình thời tiết, có thể sai lệch — nhất là với mưa dông. Bản tin chính thức: {BAN_TIN_CHINH_THUC}.
       {' '}Dữ liệu thời tiết:{' '}
       <a href={n.url} target="_blank" rel="noopener noreferrer" className="underline">{n.ten}</a>
       {' '}(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 4.0</a>).
@@ -68,8 +69,7 @@ export default function KhungDuBaoMua({ canBo = false, soDuongHayNgap = 0 }: { c
         <CloudRain className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
         <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           Chưa lấy được dự báo mưa lúc này. <b>Không có dự báo không có nghĩa là trời yên</b> — bà con theo dõi bản
-          tin thời tiết chính thức tại{' '}
-          <a href={BAN_TIN_CHINH_THUC} target="_blank" rel="noopener noreferrer" className="underline">nchmf.gov.vn</a>.
+          tin thời tiết chính thức của {BAN_TIN_CHINH_THUC} (phát trên truyền hình, đài phát thanh).
           {canBo && d.loiGanNhat && (
             <span className="mt-1 block text-slate-700 dark:text-slate-300">{moTaLoiDuBao(d.loiGanNhat)}</span>
           )}

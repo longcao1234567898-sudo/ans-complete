@@ -52,7 +52,9 @@ const TRANG = {
 };
 
 const DICH_VU_CONG = 'https://dichvucong.gov.vn';
-const BAN_TIN_THOI_TIET = 'https://nchmf.gov.vn/';
+/* P153: không dẫn bà con sang trang khí tượng bên ngoài — người vận hành bấm nút cũ
+   (https://nchmf.gov.vn/) thì bị đưa sang một trang cờ bạc; trang ngoài có thể bị chiếm
+   mà web không kiểm được. Câu trả lời chỉ nói tên cơ quan ra bản tin chính thức. */
 
 /** Mã tra cứu: 6 ký tự chữ HOA + số, có cả chữ lẫn số (chữ thường bà con gõ cũng nhận) */
 const MA_TRA_CUU = /(?:^|[^A-Za-z0-9])([A-Za-z0-9]{6})(?![A-Za-z0-9])/g;
@@ -247,8 +249,8 @@ export function taoTriThuc(DV, layDuLieu) {
     }
     if (ds.length) ra.push(ds.map((x) => `- ${x}`).join('\n'));
     ra.push(en
-      ? `${db ? `Updated ${md(gioEn(db.capNhat))}. ` : ''}Levels: Normal · Watch · Warning · Danger; road by road on the **Điểm đen** page. Automatic forecasts can be wrong, especially for thunderstorms — the official bulletin is at nchmf.gov.vn.`
-      : `${db ? `Cập nhật lúc ${md(db.capNhat)}. ` : ''}Bốn mức: Bình thường · Theo dõi · Cảnh báo · Nguy hiểm; từng tuyến xem ở trang **Điểm đen**. Dự báo tự động **có thể sai lệch**, nhất là mưa dông — bản tin chính thức xem ở nchmf.gov.vn.`);
+      ? `${db ? `Updated ${md(gioEn(db.capNhat))}. ` : ''}Levels: Normal · Watch · Warning · Danger; road by road on the **Điểm đen** page. Automatic forecasts can be wrong, especially for thunderstorms — the official bulletin comes from Vietnam's National Centre for Hydro-Meteorological Forecasting (on TV and radio).`
+      : `${db ? `Cập nhật lúc ${md(db.capNhat)}. ` : ''}Bốn mức: Bình thường · Theo dõi · Cảnh báo · Nguy hiểm; từng tuyến xem ở trang **Điểm đen**. Dự báo tự động **có thể sai lệch**, nhất là mưa dông — bản tin chính thức là của Trung tâm Dự báo khí tượng thuỷ văn quốc gia (phát trên truyền hình, đài phát thanh).`);
     return ra.join('\n\n');
   }
   function phanBaoNgap() {
@@ -2182,10 +2184,9 @@ Phát hiện điểm nguy hiểm chưa có trong danh sách: **gửi ý kiến**
 - **Cảnh báo** — mưa to; tuyến hay ngập có thể bị ngập, hạn chế đi qua.
 - **Nguy hiểm** — mưa rất to, nguy cơ ngập sâu diện rộng; hạn chế ra đường, tránh chỗ nước sâu, chảy xiết, tránh xa cột điện, trạm biến áp.
 
-Bên dưới là danh sách **tuyến đường hay ngập**; tuyến ghi **"Đang ngập"** là do cán bộ xác nhận. Dự báo tự động **có thể sai lệch**, nhất là mưa dông — bản tin chính thức xem ở nchmf.gov.vn.`,
-      dapEn: () => phanMua(true) ?? `The **Điểm đen** (black spots) page has a **24-hour rain forecast** with 4 levels: **Normal**, **Watch**, **Warning** (heavy rain — roads that often flood may flood) and **Danger** (very heavy rain — deep, widespread flooding possible). Below it is the list of roads that often flood; roads marked **"Đang ngập"** (flooded) were confirmed by officers. Automatic forecasts can be wrong, especially for thunderstorms — the official bulletin is at nchmf.gov.vn.`,
-      link: [{ nhan: 'Mở trang Điểm đen', nhanEn: 'Open the Điểm đen page', duong: TRANG.diemDen },
-        { nhan: 'Bản tin thời tiết chính thức', nhanEn: 'Official weather bulletin', duong: BAN_TIN_THOI_TIET }],
+Bên dưới là danh sách **tuyến đường hay ngập**; tuyến ghi **"Đang ngập"** là do cán bộ xác nhận. Dự báo tự động **có thể sai lệch**, nhất là mưa dông — bản tin chính thức là của Trung tâm Dự báo khí tượng thuỷ văn quốc gia (phát trên truyền hình, đài phát thanh).`,
+      dapEn: () => phanMua(true) ?? `The **Điểm đen** (black spots) page has a **24-hour rain forecast** with 4 levels: **Normal**, **Watch**, **Warning** (heavy rain — roads that often flood may flood) and **Danger** (very heavy rain — deep, widespread flooding possible). Below it is the list of roads that often flood; roads marked **"Đang ngập"** (flooded) were confirmed by officers. Automatic forecasts can be wrong, especially for thunderstorms — the official bulletin comes from Vietnam's National Centre for Hydro-Meteorological Forecasting (on TV and radio).`,
+      link: [{ nhan: 'Mở trang Điểm đen', nhanEn: 'Open the Điểm đen page', duong: TRANG.diemDen }],
       them: ['bao-ngap', 'diem-den'],
     },
     {

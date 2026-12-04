@@ -526,7 +526,10 @@ describe('Giao diện dự báo mưa', () => {
     const ma = await readFile(goc('src/components/DuBaoMua/KhungDuBaoMua.tsx'), 'utf8');
     assert.match(ma, /Open-Meteo/);
     assert.match(ma, /CC BY 4\.0/);
-    assert.match(ma, /nchmf\.gov\.vn/, 'phải chỉ người dân tới bản tin chính thức');
+    /* P153: trang nchmf.gov.vn đưa người bấm sang một trang cờ bạc — không dẫn sang đó nữa,
+       chỉ nói tên cơ quan ra bản tin chính thức */
+    assert.doesNotMatch(ma, /nchmf/i, 'không dẫn bà con sang trang khí tượng bên ngoài');
+    assert.match(ma, /Trung tâm Dự báo khí tượng thuỷ văn quốc gia/, 'phải chỉ người dân tới bản tin chính thức');
   });
 
   /* P129 (người vận hành chọn 22/11/2026): dòng "Dự báo tự động… nchmf.gov.vn · Dữ liệu thời tiết …
