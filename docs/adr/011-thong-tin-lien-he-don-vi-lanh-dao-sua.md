@@ -115,6 +115,11 @@ quyết định trên, cộng thêm:
   rõ: muốn giữ kín danh tính khi tố giác thì gửi tin trên web.
 - **Allow-list không chặn được một số di động lạ** — lớp còn lại như số trực ban: nhật ký, dòng "ai
   sửa", hộp hỏi lại khi đổi số.
+- **"Chỉ chữ" là chữ theo Unicode**, nên họ tên vẫn nhận chữ tàng hình (như U+3164) hay chữ của bảng
+  chữ cái khác trông giống chữ số (như `З`, `О` Kirin). Không thành liên kết, số gọi được hay ký hiệu
+  Markdown — chỉ hiện như chữ. Người nhập được họ tên cũng đặt được số bất kỳ vào ô số (điểm trên),
+  nên điểm này không cho thêm gì; lớp còn lại vẫn là nhật ký và dòng "ai sửa". `/security-review` P151
+  xếp dưới ngưỡng báo.
 - **Chạy lại `database/thiet_lap_chanh_hiep.sql`** (xoá sạch địa bàn) thì danh bạ mất theo, phải nhập
   lại.
 - **Độ trễ**: máy chủ người dân nhớ tối đa 60 giây, trình duyệt giữ thêm 60 giây.
