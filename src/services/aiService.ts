@@ -6,6 +6,8 @@
  *   trên máy.
  * - getChatReply: trợ lý hỏi đáp chạy NGAY TRÊN TRÌNH DUYỆT (src/tro-ly/). Câu hỏi
  *   không rời máy bà con — bà con hay gõ vào ô trò chuyện đúng những gì sắp tố giác.
+ *   Dữ liệu công khai (dự báo mưa, đường ngập, tin tức…) nạp trước bằng GET cố định
+ *   khi mở khung, không theo câu hỏi (P152 — services/duLieuTroLyService.ts).
  *
  * ⚠️ KHÔNG ĐẶT KHOÁ API NÀO Ở FRONTEND: Vite nhúng nguyên văn mọi biến VITE_* vào
  * file JavaScript tĩnh, mở DevTools là đọc được.
@@ -110,6 +112,7 @@ function donViChoTroLy(): DonVi {
     emergency: dv.emergency,
     email: dv.email,
     facebookUrl: dv.facebookUrl,
+    websiteUrl: dv.websiteUrl,
     zaloGroupName: dv.zaloGroupName,
     zaloJoinUrl: dv.zaloJoinUrl,
     khuPho: dv.khuPho,
@@ -119,21 +122,45 @@ function donViChoTroLy(): DonVi {
        mà chưa ghi tiếng Anh thì dùng bản tiếng Việt) */
     gioLamViec: dv.gioLamViec ?? VI['ab.thu2Thu6'],
     gioLamViecEn: dv.gioLamViec ? (dv.gioLamViecEn ?? dv.gioLamViec) : EN['ab.thu2Thu6'],
+    lichTiepDan: dv.lichTiepDan,
   };
 }
 
 type MoDunTroLy = [typeof import('../tro-ly/dong-co.js'), typeof import('../tro-ly/tri-thuc.js')];
 let dangNapMoDun: Promise<MoDunTroLy> | null = null;
 let banDangDung: { dv: DonViHienTai; troLy: TroLy } | null = null;
-/* Lần đầu mở khung mà thông tin đơn vị chưa về: chờ chừng này rồi dùng thông tin gốc */
+/* Lần đầu mở khung mà thông tin đơn vị, dữ liệu công khai chưa về: chờ chừng này rồi trả
+   lời bằng thông tin gốc, không số liệu — lượt hỏi sau đã có */
 const HAN_CHO_DON_VI_MS = 1500;
+
+type MoDunDuLieu = typeof import('./duLieuTroLyService');
+let moDunDuLieu: MoDunDuLieu | null = null;
+let dangNapDuLieu: Promise<MoDunDuLieu | null> | null = null;
+
+/** Dữ liệu công khai cho tri thức (P152), đọc lúc trả lời: dữ liệu về muộn hay vừa làm mới
+ *  thì lượt hỏi sau dùng luôn, không phải dựng lại bộ tri thức. Không nhận câu hỏi. */
+const layDuLieuTroLy = () => (moDunDuLieu ? moDunDuLieu.layDuLieuTroLy() : null);
+
+/** Nạp service dữ liệu (đoạn mã riêng — trang đầu không nặng thêm) rồi nạp / làm mới dữ
+ *  liệu. Không bao giờ ném lỗi: hỏng thì chatbox trả lời như khi không có dữ liệu. */
+function napDuLieu(): Promise<void> {
+  if (!dangNapDuLieu) {
+    dangNapDuLieu = import('./duLieuTroLyService')
+      .then((m) => { moDunDuLieu = m; return m; })
+      .catch(() => {
+        dangNapDuLieu = null;   // tải hỏng giữa chừng: lần hỏi sau tải lại
+        return null;
+      });
+  }
+  return dangNapDuLieu.then((m) => m?.napDuLieuTroLy()).catch(() => undefined);
+}
 
 /**
  * Nạp bộ máy + tri thức. Nạp động (đoạn mã riêng) nên trang chỉ tải phần này khi bà con
  * mở khung trò chuyện — không làm nặng lần mở trang đầu.
  * Tri thức dựng theo thông tin đơn vị đang dùng; thông tin lãnh đạo sửa về muộn (P150)
  * thì lượt hỏi sau dựng lại — chatbox không đọc số trực ban cũ trong khi chân trang đã
- * hiện số mới.
+ * hiện số mới. Mỗi lượt cũng làm mới dữ liệu công khai khi tới hạn (chỉ lần đầu phải chờ).
  */
 export async function napTroLy(): Promise<TroLy> {
   if (!dangNapMoDun) {
@@ -143,11 +170,11 @@ export async function napTroLy(): Promise<TroLy> {
         throw e;
       });
   }
-  await Promise.race([napDonVi(), new Promise((xong) => setTimeout(xong, HAN_CHO_DON_VI_MS))]);
+  await Promise.race([Promise.all([napDonVi(), napDuLieu()]), new Promise((xong) => setTimeout(xong, HAN_CHO_DON_VI_MS))]);
   const [dongCo, triThuc] = await dangNapMoDun;
   const dv = donViHienTai();
   if (!banDangDung || banDangDung.dv !== dv) {
-    banDangDung = { dv, troLy: dongCo.taoTroLy(triThuc.taoTriThuc(donViChoTroLy())) };
+    banDangDung = { dv, troLy: dongCo.taoTroLy(triThuc.taoTriThuc(donViChoTroLy(), layDuLieuTroLy)) };
   }
   return banDangDung.troLy;
 }

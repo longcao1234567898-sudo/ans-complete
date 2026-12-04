@@ -16,6 +16,8 @@ export interface DonVi {
   emergency: string;
   email: string;
   facebookUrl?: string;
+  /** Trang web Công an tỉnh/thành phố (lãnh đạo đặt ở trang cán bộ — P150): nút trong câu trả lời Liên hệ */
+  websiteUrl?: string;
   zaloGroupName?: string;
   zaloJoinUrl?: string;
   /** Tên khu phố trong địa bàn — câu hỏi nhắc tới thì hiểu là việc trong địa bàn */
@@ -28,6 +30,36 @@ export interface DonVi {
   gioLamViec?: string;
   /** Như trên, bản tiếng Anh — thiếu thì câu trả lời tiếng Anh nói chung chung, không chèn chữ Việt */
   gioLamViecEn?: string;
+  /** Lịch tiếp công dân, đọc nguyên văn — chỉ có khi lãnh đạo đặt */
+  lichTiepDan?: string;
+}
+
+/**
+ * Dữ liệu công khai đang hiện trên các trang (P152): đã kiểm dạng ở src/utils/duLieuTroLy.ts,
+ * giờ đã viết sẵn theo giờ Việt Nam ("10:20 hôm nay"). Mục nào vắng = chưa nạp / mất mạng /
+ * đã cũ: tri thức trả lời như khi không có dữ liệu. Tri thức vẫn kiểm lại kiểu và thoát
+ * Markdown mọi chữ — không tin chỗ dựng dữ liệu.
+ */
+export interface DuLieuTroLy {
+  duBao?: {
+    muc: 0 | 1 | 2 | 3;
+    /** Máy chủ chưa làm mới được, đang dùng bản lấy lúc capNhat */
+    cu: boolean;
+    capNhat: string;
+    /** Khoảng mưa nhiều nhất, null khi không có */
+    dinhMua: string | null;
+    /** Tuyến hay ngập có nguy cơ theo dự báo (máy chủ kết luận); khung: giờ nguy cơ của riêng tuyến */
+    duongNguyCo: { ten: string; khung: string | null }[];
+  };
+  /** Tuyến hay ngập; dangNgap chỉ đúng khi cán bộ đã xác nhận, tuLuc là giờ xác nhận */
+  duongNgap?: { ten: string; diaBan: string | null; dangNgap: boolean; tuLuc: string | null }[];
+  diemDen?: { ten: string; diaBan: string | null; soVu: number; soTuVong: number; soBiThuong: number; kyThongKe: string | null }[];
+  /** Tổng số tin `ngay` ngày gần nhất từng khu phố; tong null = chưa đủ dữ liệu (không đọc số) */
+  banDo?: { ngay: number; diaBan: { ten: string; tong: number | null }[] };
+  /** Mới nhất trước; ngay dạng dd/mm/yyyy */
+  tinTuc?: { tieuDe: string; ngay: string; loai: 'an_ninh' | 'canh_giac' | 'thu_tuc' | 'van_ban' }[];
+  thongKe?: { tongYKien: number; yKienDaXuLy: number; luotTruyCap: number; ngayHoatDong: number };
+  canhSat?: { khuPho: string; hoTen: string; capBac: string; capBacEn: string; soDienThoai: string }[];
 }
 
 /** Câu hỏi đã qua bộ đọc của dong-co.js — tri thức chỉ dùng qua các hàm của nó */
@@ -72,4 +104,8 @@ export interface TriThuc {
   ngoaiPhamViEn: string;
 }
 
-export function taoTriThuc(DV: DonVi): TriThuc;
+/**
+ * @param layDuLieu — gọi mỗi lần trả lời (P152). Vắng, trả null, ném lỗi: trả lời như khi
+ *   không có dữ liệu. Hàm không nhận câu hỏi: câu hỏi không đi đâu khỏi bộ máy trên máy.
+ */
+export function taoTriThuc(DV: DonVi, layDuLieu?: () => DuLieuTroLy | null | undefined): TriThuc;
