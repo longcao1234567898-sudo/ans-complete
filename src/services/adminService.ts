@@ -974,6 +974,25 @@ export const layThongTinDonVi = () => adminFetch<ThongTinDonViQuanTri>('/api/adm
 export const luuThongTinDonVi = (thayDoi: Record<string, string | null>) =>
   adminFetch<ThongTinDonViQuanTri & { ok: boolean; daDoi: string[] }>('/api/admin/thong-tin-don-vi', { method: 'PUT', body: JSON.stringify(thayDoi) });
 
+/* ===== DANH BẠ CẢNH SÁT KHU VỰC TỪNG KHU PHỐ — chỉ lãnh đạo (P151) ===== */
+export interface CanhSatNhap { hoTen: string; capBac: string; soDienThoai: string }
+export interface KhuPhoCanhSat {
+  wardId: number;
+  ten: string;
+  /** null = chưa nhập, hoặc dòng trong CSDL sai dạng (saiDang) — trang Giới thiệu không hiện */
+  cskv: CanhSatNhap | null;
+  suaLuc: string | null;
+  suaBoi: string | null;
+  saiDang: boolean;
+}
+export interface DanhBaCanhSatQuanTri { coBang: boolean; khuPho: KhuPhoCanhSat[]; capBac: string[] }
+type KetQuaSuaCanhSat = DanhBaCanhSatQuanTri & { ok: boolean; daDoi: boolean };
+export const layDanhBaCanhSat = () => adminFetch<DanhBaCanhSatQuanTri>('/api/admin/canh-sat-khu-vuc');
+export const luuCanhSatKhuVuc = (wardId: number, cskv: CanhSatNhap) =>
+  adminFetch<KetQuaSuaCanhSat>(`/api/admin/canh-sat-khu-vuc/${wardId}`, { method: 'PUT', body: JSON.stringify(cskv) });
+export const boCanhSatKhuVuc = (wardId: number) =>
+  adminFetch<KetQuaSuaCanhSat>(`/api/admin/canh-sat-khu-vuc/${wardId}`, { method: 'DELETE' });
+
 /** Bốn nút sàng lọc (ADR-003 việc 14). Tin giả bắt buộc ghiChu (lý do). */
 export const sangLoc = (id: number, hanhDong: 'xac_nhan' | 'chua_xac_minh' | 'tin_gia' | 'ngoai_tham_quyen', ghiChu?: string) =>
   adminFetch<{ ok: boolean; message: string }>(`/api/admin/submissions/${id}/sang-loc`, {

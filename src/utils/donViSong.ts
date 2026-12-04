@@ -54,7 +54,8 @@ function laDuongDan(v: string, may: string[] | null, canDuong: boolean): boolean
   }
 }
 
-const laSoDienThoai = (v: string) => /^\+?[0-9][0-9 .-]{5,20}[0-9]$/.test(v)
+/* Dùng chung với danh bạ cảnh sát khu vực (utils/canhSatKhuVucSong.ts, P151): cùng một luật số */
+export const laSoDienThoai = (v: string) => /^\+?[0-9][0-9 .-]{5,20}[0-9]$/.test(v)
   && /^(0[1-9]\d{8,9}|\+84[1-9]\d{8,9}|1[89]00\d{4,6})$/.test(v.replace(/[^0-9+]/g, ''));
 const laEmail = (v: string) => v.length <= 100 && /^[a-z0-9._%+-]{1,64}@([a-z0-9-]+\.)+gov\.vn$/.test(v);
 /* Ô chữ: chữ, số 0-9, dấu câu thường — không ký hiệu Markdown / thẻ, không xuống dòng,

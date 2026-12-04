@@ -47,6 +47,7 @@ import AdminDiemDenPage from './pages/admin/AdminDiemDenPage';
 import AdminBlacklistPage from './pages/admin/AdminBlacklistPage';
 import AdminGuiMaPage from './pages/admin/AdminGuiMaPage';
 import AdminThongTinDonViPage from './pages/admin/AdminThongTinDonViPage';
+import AdminCanhSatKhuVucPage from './pages/admin/AdminCanhSatKhuVucPage';
 import PrivacyPage from './pages/PrivacyPage';
 import { AdminAuthProvider } from './hooks/useAdminAuth';
 
@@ -166,6 +167,7 @@ function AppShell() {
             <Route path="/quan-tri/danh-sach-khoa" element={can(<AdminBlacklistPage />)} />
             <Route path="/quan-tri/gui-ma-xac-minh" element={can(<AdminGuiMaPage />)} />
             <Route path="/quan-tri/thong-tin-don-vi" element={can(<AdminThongTinDonViPage />)} />
+            <Route path="/quan-tri/canh-sat-khu-vuc" element={can(<AdminCanhSatKhuVucPage />)} />
           </Routes>
         </div>
       </main>

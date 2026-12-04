@@ -19,7 +19,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard, Inbox, LogOut, ShieldCheck, BarChart3, Map, ScrollText,
   ShieldQuestion, QrCode, MonitorSmartphone, Trash2, ShieldOff, Newspaper, TriangleAlert,
-  Filter, Megaphone, Lock, CornerUpRight, MessageSquareText, Building2 } from 'lucide-react';
+  Filter, Megaphone, Lock, CornerUpRight, MessageSquareText, Building2, Users } from 'lucide-react';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
 import { tenVaiTro } from '../../utils/vaiTro';
 import { duocVaoTrang } from '../../utils/quyenTrang';
@@ -63,6 +63,8 @@ const NHOM: { ten: string; muc: MucDieuHuong[] }[] = [
       { to: '/quan-tri/diem-den', label: 'Điểm đen giao thông', Icon: TriangleAlert, exact: false },
       /* P150 — chỉ lãnh đạo: số trực ban, giờ làm việc, Zalo, Facebook, web hiện trên trang người dân */
       { to: '/quan-tri/thong-tin-don-vi', label: 'Thông tin đơn vị', Icon: Building2, exact: false },
+      /* P151 — chỉ lãnh đạo: CSKV từng khu phố hiện ở trang Giới thiệu */
+      { to: '/quan-tri/canh-sat-khu-vuc', label: 'Cảnh sát khu vực', Icon: Users, exact: false },
     ],
   },
   {
