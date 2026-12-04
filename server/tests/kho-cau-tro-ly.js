@@ -258,8 +258,13 @@ export const BO_CAU_HOI = {
   'ban-do-an-ninh': ['bản đồ an ninh xem được gì', 'chấm đỏ trên bản đồ là gì', 'khu nào nhiều vụ việc',
     /* P152: hỏi tình hình một khu phố — trả số đã công bố trên bản đồ */
     'tình hình an ninh khu phố Chánh Lộc thế nào', 'tình hình an ninh trật tự ở khu phố Tương Bình Hiệp', 'tinh hinh an ninh khu pho binh hoa',
-    'khu phố Bình Đức dạo này có nhiều vụ việc không'],
-  'diem-den': ['điểm đen là gì', 'đoạn đường nguy hiểm hay tai nạn', 'xem điểm đen giao thông', 'chỗ nào hay tai nạn nhất'],
+    'khu phố Bình Đức dạo này có nhiều vụ việc không',
+    /* Hỏi số tin của một khu phố: trước rơi vào chủ đề địa bàn (danh sách khu phố) */
+    'khu phố Bình Đức có bao nhiêu tin báo', 'khu phố Chánh Lộc có bao nhiêu tin', 'Bình Hiệp tháng này bao nhiêu tin báo',
+    'khu pho dinh hoa co bao nhieu tin'],
+  'diem-den': ['điểm đen là gì', 'đoạn đường nguy hiểm hay tai nạn', 'xem điểm đen giao thông', 'chỗ nào hay tai nạn nhất',
+    /* Số vụ tai nạn nằm ở trang Điểm đen — không phải tổng số tin của bản đồ */
+    'khu phố Bình Hiệp có bao nhiêu vụ tai nạn', 'số vụ tai nạn ở phường mình'],
   'du-bao-mua': ['dự báo mưa', 'đường nào hay ngập', 'hôm nay có mưa không', 'thời tiết hôm nay thế nào',
     /* P152: đọc dự báo, tuyến đang ngập / có nguy cơ ngập đang có trên trang */
     'đường nào đang ngập', 'hôm nay đường nào có nguy cơ ngập', 'chiều nay có mưa lớn không', 'will it rain today'],

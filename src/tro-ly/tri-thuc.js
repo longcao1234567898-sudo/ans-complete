@@ -261,7 +261,9 @@ ${dau.map((x) => `- **${md(x.ten)}**${laChu(x.diaBan) ? ` (${md(x.diaBan)})` : '
       const muc = bd.diaBan.find((x) => chuanTen(x.ten) === chuanTen(kp));
       const duoi = 'Trang **Bản đồ** chỉ hiện tổng số tin theo khu phố — không hiện nội dung tin, không hiện ai đã báo.';
       if (muc?.tong) {
-        return `**Khu phố ${md(muc.ten)}**: **${so(muc.tong)}** tin bà con gửi trong ${so(bd.ngay)} ngày qua, theo số đã công bố trên trang **Bản đồ**. ${NHIEU_TIN}\n\n${duoi}`;
+        /* "gộp mọi loại việc": câu hỏi hay kèm một loại ("bao nhiêu vụ trộm") — số trần dễ bị
+           đọc thành số vụ của đúng loại đó */
+        return `**Khu phố ${md(muc.ten)}**: **${so(muc.tong)}** tin bà con gửi trong ${so(bd.ngay)} ngày qua (gộp mọi loại việc, không chia theo loại tội phạm), theo số đã công bố trên trang **Bản đồ**. ${NHIEU_TIN}\n\n${duoi}`;
       }
       return `**Khu phố ${md(muc ? muc.ten : kp)}**: chưa đủ dữ liệu để công bố số — không có nghĩa là nơi đó không có việc gì.\n\n${duoi}`;
     }
@@ -748,7 +750,7 @@ Còn nghi ngờ, bà con gọi trực ban **${trucBan}** để hỏi trực ti�
         ...(DV.khuPho ?? []).flatMap((x) => [[x, 3], [`khu phố ${x}`, 4]]),
         ['có thuộc phường', 4], ['thuộc phường mình', 4], ['thuộc phường này', 4], ['thuộc địa bàn', 4],
       ],
-      tru: ['xảy ra ở', 'ngoài địa bàn', 'phường khác', 'bản đồ', 'trụ sở', 'số điện thoại'],
+      tru: ['xảy ra ở', 'ngoài địa bàn', 'phường khác', 'bản đồ', 'trụ sở', 'số điện thoại', 'bao nhiêu tin', 'bao nhiêu vụ'],
       mau: ['Trang này phục vụ địa bàn nào', 'Phường mình gồm những khu phố nào', 'Nhà tôi có thuộc phường này không', 'Phường mới sáp nhập từ đâu', 'Địa bàn phường gồm những đâu', `${phuong} thuộc tỉnh nào`, 'Phường có những khu phố nào', 'Trang này của phường nào',
         ...(DV.diaDanhCu?.[0] ? [`${DV.diaDanhCu[0]} còn không`] : [])],
       dap: () => `Trang phục vụ **${phuong}, ${DV.province}**.${DV.lichSuDiaBan ? ` ${DV.lichSuDiaBan}` : ''}${coKhuPho ? `
@@ -2109,8 +2111,13 @@ Mục **Tin tức** → **Cảnh giác** cập nhật thủ đoạn mới.`, pha
         ['bản đồ', 3], ['bản đồ an ninh', 4], ['tình hình an ninh', 4], ['khu nào nhiều', 4], ['khu nào nguy hiểm', 4], ['chấm đỏ', 4], ['chấm xám', 4],
         ['cảnh báo tại địa bàn', 4], ['7 ngày qua', 3], ['30 ngày', 3], ['3 tháng', 3], ['map', 2],
         ['nhiều vụ việc', 4], ['an ninh trật tự', 3], ['antt', 3], ['tình hình an ninh trật tự', 4], ['an ninh khu phố', 4],
+        /* Hỏi số tin của một khu phố — "bao nhiêu tin" một mình là hỏi giới hạn gửi */
+        ['khu phố + bao nhiêu tin', 5], ['khu phố + bao nhiêu vụ', 5],
+        ...(DV.khuPho ?? []).flatMap((x) => [[`${x} + bao nhiêu tin`, 5], [`${x} + bao nhiêu vụ`, 5]]),
       ],
-      tru: ['đánh dấu chỗ', 'đánh dấu vị trí', 'đánh dấu nơi', 'chỗ xảy ra', 'nơi xảy ra', 'ghim vị trí', 'chọn vị trí', 'vị trí vụ việc', 'gửi vị trí', 'điểm đen'],
+      tru: ['đánh dấu chỗ', 'đánh dấu vị trí', 'đánh dấu nơi', 'chỗ xảy ra', 'nơi xảy ra', 'ghim vị trí', 'chọn vị trí', 'vị trí vụ việc', 'gửi vị trí', 'điểm đen',
+        /* Số vụ tai nạn nằm ở trang Điểm đen, bản đồ chỉ có tổng số tin */
+        'tai nạn'],
       mau: ['Khu nào nhiều vụ việc', 'Xem tình hình an ninh khu phố', 'Bản đồ an ninh xem gì', 'Chấm trên bản đồ là gì', 'Xem khu nào nhiều vụ việc', 'Bản đồ tội phạm'],
       dap: (ngu) => phanBanDo(ngu, `Trang **Bản đồ** cho bà con xem **số lượng tin đã tiếp nhận theo từng địa bàn** trong **7 ngày, 30 ngày hoặc 3 tháng qua** — để biết khu mình đang có vấn đề gì mà phòng ngừa.
 - **Chấm càng lớn, càng đỏ**: địa bàn đó nhiều tin báo hơn. **Chấm xám**: chưa đủ dữ liệu để công bố — không phải nơi đó không có việc gì.
@@ -2126,6 +2133,7 @@ Mục **Tin tức** → **Cảnh giác** cập nhật thủ đoạn mới.`, pha
         ['hay tai nạn', 4], ['hay xảy ra tai nạn', 4], ['nhiều tai nạn', 4], ['hay bị tai nạn', 4],
         ['điểm đen', 4], ['điểm đen giao thông', 4], ['hay xảy ra tai nạn', 4], ['thường xảy ra tai nạn', 4], ['đoạn đường nguy hiểm', 4],
         ['khu hay tai nạn', 4], ['ngã tư nguy hiểm', 4], ['black spot', 4], ['hay tai nạn nhất', 4], ['tai nạn nhất', 4],
+        ['bao nhiêu vụ tai nạn', 4], ['số vụ tai nạn', 4],
       ],
       mau: ['Điểm đen giao thông', 'Đoạn đường hay xảy ra tai nạn', 'Điểm đen là gì', 'Đoạn đường nào nguy hiểm', 'Chỗ hay tai nạn', 'Xem điểm đen ở đâu'],
       dap: () => phanDiemDen() ?? `Trang **Điểm đen** liệt kê **những khu thường xảy ra tai nạn** trên địa bàn, mỗi khu có số **vụ tai nạn, người tử vong, người bị thương** theo kỳ thống kê ghi ở mỗi khu, và nút **"Xem trên bản đồ"**. Đi qua những nơi này **xin đi chậm và quan sát kỹ** — biết trước là tránh được.

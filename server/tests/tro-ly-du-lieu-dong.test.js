@@ -135,6 +135,18 @@ describe('có dữ liệu: đọc đúng số liệu đang có trên trang', () 
     assert.match(r.chu, /30 ngày/);
   });
 
+  test('bản đồ: hỏi số vụ một loại việc ở khu phố -> nói rõ số là tổng mọi loại, không phải số vụ loại đó', () => {
+    const r = hoi('khu phố Chánh Lộc có bao nhiêu vụ trộm');
+    assert.equal(r.chuDe, 'ban-do-an-ninh');
+    assert.match(r.chu, /Chánh Lộc[^\n]*\b12\b/);
+    assert.match(r.chu, /gộp mọi loại việc/, `"12" đứng trần sau câu hỏi về trộm dễ bị đọc thành 12 vụ trộm:\n${r.chu}`);
+  });
+
+  test('hỏi số vụ tai nạn -> trang Điểm đen (có số vụ tai nạn từng điểm), không phải tổng số tin của bản đồ', () => {
+    const r = hoi('Bình Hiệp có bao nhiêu vụ tai nạn');
+    assert.equal(r.chuDe, 'diem-den', r.chu);
+  });
+
   test('bản đồ: hỏi chung -> những khu phố nhiều tin nhất, không cộng thành "toàn phường"', () => {
     const r = hoi('Tình hình an ninh trên địa bàn thế nào');
     assert.equal(r.chuDe, 'ban-do-an-ninh');
