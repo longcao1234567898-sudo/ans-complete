@@ -236,6 +236,69 @@ describe('danh bạ cảnh sát khu vực', () => {
   });
 });
 
+/* Máy chủ trả tên khu phố kèm tiền tố ("Khu phố Chánh Lộc" — wards.name), bà con gõ tên riêng
+   ("Chánh Lộc"). Bản sao chạy thật P152 bắt được: chatbox nói "chưa có" CSKV dù danh bạ có. */
+describe('tên khu phố đúng dạng máy chủ trả ("Khu phố …")', () => {
+  const THAT = troLy({
+    ...DU_LIEU,
+    banDo: {
+      ngay: 30,
+      diaBan: [
+        { ten: 'Khu phố Chánh Lộc', tong: 12 }, { ten: 'Khu phố Bình Hiệp', tong: 9 }, { ten: 'Khu phố Tương Bình Hiệp', tong: 7 },
+        { ten: 'Khu phố 3', tong: 5 },
+      ],
+    },
+    canhSat: [
+      { khuPho: 'Khu phố Chánh Lộc', hoTen: 'Nguyễn Văn An', capBac: 'Đại úy', capBacEn: 'Captain', soDienThoai: '0909 111 222' },
+      { khuPho: 'Khu phố Tương Bình Hiệp', hoTen: 'Lê Thị Ánh Tuyết', capBac: 'Thiếu úy', capBacEn: 'Second Lieutenant', soDienThoai: '0274 3827 999' },
+    ],
+  });
+  const LAP = /khu phố khu phố/i;
+
+  test('CSKV: hỏi tên riêng ("Chánh Lộc") vẫn ra đúng người, không in "Khu phố" hai lần', () => {
+    for (const cau of ['cảnh sát khu vực Chánh Lộc là ai', 'công an khu vực khu phố Chánh Lộc số điện thoại', 'kp chanh loc canh sat khu vuc la ai']) {
+      const r = hoi(cau, THAT);
+      assert.equal(r.chuDe, 'canh-sat-khu-vuc', cau);
+      assert.match(r.chu, /Đại úy Nguyễn Văn An/, `${cau}:\n${r.chu}`);
+      assert.doesNotMatch(r.chu, LAP, r.chu);
+      assert.ok(r.lienKet.some((l) => l.duong === 'tel:0909111222'), cau);
+    }
+  });
+
+  test('CSKV: "Bình Hiệp" không lẫn "Tương Bình Hiệp" (chưa có người -> nói chưa có, không in "Khu phố" hai lần)', () => {
+    const r = hoi('cảnh sát khu vực Bình Hiệp là ai', THAT);
+    assert.doesNotMatch(r.chu, /Lê Thị Ánh Tuyết/);
+    assert.match(r.chu, /chưa có/);
+    assert.doesNotMatch(r.chu, LAP, r.chu);
+    const r2 = hoi('cảnh sát khu vực Tương Bình Hiệp là ai', THAT);
+    assert.match(r2.chu, /Thiếu úy Lê Thị Ánh Tuyết/, r2.chu);
+  });
+
+  test('tiếng Anh: tên riêng không dấu vẫn ra đúng người', () => {
+    const r = hoi('who is the neighbourhood police officer in Chanh Loc', THAT);
+    assert.equal(r.ngonNgu, 'en');
+    assert.match(r.chu, /Captain Nguyễn Văn An/, r.chu);
+  });
+
+  test('bản đồ: hỏi tên riêng vẫn đọc số đã công bố, không in "Khu phố" hai lần', () => {
+    for (const [cau, so] of [['Bình Hiệp tháng này bao nhiêu tin báo', '9'], ['tình hình an ninh khu phố Chánh Lộc thế nào', '12']]) {
+      const r = hoi(cau, THAT);
+      assert.equal(r.chuDe, 'ban-do-an-ninh', cau);
+      assert.match(r.chu, new RegExp(`\\*\\*${so}\\*\\* tin`), `${cau}:\n${r.chu}`);
+      assert.doesNotMatch(r.chu, LAP, r.chu);
+    }
+  });
+
+  test('khu phố đặt tên bằng số: chữ số lẻ trong câu không thành tên khu phố', () => {
+    const r = hoi('tình hình an ninh trật tự 3 tháng qua thế nào', THAT);
+    assert.equal(r.chuDe, 'ban-do-an-ninh');
+    assert.doesNotMatch(r.chu, /^\*\*Khu phố 3\*\*:/m, r.chu);
+    assert.match(r.chu, /nhiều tin nhất/, `phải là câu trả lời chung, không phải "Khu phố 3":\n${r.chu}`);
+    const r2 = hoi('tình hình an ninh kp 3 thế nào', THAT);
+    assert.match(r2.chu, /Khu phố 3[^\n]*\*\*5\*\* tin/, r2.chu);
+  });
+});
+
 describe('không có dữ liệu: trả lời như trước P152', () => {
   const GOC = taoTroLy(taoTriThuc(DV_DAY_DU));
   const KHONG = [

@@ -146,12 +146,27 @@ export function taoTriThuc(DV, layDuLieu) {
   /** Tên khu phố bà con nhắc trong câu: khớp trọn chữ (bỏ dấu), tên dài nhất thắng — hỏi
       "Tương Bình Hiệp" không bị hiểu là "Bình Hiệp" */
   const chuanTen = (x) => ` ${khongDau(x).replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  /* Máy chủ trả tên kèm tiền tố ("Khu phố Chánh Lộc" — wards.name), bà con gõ tên riêng
+     ("Chánh Lộc"), danh sách gốc DV.khuPho cũng là tên riêng: so phần tên riêng. Tên riêng
+     chỉ có số hay quá ngắn ("Khu phố 3", "Ấp Bắc") thì giữ tiền tố — không thì chữ "3",
+     chữ "bắc" nào trong câu cũng thành tên khu phố. */
+  const TIEN_TO_KHU_PHO = /^ (khu pho|kp|to dan pho|ap|thon) (?=\S)/;
+  const tenRieng = (x) => {
+    const k = chuanTen(x);
+    const r = k.replace(TIEN_TO_KHU_PHO, ' ');
+    return /[a-z]/.test(r) && r.trim().length >= 5 ? r : k;
+  };
+  const cungKhuPho = (a, b) => tenRieng(a) === tenRieng(b);
+  /** Tên để hiện: "Chánh Lộc" -> "Khu phố Chánh Lộc"; tên đã có tiền tố giữ nguyên */
+  const hienKhuPho = (x) => (TIEN_TO_KHU_PHO.test(chuanTen(x)) ? x : `Khu phố ${x}`);
   function khuPhoTrongCau(ngu, cacTen) {
-    const cau = chuanTen(ngu.goc);
+    const cau = chuanTen(ngu.goc).replace(/ kp (?=\S)/g, ' khu pho ');
     let chon = null;
+    let dai = 0;
     for (const t of cacTen) {
-      const k = chuanTen(t);
-      if (k.length > 2 && cau.includes(k) && (!chon || k.length > chuanTen(chon).length)) chon = t;
+      for (const k of [chuanTen(t), tenRieng(t)]) {
+        if (k.length > 2 && cau.includes(k) && k.length > dai) { chon = t; dai = k.length; }
+      }
     }
     return chon;
   }
@@ -258,14 +273,14 @@ ${dau.map((x) => `- **${md(x.ten)}**${laChu(x.diaBan) ? ` (${md(x.diaBan)})` : '
     if (!bd) return tinh;
     const kp = khuPhoTrongCau(ngu, [...bd.diaBan.map((x) => x.ten), ...(DV.khuPho ?? [])]);
     if (kp) {
-      const muc = bd.diaBan.find((x) => chuanTen(x.ten) === chuanTen(kp));
+      const muc = bd.diaBan.find((x) => cungKhuPho(x.ten, kp));
       const duoi = 'Trang **Bản đồ** chỉ hiện tổng số tin theo khu phố — không hiện nội dung tin, không hiện ai đã báo.';
       if (muc?.tong) {
         /* "gộp mọi loại việc": câu hỏi hay kèm một loại ("bao nhiêu vụ trộm") — số trần dễ bị
            đọc thành số vụ của đúng loại đó */
-        return `**Khu phố ${md(muc.ten)}**: **${so(muc.tong)}** tin bà con gửi trong ${so(bd.ngay)} ngày qua (gộp mọi loại việc, không chia theo loại tội phạm), theo số đã công bố trên trang **Bản đồ**. ${NHIEU_TIN}\n\n${duoi}`;
+        return `**${md(hienKhuPho(muc.ten))}**: **${so(muc.tong)}** tin bà con gửi trong ${so(bd.ngay)} ngày qua (gộp mọi loại việc, không chia theo loại tội phạm), theo số đã công bố trên trang **Bản đồ**. ${NHIEU_TIN}\n\n${duoi}`;
       }
-      return `**Khu phố ${md(muc ? muc.ten : kp)}**: chưa đủ dữ liệu để công bố số — không có nghĩa là nơi đó không có việc gì.\n\n${duoi}`;
+      return `**${md(hienKhuPho(muc ? muc.ten : kp))}**: chưa đủ dữ liệu để công bố số — không có nghĩa là nơi đó không có việc gì.\n\n${duoi}`;
     }
     const nhieu = bd.diaBan.filter((x) => x.tong).sort((a, b) => b.tong - a.tong).slice(0, 5);
     if (!nhieu.length) return kem(`${so(bd.ngay)} ngày qua chưa khu phố nào đủ dữ liệu để công bố số.`, tinh);
@@ -298,7 +313,7 @@ ${ds.map((t) => `- **${md(t.tieuDe)}** (${md(t.ngay)}${chiCanhGiac ? '' : `, ${T
     const d = duLieu();
     const ds = docCanhSat(d);
     const kp = khuPhoTrongCau(ngu, [...(ds ?? []).map((x) => x.khuPho), ...(DV.khuPho ?? []), ...(docBanDo(d)?.diaBan ?? []).map((x) => x.ten)]);
-    const nguoi = kp && ds ? ds.find((x) => chuanTen(x.khuPho) === chuanTen(kp)) ?? null : null;
+    const nguoi = kp && ds ? ds.find((x) => cungKhuPho(x.khuPho, kp)) ?? null : null;
     return { ds: ds?.length ? ds : null, kp, nguoi };
   }
   function phanCanhSat(ngu, en) {
@@ -307,7 +322,7 @@ ${ds.map((t) => `- **${md(t.tieuDe)}** (${md(t.ngay)}${chiCanhGiac ? '' : `, ${T
     if (nguoi) {
       return en
         ? `The neighbourhood police officer for **${md(nguoi.khuPho)}** is **${ai(nguoi)}** — **${md(nguoi.soDienThoai)}**.\n\n${GIU_KIN_EN}`
-        : `Cảnh sát khu vực **khu phố ${md(nguoi.khuPho)}**: **${ai(nguoi)}** — **${md(nguoi.soDienThoai)}**.\n\n${GIU_KIN}`;
+        : `Cảnh sát khu vực **${md(hienKhuPho(nguoi.khuPho))}**: **${ai(nguoi)}** — **${md(nguoi.soDienThoai)}**.\n\n${GIU_KIN}`;
     }
     if (ds && !kp) {
       const dau = ds.slice(0, 30);
@@ -318,7 +333,7 @@ ${ds.map((t) => `- **${md(t.tieuDe)}** (${md(t.ngay)}${chiCanhGiac ? '' : `, ${T
     /* Chưa có danh bạ, hoặc khu phố được hỏi chưa có người: không đoán tên ai */
     return en
       ? `I don't have ${kp ? `the neighbourhood police officer for **${md(kp)}**` : 'the neighbourhood police directory'} right now. Please check the **About** page or call the duty desk **${trucBan}**.\n\n${GIU_KIN_EN}`
-      : `Chatbox **chưa có** ${kp ? `thông tin cảnh sát khu vực của **khu phố ${md(kp)}**` : 'danh bạ cảnh sát khu vực'} lúc này — bà con xem trang **Giới thiệu** hoặc gọi trực ban **${trucBan}** để được chỉ đúng người phụ trách.\n\n${GIU_KIN}`;
+      : `Chatbox **chưa có** ${kp ? `thông tin cảnh sát khu vực của **${md(hienKhuPho(kp))}**` : 'danh bạ cảnh sát khu vực'} lúc này — bà con xem trang **Giới thiệu** hoặc gọi trực ban **${trucBan}** để được chỉ đúng người phụ trách.\n\n${GIU_KIN}`;
   }
   function nutCanhSat(ngu) {
     const { nguoi } = canhSatTheoCau(ngu);
