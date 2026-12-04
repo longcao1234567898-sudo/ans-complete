@@ -30,10 +30,15 @@
 
 const CHU_KY_MS = 30_000;
 
-/* Chữ thường của người Việt: chữ (cả dấu), số, khoảng trắng và dấu câu thông dụng.
+/* Chữ thường của người Việt: chữ (cả dấu), số 0-9, khoảng trắng và dấu câu thông dụng.
    Không có [ ] < > * _ # | ` ~ \ @ " ! — đủ để không tạo được liên kết, thẻ hay định dạng
-   Markdown nào. */
-const KY_TU_CHU = /^[\p{L}\p{M}\p{N} ,.:;/()'&\-–—]+$/u;
+   Markdown nào. Chỉ số 0-9: chữ số toàn khổ (０９０９…) hay chữ số chữ khác cũng là số nhưng
+   \d không khớp, sẽ lách được luật "không số điện thoại" bên dưới (rà soát bảo mật P150). */
+const KY_TU_CHU = /^[\p{L}\p{M}0-9 ,.:;/()'&\-–—]+$/u;
+/* Mã ký tự HTML có tên (&colon; &lbrack; …): chatbox hiện chữ bằng Markdown, giải mã thành
+   ký tự thật — "https&colon;&sol;&sol;…" lách được luật "không ://". Mã số (&#58;) đã bị
+   chặn vì ô chữ không nhận #. */
+const MA_KY_TU = /&[\p{L}0-9]+;/u;
 /* Ký tự được phép trong đường dẫn: không khoảng trắng, ngoặc, nháy, @, \ */
 const KY_TU_DUONG_DAN = /^https:\/\/[A-Za-z0-9\-._~:/?#=&%+]+$/;
 
@@ -47,6 +52,7 @@ function kiemChu(v, toiDa) {
   if (!KY_TU_CHU.test(s)) {
     return { ok: false, loi: 'Chỉ dùng chữ, số, khoảng trắng và dấu , . : ; - / ( ) \' & — không dùng ký hiệu khác.' };
   }
+  if (MA_KY_TU.test(s)) return { ok: false, loi: 'Không dùng mã ký tự kiểu "&...;" trong ô chữ — gõ thẳng chữ.' };
   if (/:\/\/|www\./i.test(s)) return { ok: false, loi: 'Không ghi đường dẫn web trong ô chữ — dùng ô đường dẫn riêng.' };
   /* Số điện thoại chỉ đi qua ô Số trực ban (đã kiểm). 7 chữ số liền nhau (bỏ qua khoảng
      trắng, dấu chấm, gạch) là số điện thoại — giờ "7:30–12:00", ngày "01/7/2025", số nhà

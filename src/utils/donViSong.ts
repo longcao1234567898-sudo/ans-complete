@@ -57,8 +57,10 @@ function laDuongDan(v: string, may: string[] | null, canDuong: boolean): boolean
 const laSoDienThoai = (v: string) => /^\+?[0-9][0-9 .-]{5,20}[0-9]$/.test(v)
   && /^(0[1-9]\d{8,9}|\+84[1-9]\d{8,9}|1[89]00\d{4,6})$/.test(v.replace(/[^0-9+]/g, ''));
 const laEmail = (v: string) => v.length <= 100 && /^[a-z0-9._%+-]{1,64}@([a-z0-9-]+\.)+gov\.vn$/.test(v);
-/* Ô chữ: chữ, số, dấu câu thường — không ký hiệu Markdown / thẻ, không xuống dòng */
-const laChu = (v: string) => v.length >= 2 && v.length <= 200 && /^[\p{L}\p{M}\p{N} ,.:;/()'&\-–—]+$/u.test(v);
+/* Ô chữ: chữ, số 0-9, dấu câu thường — không ký hiệu Markdown / thẻ, không xuống dòng,
+   không mã ký tự HTML (&colon; …: chatbox giải mã thành ký tự thật) */
+const laChu = (v: string) => v.length >= 2 && v.length <= 200 && /^[\p{L}\p{M}0-9 ,.:;/()'&\-–—]+$/u.test(v)
+  && !/&[\p{L}0-9]+;/u.test(v);
 
 type TenSong = keyof DonViGoc | 'gioLamViec' | 'gioLamViecEn' | 'lichTiepDan';
 const BANG: ReadonlyArray<[string, TenSong, (v: string) => boolean]> = [

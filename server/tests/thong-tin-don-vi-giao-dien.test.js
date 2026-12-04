@@ -63,6 +63,10 @@ test('hopNhatDonVi: dạng lạ giữ nguyên thông tin gốc', { skip: BO_QUA 
   for (const so of ['+84 0909 123 456', '0012 345 678']) {
     assert.equal(ds.hopNhatDonVi(GOC, { trucBan: so }).hotline, GOC.hotline, so);
   }
+  for (const chu of ['&lbrack;Bấm&rbrack;&lpar;https&colon;&sol;&sol;lua-dao&period;vn&rpar;', 'Gọi ０９０９ １２３ ４５６']) {
+    assert.equal(ds.hopNhatDonVi(GOC, { diaChi: chu }).address, GOC.address, chu);
+  }
+  assert.equal(ds.hopNhatDonVi(GOC, { diaChi: 'Đội QLHC & TTXH, số 12 đường 30/4' }).address, 'Đội QLHC & TTXH, số 12 đường 30/4');
   for (const xau of [null, undefined, 'chuỗi', 42, []]) {
     assert.deepEqual(ds.hopNhatDonVi(GOC, xau), { ...GOC, zaloQrTuLienKet: false }, `máy chủ trả ${JSON.stringify(xau)}`);
   }

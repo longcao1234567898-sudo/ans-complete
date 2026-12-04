@@ -63,6 +63,7 @@ const HOP_LE = [
   ['lichTiepDan', 'Thứ Năm hằng tuần, lãnh đạo tiếp công dân tại trụ sở', 'Thứ Năm hằng tuần, lãnh đạo tiếp công dân tại trụ sở'],
   ['diaChi', 'Số 1, đường 30/4, khu phố Chánh Lộc, phường Chánh Hiệp', 'Số 1, đường 30/4, khu phố Chánh Lộc, phường Chánh Hiệp'],
   ['zaloTen', 'Nhóm Zalo An ninh trật tự', 'Nhóm Zalo An ninh trật tự'],
+  ['diaChi', 'Đội QLHC & TTXH, số 12 đường 30/4', 'Đội QLHC & TTXH, số 12 đường 30/4'],   // & thường vẫn dùng được
   ['email', 'conganphuongchanhhiep@tphcm.gov.vn', 'conganphuongchanhhiep@tphcm.gov.vn'],
   ['email', 'CAP.ChanhHiep@TPHCM.GOV.VN', 'cap.chanhhiep@tphcm.gov.vn'],
   ['facebook', 'https://www.facebook.com/profile.php?id=61569502381565', 'https://www.facebook.com/profile.php?id=61569502381565'],
@@ -89,6 +90,12 @@ const SAI = [
   ['gioLamViec', 'Xem lịch ở www.lua-dao.com'],
   ['gioLamViec', 'Xem lịch ở https://congan.tphcm.gov.vn'],
   ['gioLamViec', '**Thứ 2**'],
+  /* Rà soát bảo mật P150: chatbox (Markdown) giải mã mã ký tự HTML thành chữ — "&colon;&sol;&sol;"
+     lách được luật "không ://"; chữ số toàn khổ lách được luật "7 chữ số" (\d chỉ khớp 0-9) */
+  ['gioLamViec', '&lbrack;Bấm vào đây&rbrack;&lpar;https&colon;&sol;&sol;lua-dao&period;vn&rpar;'],
+  ['diaChi', 'Xem tại https&#58;//lua-dao.vn'],
+  ['gioLamViec', 'Ngoài giờ gọi ０９０９ １２３ ４５６'],
+  ['lichTiepDan', 'Gọi ٠٩٠٩١٢٣٤٥٦ để hẹn'],
   ['gioLamViec', 'Thứ 2 <script>'],
   ['gioLamViec', 'x'],
   ['gioLamViec', 'a'.repeat(161)],

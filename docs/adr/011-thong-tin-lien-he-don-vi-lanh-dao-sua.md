@@ -37,7 +37,8 @@ dân gọi, nhắn, gửi tố giác kèm danh tính vào tay kẻ khác. Nên m
    | Giờ làm việc (Việt, Anh), lịch tiếp công dân, địa chỉ, tên nhóm Zalo | Chữ, số, dấu câu thường |
 
    Đường dẫn không được mang tài khoản, cổng lạ, khoảng trắng, ngoặc, nháy, `@`, `\`. Ô chữ không
-   được chứa đường dẫn, **số điện thoại** (7 chữ số liền nhau trở lên) hay ký hiệu Markdown. Số chỉ
+   được chứa đường dẫn, **số điện thoại** (7 chữ số liền nhau trở lên, chỉ nhận chữ số 0-9), ký hiệu
+   Markdown hay mã ký tự HTML (`&colon;`, `&lbrack;`… — chatbox giải mã thành ký tự thật). Số chỉ
    đi qua ô Số trực ban đã kiểm. Chatbox hiện chữ bằng Markdown nên `[Bấm vào đây](https://…)` trong
    ô giờ làm việc sẽ thành nút bấm. Tên đơn vị, tỉnh và số khẩn cấp 113 không nằm trong danh sách.
 3. **Nhật ký trước khi lưu**: mỗi ô đổi một dòng `doi_thong_tin_don_vi` ghi cũ → mới. Mỗi dòng đủ chỗ
@@ -62,12 +63,15 @@ dân gọi, nhắn, gửi tố giác kèm danh tính vào tay kẻ khác. Nên m
 
 - **Không đặt được email hay web ngoài `.gov.vn`.** Đơn vị dùng hộp thư khác thì phải sửa mã. Chấp
   nhận: email lạ là đường để kẻ khác nhận tố giác kèm danh tính.
-- **Allow-list không chặn được một số di động lạ.** Lãnh đạo có quyền vẫn đặt được một số đúng dạng.
+- **Allow-list không chặn được một số di động lạ**, cũng không chặn được một trang Facebook hay nhóm
+  Zalo giả nằm trên đúng tên miền của họ. Lãnh đạo có quyền vẫn đặt được những thứ đúng dạng đó.
   Lớp còn lại là nhật ký, dòng "ai sửa" trên trang, và hộp xác nhận khi đổi số trực ban.
 - **Ô chữ vẫn ghi được một tên miền trần** (vd `trang-gia.com`: không `https://`, không `www.`).
   Không bấm được: chatbox hiện Markdown không bật tự nhận đường dẫn, chỉ `[chữ](đường dẫn)` mới thành
   liên kết, mà ô chữ không nhận ngoặc vuông. Nhưng người đọc có thể gõ theo. Chặn mọi dạng "chữ.chữ"
-  thì chặn nhầm "TP.HCM". Lớp còn lại như với số di động lạ: nhật ký và dòng "ai sửa".
+  thì chặn nhầm "TP.HCM". Tương tự, số điện thoại viết tách bằng `/` (vd `0909/123/456`) lọt luật
+  "7 chữ số liền nhau": tính cả `/` thì chặn nhầm ngày `01/7/2025`. Lớp còn lại như với số di động
+  lạ: nhật ký và dòng "ai sửa".
 - **Có độ trễ**: máy chủ công khai nạp lại sau tối đa 30 giây, trình duyệt / CDN giữ 60 giây
   (`Cache-Control`). Người đang mở trang thấy số mới khi tải lại.
 - **`public/du-phong.html`** (trang tĩnh khi web chính không tải được) vẫn ghi thông tin gốc. Còn lại
