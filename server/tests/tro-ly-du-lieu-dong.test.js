@@ -114,6 +114,20 @@ describe('có dữ liệu: đọc đúng số liệu đang có trên trang', () 
     assert.doesNotMatch(r.chu, /Có nguy cơ ngập|Đang ngập\*\*|đang ngập:/);
   });
 
+  /* Bản sao P152: mức chung Bình thường mà tuyến trũng đã có nguy cơ — trang chủ hiện dải
+     "Cảnh báo", chatbox lại mở đầu "Không có mưa đáng kể". Không được làm bà con lơ là. */
+  test('mức Bình thường nhưng có tuyến nguy cơ ngập: không mở đầu "không có mưa đáng kể", nói ngay có tuyến nguy cơ', () => {
+    const duBao = { muc: 0, capNhat: '17:06 hôm nay', cu: false, dinhMua: null, duongNguyCo: [{ ten: 'Hẻm 45 Chánh Thiện', khung: '02:00–04:00 ngày mai' }] };
+    const r = hoi('Hôm nay có mưa không', troLy({ duBao, duongNgap: [] }));
+    assert.doesNotMatch(r.chu, /Không có mưa đáng kể/, r.chu);
+    assert.match(r.chu.split('\n\n')[0], /nguy cơ ngập/, `đoạn đầu phải nói có tuyến nguy cơ:\n${r.chu}`);
+    assert.match(r.chu, /Hẻm 45 Chánh Thiện \(02:00–04:00 ngày mai\)/);
+    assert.doesNotMatch(r.chu, /ngưỡng/i, 'không nhắc ngưỡng riêng của tuyến');
+    const en = hoi('will it rain today', troLy({ duBao, duongNgap: [] }));
+    assert.doesNotMatch(en.chu, /No significant rain/, en.chu);
+    assert.match(en.chu.split('\n\n')[0], /flood/i, en.chu);
+  });
+
   test('báo ngập: nhắc tuyến cán bộ đã xác nhận đang ngập', () => {
     const r = hoi(CAU_DONG['bao-ngap']);
     assert.equal(r.chuDe, 'bao-ngap');

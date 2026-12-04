@@ -223,9 +223,15 @@ export function taoTriThuc(DV, layDuLieu) {
     const ra = [];
     const ds = [];
     if (db) {
+      /* Mức chung Bình thường mà tuyến trũng đã có nguy cơ: trang chủ hiện dải Cảnh báo —
+         chatbox không được mở đầu "không có mưa đáng kể" làm bà con lơ là */
+      const loiKhuyen = db.muc === 0 && db.duongNguyCo.length
+        ? (en ? 'Rain overall is light, but **some low-lying roads may still flood** (listed below) — avoid them while it rains.'
+          : 'Mưa chung không lớn, nhưng **vài tuyến trũng vẫn có nguy cơ ngập** (kể bên dưới) — hạn chế đi qua lúc mưa.')
+        : (en ? KHUYEN_MUA_EN[db.muc] : KHUYEN_MUA[db.muc]);
       ra.push(en
-        ? `**24-hour rain forecast: ${MUC_MUA_EN[db.muc]}**${db.cu ? ' — the server could not refresh it, so it **may be out of date**' : ''}. ${KHUYEN_MUA_EN[db.muc]}`
-        : `**Dự báo mưa 24 giờ tới: mức ${MUC_MUA[db.muc]}**${db.cu ? ' — máy chủ chưa làm mới được, số liệu **có thể đã cũ**' : ''}. ${KHUYEN_MUA[db.muc]}`);
+        ? `**24-hour rain forecast: ${MUC_MUA_EN[db.muc]}**${db.cu ? ' — the server could not refresh it, so it **may be out of date**' : ''}. ${loiKhuyen}`
+        : `**Dự báo mưa 24 giờ tới: mức ${MUC_MUA[db.muc]}**${db.cu ? ' — máy chủ chưa làm mới được, số liệu **có thể đã cũ**' : ''}. ${loiKhuyen}`);
       if (db.dinhMua) ds.push(en ? `Heaviest rain: **${md(gioEn(db.dinhMua))}**` : `Mưa nhiều nhất: **${md(db.dinhMua)}**`);
     }
     if (ngap) {
