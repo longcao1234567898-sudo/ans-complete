@@ -279,7 +279,7 @@ describe('tri thức tự nhất quán', () => {
 
   test('liên kết: trang trong web, số gọi, hoặc trang ngoài trong danh sách cho phép', () => {
     const TRANG = new Set(['/', '/gui-y-kien', '/tra-cuu', '/tin-tuc', '/ban-do', '/diem-den', '/gioi-thieu', '/chinh-sach-bao-mat']);
-    const NGOAI = new Set(['https://dichvucong.gov.vn', 'https://nchmf.gov.vn/', DV.facebookUrl, DV.zaloJoinUrl]);
+    const NGOAI = new Set(['https://dichvucong.gov.vn', DV.facebookUrl, DV.zaloJoinUrl]);
     /* Liên kết dạng hàm đổi theo câu hỏi (khẩn cấp: cháy -> 114, ngất -> 115) — thử đủ các nhánh */
     for (const cau of ['A3K9P2', 'nhà đang cháy', 'có người ngất xỉu', 'cứu tôi']) {
       const ngu = troLy._doc(cau);

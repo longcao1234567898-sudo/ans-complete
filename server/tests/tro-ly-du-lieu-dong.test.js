@@ -398,3 +398,22 @@ describe('chữ trong dữ liệu không thành Markdown', () => {
     }
   });
 });
+
+/* P153: người vận hành bấm nút "Bản tin thời tiết chính thức" (https://nchmf.gov.vn/) thì bị
+   đưa sang một trang cờ bạc — trang ngoài có thể bị chiếm, web không kiểm được. Chatbox không
+   dẫn sang trang đó nữa (không nút, không tên miền để gõ), chỉ nói tên cơ quan ra bản tin. */
+describe('không dẫn bà con sang trang khí tượng bên ngoài (P153)', () => {
+  const GOC = taoTroLy(taoTriThuc(DV_DAY_DU));
+  const CAU_MUA = [['Hôm nay có mưa không', 'vi'], ['dự báo mưa xem ở đâu', 'vi'], ['will it rain today', 'en'], ['where is the rain forecast', 'en']];
+  for (const [ten, tl] of [['có dữ liệu', CO], ['không có dữ liệu', GOC]]) {
+    test(`${ten}: không nút, không tên miền nchmf; vẫn chỉ tới bản tin chính thức bằng tên cơ quan`, () => {
+      for (const [cau, ngu] of CAU_MUA) {
+        const r = hoi(cau, tl);
+        assert.equal(r.chuDe, 'du-bao-mua', cau);
+        assert.doesNotMatch(r.noiDung, /nchmf/i, `${cau}:\n${r.noiDung}`);
+        assert.deepEqual(r.lienKet.filter((l) => /nchmf/i.test(l.duong)), [], `${cau}: còn nút sang trang khí tượng`);
+        assert.match(r.chu, ngu === 'vi' ? /Trung tâm Dự báo khí tượng thuỷ văn quốc gia/ : /National Centre for Hydro-Meteorological Forecasting/, `${cau}:\n${r.chu}`);
+      }
+    });
+  }
+});
