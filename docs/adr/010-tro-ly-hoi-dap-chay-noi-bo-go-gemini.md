@@ -69,6 +69,68 @@ Bốn vấn đề:
   `tri-thuc-tro-ly.test.js` canh những chỗ hay lệch (email, AI, PIN, số liệu, loại tệp, địa danh cũ).
 - Bundle trang công khai nặng thêm phần tri thức — chỉ tải khi bà con mở khung trò chuyện.
 
+## Bổ sung P152 — chatbox đọc dữ liệu công khai đang có trên web
+
+Người vận hành yêu cầu: chatbox trả lời được tình hình an ninh trật tự, số liệu, tin tức, thời tiết,
+tuyến đường dự báo ngập "và các thứ khác có thể trả lời trong phạm vi cho phép công dân". Những thứ đó
+đổi theo ngày, không soạn sẵn được. Quyết định 1 (câu hỏi không rời máy) vẫn giữ nguyên, nên chatbox
+**nạp dữ liệu về máy** rồi trả lời tại chỗ, không hỏi máy chủ theo từng câu:
+
+1. **Chỉ những gì các trang công khai đang hiện**, không có nguồn nào mới: dự báo mưa và tuyến có nguy
+   cơ ngập, tuyến cán bộ xác nhận đang ngập, điểm đen tai nạn (trang Điểm đen), tổng số tin từng khu phố
+   30 ngày (trang Bản đồ), tin tức, bốn con số trang chủ, danh bạ cảnh sát khu vực (trang Giới thiệu,
+   ADR-011 P151), liên kết và lịch tiếp dân của đơn vị (ADR-011).
+2. **Bảng nguồn cố định, chỉ GET** (`src/services/duLieuTroLyService.ts`): đường dẫn viết sẵn, không
+   ghép từ thứ gì, không gửi gì lên; service không nhận câu hỏi. Test `tro-ly-du-lieu-giao-dien` canh
+   đúng danh sách này.
+3. **Nạp khi mở khung trò chuyện, đủ mọi nguồn một lượt** — không nạp theo câu hỏi. Nạp theo câu hỏi
+   thì máy chủ nhìn thứ tự yêu cầu là đoán được bà con đang hỏi gì. Làm mới nhiều nhất mỗi 5 phút, vẫn
+   cả lượt như cũ; nguồn hỏng thì thử lại sau 30 giây; mỗi nguồn chờ tối đa 8 giây. Danh bạ CSKV dùng
+   chung lần nạp của trang Giới thiệu: một lần mỗi lần mở trang.
+4. **Lần hỏi đầu chờ tối đa 1,5 giây** (cùng hạn chờ thông tin đơn vị của P150). Quá hạn thì trả lời
+   như không có dữ liệu; lượt sau dùng được ngay. Không có máy chủ hay đang mất mạng: không nạp gì,
+   chatbox trả lời như trước P152.
+5. **Không đọc dữ liệu cũ như chuyện đang xảy ra**: nguồn quá 30 phút chưa làm mới được thì bỏ; dự báo
+   máy chủ cập nhật quá 12 giờ thì bỏ (kể cả khi vừa nạp). Dự báo máy chủ đánh dấu cũ thì câu trả lời
+   nói "có thể đã cũ".
+6. **Kiểm từng nguồn theo allow-list** (`src/utils/duLieuTroLy.ts`): mỗi nguồn chỉ giữ đúng ô chatbox
+   đọc; mục sai dạng bị bỏ hẳn, không đoán, không sửa; chữ có ký tự điều khiển, vô hình, đổi chiều chữ
+   bỏ cả mục. Có trần số mục mỗi nguồn. Đây **không** phải lớp bảo vệ (luật 2: máy chủ kiểm khi cán bộ
+   nhập), chỉ để một lỗi phía máy chủ không thành chữ lạ trong câu trả lời.
+7. **Mọi chữ dữ liệu được thoát Markdown khi ghép câu trả lời** (`md()` trong `src/tro-ly/tri-thuc.js`):
+   gộp khoảng trắng, đặt `\` trước mọi dấu câu ASCII. Tên tuyến đường hay tiêu đề tin không thành được
+   liên kết, ảnh hay định dạng. Nút liên kết vẫn đi qua allow-list của khung trò chuyện (`/đường-dẫn`,
+   `tel:` chỉ chữ số, `https://`); số CSKV chỉ thành nút gọi khi đúng dạng số.
+8. **Bản đồ an ninh: chỉ đọc tổng số tin lớn hơn 0 của từng khu phố**; khu chưa đủ dữ liệu và khu 0
+   tin cùng nói "chưa đủ dữ liệu". Không đọc số từng nhóm việc, không cộng ra tổng toàn phường, không
+   nói ngưỡng che số (giữ quyết định 5).
+9. **Tin tức chỉ tiêu đề, ngày, loại** — không đưa đường dẫn nguồn ngoài vào câu trả lời. Máy chủ xếp
+   tin nổi bật lên đầu (`/api/news?limit=10`); chatbox xếp lại theo ngày, mới nhất trước.
+10. **Danh bạ CSKV kèm lời nhắc**: gọi điện là lộ số máy với cán bộ nghe máy; muốn giữ kín danh tính
+    thì gửi tin trên web. Câu khen, phàn nàn, tố cáo thái độ cán bộ không rơi vào chủ đề này (cụm trừ).
+11. **Tiếng Anh**: dự báo mưa và cảnh sát khu vực có câu trả lời tiếng Anh (tên tuyến đường, khu phố,
+    họ tên giữ nguyên tiếng Việt). Các chủ đề dữ liệu khác trả lời tiếng Việt kèm lời báo như mọi chủ
+    đề chưa có bản tiếng Anh.
+
+**Đánh đổi thêm của P152:**
+
+- **Máy chủ biết lúc nào khung trò chuyện được mở**, và lúc một câu hỏi tới sau mỗi 5 phút (lượt làm
+  mới) — nhưng không biết câu nào, chủ đề nào: lượt nào cũng đúng một bộ yêu cầu như nhau.
+- **Chung giới hạn đếm của trang**: lượt nạp ăn vào giới hạn xem theo IP và giới hạn riêng của bản đồ
+  (20 lần/phút/IP). Nhiều người chung một IP (CGNAT) cùng mở khung lúc có chuyện thì nguồn bản đồ có
+  thể bị từ chối — chatbox trả lời như không có dữ liệu bản đồ, không kẹt. Chiều ngược lại là cái giá
+  đã nhận: lượt nạp của chatbox cũng có thể làm người cùng IP đang mở trang Bản đồ hết lượt sớm hơn.
+- **Độ trễ**: tối đa 5 phút sau lần làm mới trước (cộng bộ đệm của máy chủ). Cán bộ vừa xác nhận
+  "đang ngập" thì có thể vài phút sau chatbox mới nói. Danh bạ CSKV giữ theo lần mở trang, như trang
+  Giới thiệu.
+- **Không trả lời theo từng loại tội phạm** ("tháng này bao nhiêu vụ trộm"): trang công khai không có
+  số đó, chatbox cũng không có.
+- Lớp nạp nằm trong đoạn mã riêng, chỉ tải khi mở khung trò chuyện — trang đầu không nặng thêm.
+
+Test: `tro-ly-du-lieu-giao-dien.test.js` (bảng nguồn, bộ lọc, hạn dữ liệu, chạy thẳng mã giao diện),
+`tro-ly-du-lieu-dong.test.js` (câu trả lời từ dữ liệu mẫu, thoát Markdown kiểm bằng bộ phân tích
+Markdown thật, bản đồ không đọc số nhỏ, CSKV, tiếng Anh).
+
 ## Cách thêm hiểu biết cho trợ lý
 
 1. Thêm cách hỏi thật vào `server/tests/kho-cau-tro-ly.js` (test đỏ).

@@ -123,4 +123,5 @@ quyết định trên, cộng thêm:
 - **Chạy lại `database/thiet_lap_chanh_hiep.sql`** (xoá sạch địa bàn) thì danh bạ mất theo, phải nhập
   lại.
 - **Độ trễ**: máy chủ người dân nhớ tối đa 60 giây, trình duyệt giữ thêm 60 giây.
-- **Chatbox chưa đọc danh bạ** — để phiên P152 (chatbox trả lời từ dữ liệu động).
+- **Chatbox đọc danh bạ từ P152** — cùng lần nạp, cùng bộ kiểm với trang Giới thiệu, kèm cùng lời nhắc
+  gọi điện là lộ số máy ([ADR-010](010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md), phần Bổ sung P152).

@@ -16,7 +16,7 @@ Bản cấu hình hiện tại: **Công an thị xã Tân Châu, tỉnh An Giang
 | Gửi ẩn danh | Không khai danh tính; tin ẩn danh qua hàng chờ kiểm duyệt trước khi vào xử lý |
 | Đính kèm | Ảnh bằng chứng và toạ độ vị trí vụ việc |
 | Tra cứu tiến độ | Mã 6 ký tự, xem được toàn bộ các bước xử lý |
-| Trợ lý hỏi đáp | Hướng dẫn cách gửi, giải thích quy trình |
+| Trợ lý hỏi đáp (chatbox hỗ trợ) | Hướng dẫn cách gửi, giải thích quy trình; trả lời từ dữ liệu công khai đang hiện trên web: dự báo mưa, đường ngập, điểm đen, bản đồ an ninh, tin tức, số liệu trang chủ, cảnh sát khu vực |
 | Tin cảnh báo | Tin an ninh trật tự, thủ đoạn lừa đảo mới |
 | Nhóm Zalo | Mã QR ở chân trang, bấm được để mở thẳng nhóm |
 | Cảnh sát khu vực | Trang Giới thiệu: CSKV phụ trách từng khu phố (cấp bậc, họ tên, nút gọi) — chỉ khu phố lãnh đạo đã nhập |
@@ -55,6 +55,8 @@ Máy chủ Node.js + Express          ─────┬──► MySQL 8 (Aiven
    · mã hoá danh tính
 
 Trợ lý hỏi đáp chạy ngay trên trình duyệt (src/tro-ly/) — không có đường ra ngoài.
+Dữ liệu công khai cho trợ lý: vài lệnh GET cố định tới chính máy chủ trên, nạp khi
+mở khung trò chuyện — câu hỏi không gửi lên (P152).
 ```
 
 **Frontend** dựng bằng Vite, triển khai trên Netlify.
@@ -97,6 +99,8 @@ Ba lý do:
 3. **Không gửi dữ liệu ra ngoài.** Nội dung tố giác không rời khỏi hệ thống. Gọi dịch vụ AI để phân loại là gửi nguyên văn tin báo của người dân sang máy chủ bên thứ ba.
 
 **Trợ lý hỏi đáp cũng không dùng AI** (từ P148, [ADR-010](adr/010-tro-ly-hoi-dap-chay-noi-bo-go-gemini.md)): nhận ra câu hỏi thuộc chủ đề nào trong bộ tri thức soạn sẵn rồi trả câu trả lời soạn sẵn, chạy ngay trên trình duyệt. Câu hỏi bà con gõ không rời máy; câu nào ngoài phạm vi thì nói rõ là ngoài phạm vi, kèm số trực ban.
+
+Từ P152 trợ lý còn đọc dữ liệu công khai các trang đang hiện (dự báo mưa, đường ngập, điểm đen, bản đồ an ninh, tin tức, số liệu trang chủ, danh bạ cảnh sát khu vực) bằng một bảng lệnh GET cố định, nạp khi bà con mở khung trò chuyện — không nạp theo câu hỏi, nên máy chủ không biết bà con hỏi gì. Dữ liệu quá hạn thì bỏ, không đọc chuyện cũ như đang xảy ra.
 
 ---
 
