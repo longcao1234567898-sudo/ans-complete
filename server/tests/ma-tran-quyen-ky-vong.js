@@ -105,6 +105,15 @@ export const KY_VONG = Object.freeze({
   'GET /api/admin/incident-groups/:id': canBo,
   'POST /api/admin/incident-groups/:id/ack': canBo,
 
+  /* P155 — trang lãnh đạo thêm ở master: router.use(authorize(...LANH_DAO)) cho mọi đường */
+  'GET /api/admin/gui-ma': lanhDao,                      // kênh gửi mã + trần tin/ngày (P136)
+  'PUT /api/admin/gui-ma': lanhDao,
+  'GET /api/admin/thong-tin-don-vi': lanhDao,            // P150
+  'PUT /api/admin/thong-tin-don-vi': lanhDao,
+  'GET /api/admin/canh-sat-khu-vuc': lanhDao,            // P151
+  'PUT /api/admin/canh-sat-khu-vuc/:wardId': lanhDao,
+  'DELETE /api/admin/canh-sat-khu-vuc/:wardId': lanhDao,
+
   /* ---------- ngoài phần cán bộ ---------- */
   'GET /api/health': { quyen: 'cong-dan', may: BA },
   'GET /api/health/schema': { quyen: 'cong-dan', may: ['gop'] }, // BUG-050
@@ -137,10 +146,15 @@ export const KY_VONG = Object.freeze({
   'GET /api/submissions/phieu-mo-form': congDan,
   'POST /api/submissions': congDan,
   'POST /api/submissions/kiem-tra-khoa': congDan,
-  'GET /api/ai/status': congDan,
-  'POST /api/ai/chat': congDan,
+  /* P155: GET /api/ai/status, POST /api/ai/chat đã gỡ ở master (P148 — bỏ Gemini, trợ lý chạy trên trình duyệt) */
   'POST /api/ai/analyze': congDan,
   'POST /api/ai/moderate-image': congDan,
+  /* P155 — route thêm ở master sau khi lập bảng (P133, P136, P150, P151), đọc từ mã lúc gộp */
+  'GET /api/chat/thong-bao': congDan,      // Web Push, cần vé phòng trao đổi (PIN) — ADR-009
+  'POST /api/chat/thong-bao': congDan,
+  'DELETE /api/chat/thong-bao': congDan,
+  'GET /api/don-vi': congDan,              // thông tin đơn vị công khai (P150)
+  'GET /api/canh-sat-khu-vuc': congDan,    // danh bạ CSKV công khai (P151)
 });
 
 /* LỚP `use()` KHÔNG PHẢI ROUTER, ĐÚNG THỨ TỰ, của từng điểm khởi động ("USE <đường gắn> <tên hàm>").
@@ -151,11 +165,13 @@ export const KY_VONG = Object.freeze({
 const DAU_CHUNG = [
   'USE / query', 'USE / expressInit', 'USE / helmetMiddleware',
   'USE / <an-danh>', // Permissions-Policy
-  'USE / corsMiddleware', 'USE / jsonParser',
-  'USE / <an-danh>', // báo lỗi 413 dễ hiểu
+  'USE / corsMiddleware',
   'USE / cookieParser',
   'USE / <an-danh>', 'USE / <an-danh>', // gioiHanChung(): XEM + GỬI
 ];
+/* Đọc thân yêu cầu (ganDocThan, nen-tang.js) — master dời ra SAU giới hạn lượt và chặn IP cán bộ
+   (BUG-048): lớp đọc thân + lớp bắt lỗi thân (413, JSON hỏng -> 400) */
+const DOC_THAN = ['USE / <an-danh>', 'USE / <an-danh>'];
 const LOP_ADMIN = [
   'USE /api/admin requireAuth', // routes/admin/index.js — tuyến chặn chính
   'USE /api/admin/submissions requireAuth',
@@ -170,6 +186,9 @@ const LOP_ADMIN = [
   'USE /api/admin/chat requireAuth',
   'USE /api/admin/qr-points requireAuth',
   'USE /api/admin/incident-groups requireAuth',
+  'USE /api/admin/gui-ma requireAuth', 'USE /api/admin/gui-ma <an-danh>', // authorize(LANH_DAO) — P136
+  'USE /api/admin/thong-tin-don-vi requireAuth', 'USE /api/admin/thong-tin-don-vi <an-danh>', // P150
+  'USE /api/admin/canh-sat-khu-vuc requireAuth', 'USE /api/admin/canh-sat-khu-vuc <an-danh>', // P151
 ];
 const DUOI = ['USE / <an-danh>', 'USE / errorHandler']; // 404 chung + xử lý lỗi
 
@@ -177,6 +196,8 @@ export const LOP_GIUA = Object.freeze({
   gop: [
     ...DAU_CHUNG,
     'USE /api/auth <an-danh>', 'USE /api/admin <an-danh>', // chanTheoIpPhanCanBo (ND-086)
+    ...DOC_THAN,
+    'USE /api/otp <an-danh>',
     'USE /api/ai <an-danh>',
     ...LOP_ADMIN,
     ...DUOI,
@@ -184,10 +205,11 @@ export const LOP_GIUA = Object.freeze({
   'can-bo': [
     ...DAU_CHUNG,
     'USE / <an-danh>', // chanTheoIp — mọi route của máy chủ cán bộ
+    ...DOC_THAN,
     ...LOP_ADMIN,
     ...DUOI,
   ],
-  'cong-khai': [...DAU_CHUNG, 'USE /api/ai <an-danh>', ...DUOI],
+  'cong-khai': [...DAU_CHUNG, ...DOC_THAN, 'USE /api/otp <an-danh>', 'USE /api/ai <an-danh>', ...DUOI],
 });
 
 const PHAN_CAN_BO = /^\/api\/(admin|auth)(\/|$)/i;
