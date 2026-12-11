@@ -77,10 +77,15 @@ const queryGoc = pool.query.bind(pool);
 before(() => {
   pool.query = async (sql) => {
     const s = String(sql);
-    if (/FROM staff WHERE username/.test(s)) {
+    /* P155: câu tra tài khoản trên master đổi thành LOWER(username) ... IN (NFC, NFD) (bản vá đăng nhập
+       tên có dấu, nhánh ccr) — giả lập khớp cả hai dạng câu */
+    if (/FROM staff WHERE (?:LOWER\()?username/.test(s)) {
       return [[{ id: 4, full_name: 'Cán bộ Bốn', username: 'cb4', password_hash: HASH, role: 'handler',
         is_active: 1, failed_attempts: soLanSai, locked_until: null }]];
     }
+    /* P155: master đếm lần sai THEO TÊN ĐÃ GÕ trong dem_gioi_han (BUG-054, sau khi nhánh này tách) —
+       không đọc staff.failed_attempts nữa. Lượt này là lượt thứ soLanSai + 1. */
+    if (/SELECT so FROM dem_gioi_han/.test(s)) return [[{ so: soLanSai + 1 }]];
     if (/INSERT INTO refresh_tokens/.test(s)) daCapPhien = true;
     return [{ affectedRows: 1, insertId: 1 }];
   };
