@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Khoá học web 90 ngày: công cụ dựng và chấm (CommonJS, tách khỏi \"type\": \"module\" ở gốc kho)",
+  "type": "commonjs"
+}
