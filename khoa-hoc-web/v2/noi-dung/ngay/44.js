@@ -31,7 +31,7 @@ const CHAM_44U = ma`
   // ---- hàm chấm, giữ nguyên: trình duyệt và máy chủ giả ----
   let quyen = 'default';
   let soDiaChi = 0;
-  const nghi = (ms) => new Promise((r) => setTimeout(r, ms));
+  function nghi(ms) { return new Promise((r) => setTimeout(r, ms)); }
   async function xinQuyen() { await nghi(100); if (quyen === 'default') quyen = 'granted'; return quyen; }
   async function layDiaChiMoi() { await nghi(100); return 'https://fcm.googleapis.com/fcm/send/' + Math.random().toString(36).slice(2); }
   async function guiLenMayChu(diaChi) {
