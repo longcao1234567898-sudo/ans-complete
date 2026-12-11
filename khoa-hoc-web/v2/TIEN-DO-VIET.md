@@ -13,7 +13,7 @@ unicode.org, aws.amazon.com, blog.cloudflare.com, regex101.com, owasp.org, en.wi
 
 Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem**, không chép số vào đây (luật CLAUDE.md).
 
-## Đã xong (ngày 1–45, phần 1–6)
+## Đã xong (ngày 1–55, phần 1–7)
 - Phần 1 (ngày 1–8), Phần 2 (9–14): máy tập shell có origin/main, bài đồng nghiệp (ngày 14). Công cụ v2/kiem/tran3.js tìm phần tử tràn ngang.
 - Đề cương sắp lại theo yêu cầu "xây nhiều vào mọi cơ chế thật": Phần 10 là 16 ngày 75–90 (xem THIET-KE.md, mục Bản đồ cơ chế).
 - Video chưa dựng: xay.js ghi DC.video = các phần có đủ mp4+jpg+json trong dist/video; phần chưa có thì trang hiện
@@ -33,6 +33,15 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   khoá không xuất được, add thay put); 43 service worker (network-first/cache-first, chỉ lưu 200, hàng chờ, maLanGui, kết quả trước
   xoá sau, navigator.locks); 44 Web Push tự chọn bật (5 lớp giới hạn, allow-list địa chỉ đẩy, VAPID thiếu thì tắt, ADR-009);
   45 dự án ôn tập: trợ lý hỏi đáp không AI (ADR-010, ngưỡng, giảm dần, trừ điểm), thử thách DOM trợ lý mini.
+- Phần 7 (ngày 46–55): 46 kiểu, interface, Record (types/feedback.ts, constants.ts); 47 kiểu hợp, ?. ??, `||` fail-open với 0,
+  unknown + kiểm kiểu, apiFetch<T>, hợp có nhãn + never; 48 JSX tự thoát chữ, dangerouslySetInnerHTML, StepIndicator, Badge;
+  49 props/state bất biến, setState dạng hàm, khởi tạo lười, nâng state; 50 danh sách/key, điều kiện (`#x:empty` bắt số 0 lạc),
+  TrackingForm lọc ký tự; 51 nhiều bước, daThu, ẩn danh xoá danh tính, nhắc không chặn (ContactInfo); 52 useEffect, cờ con,
+  hanCho/AbortController, ba trạng thái, ref chống gửi đôi, useTracking; 53 hook tự viết, useRef, Context, React Router,
+  CanTrang + duocVaoTrang so theo từng đoạn; 54 ADR-007, vé cổng vào (sessionStorage, trừ 5 phút), bốn nhánh trả sớm, đổi key
+  dựng lại ô, sự kiện cửa sổ, children, onTokenRef, luôn có 113, CAN_XAC_MINH + daLayVeMoi không lặp; 55 dự án Hộp thư mini
+  (hàm thuần kiemBuoc/taoThanGui/nhanTrangThai, trang 3 bước gửi thật, tra cứu có cờ con, thử thách 429 + Retry-After).
+  Bài nhiều phần dùng hằng mã chung đầu tệp (54.js CO_SAN_T/U, 55.js NEN_55).
 - Bản tải về máy (xuat-tai-ve.js): bài nhúng vào trang (file:// chặn fetch), DC.coBai = các ngày đã có; ngày chưa có hiện
   "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai đã cập nhật tới ngày 45.
 
@@ -46,13 +55,17 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
 - Không đặt ký tự U+FFFD (hình thoi dấu hỏi) vào nội dung: trang đăng lên claude.ai bị từ chối. Viết bằng chữ “ký tự thay thế U+FFFD”.
 - Tham chiếu [[N]] chỉ tới ngày có thật và đúng chủ đề (41 từng trỏ nhầm [[47]] → sửa [[49]]). Ngày chưa viết thì trang báo "đang được soạn".
 - `String.replace(chuoi, chuoiThay)`: `$'` `$&` trong chuỗi thay bị hiểu là mẫu. Chèn nội dung bài thì dùng hàm thay `() => x`.
+- Bài React: `window` trong khung là đối tượng giả (không có dispatchEvent), không có sessionStorage; máy chủ giả tạo mới mỗi
+  lần chạy, trễ 250–550 ms → sau thao tác gọi API dùng `{doi: 700}` (hai lần gọi nối nhau: 1300). Nút khoá: `{co: '#x:disabled'}`.
+  Mã mẫu có key trùng làm trang báo "Lỗi trên trang" (53t từng vậy): mã mẫu phải sai mà không gây lỗi trang.
+  Hành động cách nhau 40 ms: muốn thử "đóng trong lúc chờ" thì hàm giả phải chậm hơn (54u dùng mã "cham" 200 ms).
 - Không chép mã lỗi thật dạng BUG-số (bộ dựng chặn mẫu BUG-\d{3}); mã lỗi thật có trong chú thích mã nguồn (lan-gui.js,
   submissions.js, nen-tang.js, deviceId.ts…) — đọc để hiểu, viết bài thì chỉ "BUG-xxx".
 
 ## Còn lại (theo thứ tự)
-1. Phần 7 — TypeScript và React (ngày 46–55). Ngày 54 bám OXacMinhNguoiMay.tsx, CongVao.tsx (ADR-007).
-2. Phần 8 — Node.js và Express (56–66). Phần 9 — MySQL (67–74). Phần 10 — Hệ thống thật (75–90).
+1. Phần 8 — Node.js và Express (56–66). Phần 9 — MySQL (67–74). Phần 10 — Hệ thống thật (75–90).
+   Liên kết mới ở phần 7 chưa có trong danh sách trên, phải web-fetch lúc kiểm cuối: developers.cloudflare.com (54), adr.github.io (54).
    Tên, số phút từng ngày: v2/de-cuong.json. Tệp nguồn phải đọc cho từng ngày: THIET-KE.md, mục Bản đồ cơ chế.
-3. Từ điển `v2/tu-dien.js` = [{tu, nghia, ngay, khac?}] — gom thuật ngữ đã giải nghĩa trong 90 ngày.
-4. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống; máy phiên trước có ffmpeg.
-5. Kiểm toàn bộ: chấm mọi bài, tràn 360 px mọi ngày, chế độ tối, web-fetch mọi liên kết ngoài; đăng lên trang; xuất bản tải về 90 ngày.
+2. Từ điển `v2/tu-dien.js` = [{tu, nghia, ngay, khac?}] — gom thuật ngữ đã giải nghĩa trong 90 ngày.
+3. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống; máy phiên trước có ffmpeg.
+4. Kiểm toàn bộ: chấm mọi bài, tràn 360 px mọi ngày, chế độ tối, web-fetch mọi liên kết ngoài; đăng lên trang; xuất bản tải về 90 ngày.
