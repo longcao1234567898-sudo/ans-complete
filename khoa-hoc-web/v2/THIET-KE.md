@@ -17,9 +17,8 @@ Người dùng (chủ dự án Hộp Thư An Ninh Số) học 90 ngày, mỗi ng
 - `dist/thu-vien/` react.js, react-dom.js (18.3.1 UMD dev), babel.js (@babel/standalone 7.29.17 bản min), sql.js (1.17.0 wasm-inline).
   Không commit: `node v2/lay-thu-vien.js` tải từ npm và kiểm băm SHA-256 (khác băm thì dừng).
 - `v2/xay.js` ghép index.html + kiểm nội dung + chép sang dist. `v2/kiem/` kiểm bằng Playwright.
-- Đăng: file_path = khoa-hoc-web/dist/index.html, url = https://claude.ai/artifact/PtCa3cBaWhkWjdAFtWzaZR, files = mọi tệp khác trong dist
-  (bai/*.json, thu-vien/*.js, hinh/*, sau này tu-dien.json, video/*),
-  capabilities = {sample:{}, db:{}, user:{}, tts:{}}.
+- Đăng: xem README.md, mục “Đăng lên trang” (trang 7qaXg3TK3QBFayy6vg5VSe, publish_files mọi tệp trong dist
+  (bai/*.json, thu-vien/*.js, hinh/*, sau này tu-dien.json, video/*); capabilities đã khai {sample, db, user, tts}).
 
 ## Luật nội dung (bắt buộc)
 - Tiếng Việt có dấu, câu ngắn, giải thích như cho người chưa biết gì; mỗi thuật ngữ tiếng Anh giải nghĩa lần đầu.

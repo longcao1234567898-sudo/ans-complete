@@ -5,7 +5,8 @@ Thư mục này là **tài liệu học cho chủ dự án**, không phải mã 
 
 ## Trạng thái
 
-- **Xong ngày 1–55** (phần 1–7). Trang học đã đăng tới ngày 55: https://claude.ai/artifact/PtCa3cBaWhkWjdAFtWzaZR
+- **Xong ngày 1–55** (phần 1–7). Trang học đã đăng tới ngày 55: https://claude.ai/artifact/7qaXg3TK3QBFayy6vg5VSe
+  (trang cũ PtCa3cBaWhkWjdAFtWzaZR không mở được từ máy chủ đăng của phiên viết ngày 46–55, nên đăng sang trang mới)
 - Người dùng đã nhận **bản tải về 45 ngày** (zip) và đang học song song.
 - **Còn:** ngày 56–90 (phần 8–10), từ điển, 10 video, kiểm toàn bộ, đăng bản cuối, xuất bản tải về 90 ngày.
 - Chi tiết từng phần, bài học khi viết, việc còn lại: [v2/TIEN-DO-VIET.md](v2/TIEN-DO-VIET.md).
@@ -72,10 +73,11 @@ chụp trang · `thu-lenh.js "lệnh"…` thử lệnh trên máy tập shell ·
 
 ## Đăng lên trang và bản tải về
 
-- Đăng (công cụ Artifact, `action: publish`): `url` = https://claude.ai/artifact/PtCa3cBaWhkWjdAFtWzaZR,
-  `file_path` = `khoa-hoc-web/dist/index.html` (đường tuyệt đối), `files` = mọi tệp khác trong `dist/` theo đường tương đối
-  (`bai/phan-01.json`…, `thu-vien/*.js`, `hinh/khu-pho.svg`, sau này `tu-dien.json`, `video/*`),
-  `capabilities` = `{sample:{}, db:{}, user:{}, tts:{}}`. Phiên khác với phiên tạo trang phải `action: read` trang trước khi đăng.
+- Đăng: trang https://claude.ai/artifact/7qaXg3TK3QBFayy6vg5VSe, slug `375f3220-5b8f-4b28-a6ad-72e204168b2f`.
+  Máy chủ claude-artifacts: `get_artifact` (lấy version) → `list_files` → `publish_files` với `slug`, `base_version`, mọi tệp trong
+  `dist/` theo đường tương đối (`index.html`, `bai/phan-01.json`…, `thu-vien/*.js`, `hinh/khu-pho.svg`, sau này `tu-dien.json`,
+  `video/*`). Khả năng đã khai (`read_declaration` để xem): `{db:{}, user:{}, sample:{}, tts:{}}`; đăng lại không cần khai lại.
+  `index.html` phải là tài liệu HTML đầy đủ (khung/1-dau.html mở bằng `<!DOCTYPE html>`, charset, viewport, `claude:search`).
 - Bản tải về máy (người dùng muốn có ở các mốc; bản cuối là 90 ngày):
 
 ```bash
