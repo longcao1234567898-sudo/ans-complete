@@ -13,7 +13,7 @@ unicode.org, aws.amazon.com, blog.cloudflare.com, regex101.com, owasp.org, en.wi
 
 Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem**, không chép số vào đây (luật CLAUDE.md).
 
-## Đã xong (ngày 1–66, phần 1–8)
+## Đã xong (ngày 1–74, phần 1–9)
 - Phần 1 (ngày 1–8), Phần 2 (9–14): máy tập shell có origin/main, bài đồng nghiệp (ngày 14). Công cụ v2/kiem/tran3.js tìm phần tử tràn ngang.
 - Đề cương sắp lại theo yêu cầu "xây nhiều vào mọi cơ chế thật": Phần 10 là 16 ngày 75–90 (xem THIET-KE.md, mục Bản đồ cơ chế).
 - Video chưa dựng: xay.js ghi DC.video = các phần có đủ mp4+jpg+json trong dist/video; phần chưa có thì trang hiện
@@ -56,8 +56,19 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   Phát hiện khi viết: CLAUDE.md luật 1 tóm "thiếu ba khoá là không khởi động"; mã lúc viết bài: JWT_SECRET không khởi động,
   ENCRYPTION_KEY chạy mà từ chối tin có danh tính (503), HASH_PEPPER ném lỗi ở lần băm đầu. Bài 65 dạy theo mã và
   giao người học tự so (du-an), không sửa CLAUDE.md.
+- Phần 9 (ngày 67–74, bài sql chạy trên sql.js): 67 bảng, kiểu, NULL, utf8mb4, ràng buộc; 68 SELECT, ORDER BY chọn trong bảng
+  cố định, phân trang; 69 ghi/sửa, xoá mềm, thùng rác, nhật ký trước khi xoá thật; 70 khoá ngoại (CASCADE/SET NULL), LEFT JOIN,
+  chỉ mục; 71 SQL injection (widget sql-tiem), dấu `?` chỉ thay giá trị, kiểm kiểu trước params, LIKE + ESCAPE;
+  72 đếm atomic: UPDATE mở cửa sổ trong cùng câu (dem-gioi-han), giữ chỗ bằng khoá chính (giu-cho-gui, sắp xếp khoá,
+  trả chỗ khi hụt), khoá duy nhất theo khung (dot-bien), giành việc bằng affectedRows (hang-doi-trich-chu);
+  73 tệp nang_cap_vXX chạy lại được (IF NOT EXISTS, information_schema + PREPARE), chuyển dữ liệu theo allow-list,
+  hạ cấp có chủ đích (coCotCo nhớ khi CÓ), sao lưu mã hoá Phần G, diễn tập khôi phục; 74 dự án: lược đồ có CHECK,
+  mô-đun gửi tin thử bằng Promise.all, route Express bọc mô-đun.
+  Phát hiện khi viết 71: mysql2 từ 3.17.0 dùng sql-escaper, đối tượng ngoài SET thành '[object Object]'; bản cũ (sqlstring)
+  bung thành `cột` = giá trị. Mảng thì bản nào cũng bung thành danh sách. Đã thử thật trên 3.11.0 và 3.24.6 (bản dự án khoá);
+  bài dạy đúng cả hai và dạy kiểm kiểu thay vì trông vào phiên bản.
 - Bản tải về máy (xuat-tai-ve.js): bài nhúng vào trang (file:// chặn fetch), DC.coBai = các ngày đã có; ngày chưa có hiện
-  "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai (README: địa chỉ) đã cập nhật tới ngày 66.
+  "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai (README: địa chỉ) đã cập nhật tới ngày 74.
 
 ## Bài học khi viết (đừng lặp lại)
 - `ma` là thẻ String.raw: bỏ thụt lề chung, thêm \n cuối. Ghép `ma` + `ma` được, nhưng KHÔNG cắt một dòng mã ra hai lời gọi `ma`.
@@ -83,13 +94,23 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   `${x}` trong `ma` là nội suy thật: muốn chữ `${` thì viết `\${`.
 - Luật 10 tự đặt: không trích, không chỉ vào dòng nào của dự án mà mình nghi có lỗi chưa xác nhận; dạy mẫu an toàn ở dạng chung.
 - Chấm toàn bộ in "Lỗi trên trang: 404 /x": do bài XSS (38, 45, 48) chạy mã mẫu cố ý chèn `<img src=x>`; đúng thiết kế, không phải lỗi.
+- Bài sql: `nap` chạy trước mã người học (đặt `PRAGMA foreign_keys = ON;` ở đây khi cần khoá ngoại). `INSERT OR IGNORE`
+  bỏ qua dòng phạm UNIQUE/NOT NULL/CHECK nhưng VẪN tiêu số AUTOINCREMENT (67t từng kỳ vọng sai id). Luật `sau` chạy được
+  nhiều câu, lấy kết quả SELECT cuối; trạng thái giữ qua các luật. `thay_doi` xét câu ghi CUỐI của người học.
+  `ma_khong` so chuỗi con không phân biệt hoa thường: `'DELETE'` khớp cả `deleted_at` (69t2 → dùng `'DELETE FROM'`).
+  pragma_index_list / pragma_index_info / pragma_foreign_key_list dùng được để kiểm chỉ mục, khoá ngoại.
+  SQLite: mọi vế phải của SET đọc giá trị CŨ; MySQL gán trái sang phải (dạy ở 72, kiểm bằng sql.js thật).
+- Thử tranh chấp trong bài js: CSDL giả có `await Promise.resolve()` trong mỗi hàm là đủ để Promise.all xen kẽ
+  (61, 72u, 74t2). Mã mẫu phải trượt đúng ở phép thử đã định: chạy mau/giai bằng Node, in ĐẠT/TRƯỢT từng luật.
+- Mã nội dòng chỉ hiểu một cặp dấu huyền; không viết ``…`` (khung không có cú pháp đó).
 - Không chép mã lỗi thật dạng BUG-số (bộ dựng chặn mẫu BUG-\d{3}); mã lỗi thật có trong chú thích mã nguồn (lan-gui.js,
   submissions.js, nen-tang.js, deviceId.ts…) — đọc để hiểu, viết bài thì chỉ "BUG-xxx".
 
 ## Còn lại (theo thứ tự)
-1. Phần 9 — MySQL (67–74). Phần 10 — Hệ thống thật (75–90).
+1. Phần 10 — Hệ thống thật (75–90).
    Liên kết mới chưa có trong danh sách trên, phải web-fetch lúc kiểm cuối: developers.cloudflare.com (54), adr.github.io (54),
-   express-rate-limit.mintlify.app, helmetjs.github.io, jwt.io, 12factor.net, curl.se (Phần 8).
+   express-rate-limit.mintlify.app, helmetjs.github.io, jwt.io, 12factor.net, curl.se (Phần 8),
+   www.sqlite.org, portswigger.net, github.com/FiloSottile/age (Phần 9).
    Tên, số phút từng ngày: v2/de-cuong.json. Tệp nguồn phải đọc cho từng ngày: THIET-KE.md, mục Bản đồ cơ chế.
 2. Từ điển `v2/tu-dien.js` = [{tu, nghia, ngay, khac?}] — gom thuật ngữ đã giải nghĩa trong 90 ngày.
 3. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống; máy phiên trước có ffmpeg.
