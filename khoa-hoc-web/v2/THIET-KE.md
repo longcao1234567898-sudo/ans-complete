@@ -63,7 +63,7 @@ Luật kiểm (mọi luật có thể có "bao" = lời nhắc khi trượt, "te
 - dom (k.html cố định + JS người học trên luồng chính, chặn vòng lặp vô hạn): thao tác {bam} {nhap, gia_tri} {chon_gt, gia_tri} {gui} {doi:ms}
   xen với luật như html + log. document giả chỉ tìm trong khung; localStorage giả; fetch = máy chủ giả.
 - react (TSX qua Babel, React 18, function App() hoặc export default; hook dùng thẳng hoặc React.useState): như dom.
-- sql (sql.js + CSDL_MAU; k.nap chạy trước; cú pháp MySQL được đổi: AUTO_INCREMENT, ENGINE, UNSIGNED, ENUM, NOW(), CURDATE(),
+- sql (sql.js + CSDL_MAU; k.nap chạy trước; cú pháp MySQL được đổi: (BIG)INT … AUTO_INCREMENT, ENGINE, UNSIGNED, ENUM, COMMENT '…', ON UPDATE CURRENT_TIMESTAMP, NOW(), CURDATE(),
   ROW_COUNT(), SHOW TABLES, DESCRIBE, ON DUPLICATE KEY UPDATE / VALUES(c)):
   {ra:[[..]], thu_tu?:false} (kết quả SELECT cuối) {sau:"SELECT…", ra} {cot:[..]} {thay_doi:N} {ma_co} {ma_khong} (ma_* không phân biệt hoa thường)
 - express (máy chủ giả trong Worker): {yeu_cau:{method,url,body?,ip?,headers?}, trang_thai?, json_co? (tập con, "*" = có), co_chu_tra?,

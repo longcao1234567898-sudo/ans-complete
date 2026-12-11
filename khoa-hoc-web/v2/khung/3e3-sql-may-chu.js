@@ -29,8 +29,11 @@ function sanSql() {
 /* đổi vài cách viết riêng của MySQL sang SQLite để chạy được trong bản thử */
 function sangSqlite(s) {
   s = String(s || '')
-    .replace(/\bINT(?:EGER)?(?:\s*\(\d+\))?\s+(?:UNSIGNED\s+)?(?:NOT\s+NULL\s+)?AUTO_INCREMENT\s+PRIMARY\s+KEY/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
-    .replace(/\bINT(?:EGER)?(?:\s*\(\d+\))?\s+(?:UNSIGNED\s+)?(?:NOT\s+NULL\s+)?PRIMARY\s+KEY\s+AUTO_INCREMENT/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
+    .replace(/\b(?:BIG|SMALL|MEDIUM|TINY)?INT(?:EGER)?(?:\s*\(\d+\))?\s+(?:UNSIGNED\s+)?(?:NOT\s+NULL\s+)?AUTO_INCREMENT\s+PRIMARY\s+KEY/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
+    .replace(/\b(?:BIG|SMALL|MEDIUM|TINY)?INT(?:EGER)?(?:\s*\(\d+\))?\s+(?:UNSIGNED\s+)?(?:NOT\s+NULL\s+)?PRIMARY\s+KEY\s+AUTO_INCREMENT/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
+    /* cột chép từ tệp SQL của dự án: chú thích cột và tự cập nhật giờ sửa không có ở SQLite */
+    .replace(/\s+ON\s+UPDATE\s+CURRENT_TIMESTAMP\b/gi, '')
+    .replace(/\s+COMMENT\s+'(?:[^'\\]|\\.|'')*'/gi, '')
     .replace(/\bAUTO_INCREMENT\b/gi, '')
     .replace(/\bUNSIGNED\b/gi, '')
     .replace(/\)\s*ENGINE\s*=\s*\w+[^;]*/gi, ')')
