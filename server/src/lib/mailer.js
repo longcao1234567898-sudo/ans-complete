@@ -118,7 +118,7 @@ async function sendViaResend(email, code) {
  * 300 email/ngày miễn phí. CHỈ cần xác minh 1 địa chỉ Gmail của bạn,
  * KHÔNG cần mua tên miền. Đăng ký: brevo.com
  *   BREVO_API_KEY=xkeysib-xxxxxxxx
- *   MAIL_USER=longcao1234567898@gmail.com   (email đã xác minh trên Brevo)
+ *   MAIL_USER=hopthu@donvi.example   (email đã xác minh trên Brevo)
  */
 async function sendViaBrevo(email, code) {
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
