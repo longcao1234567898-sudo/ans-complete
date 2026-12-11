@@ -125,8 +125,8 @@ Máy chủ dựng xong để ở **chế độ chờ**; khi sắp triển khai c
 
 **Vì sao dựng máy chủ trước vẫn có ích.** Phần lâu và dễ sai nhất — khoá cửa máy, tường lửa, ba
 khoá bí mật, HTTPS, giao diện — làm xong và **kiểm xong** từ bây giờ. Máy chủ chạy được khi chưa
-có kho: trang `/api/health` trả `"encryption":true` (khoá đúng) và `"db":false` (chưa có kho —
-đúng như dự kiến). Tới lúc mở kho chỉ còn điền mấy dòng `DB_*` và chép dữ liệu.
+có kho: trang `/api/health` trả `{"ok":false,"db":false}` (chưa có kho — đúng như dự kiến), còn khoá
+đúng thì nhật ký khởi động có dòng `🔒 Mã hoá danh tính: ĐÃ BẬT (AES-256-GCM)`. Tới lúc mở kho chỉ còn điền mấy dòng `DB_*` và chép dữ liệu.
 
 **Không có dữ liệu thật nào trên máy cho tới giai đoạn 6.** Máy chờ chỉ giữ mã nguồn, cấu hình và
 ba khoá (tệp chỉ root đọc được). Vì vậy nên **mở kho sát ngày bật** (vài ngày trước): đỡ tiền
@@ -234,7 +234,7 @@ khôi phục Snapshot vừa chụp ở bước 1.
 | Ba khoá, `TURNSTILE_SECRET_KEY`, các khoá dịch vụ, `HOST=127.0.0.1`, `CORS_ORIGIN`… | Ghi đủ như chặng 8 |
 | `ADMIN_ALLOWED_IPS` | Câu 3 ở mục 3 có IP tĩnh → ghi vào `can-bo.env`; không thì để trống |
 
-Ba khoá ghi **ngay bây giờ** (không đợi mở kho): để kiểm được `"encryption":true` ở giai đoạn 4,
+Ba khoá ghi **ngay bây giờ** (không đợi mở kho): để kiểm được dòng `🔒 Mã hoá danh tính: ĐÃ BẬT` (lệnh "kiểm mã hoá trên máy chủ" ở `HUONG-DAN-TRIEN-KHAI.md` Phần B) ở giai đoạn 4,
 và để đêm bật không phải gõ khoá vội. Tệp chỉ root đọc được (`chmod 600` ở cuối B7).
 
 Người vận hành **tự gõ khoá từ giấy**; Claude chỉ nói dòng nào ghi gì. Khi xong, **không dán tệp
@@ -283,13 +283,14 @@ Test-NetConnection IP-MAY-VIETTEL -Port 443
 **Claude kiểm trước khi qua giai đoạn 5:**
 - [ ] `systemctl status hop-thu-cong-khai hop-thu-can-bo`: cả hai `active (running)`.
 - [ ] `https://api.ten-mien.vn/api/health` **và** `https://canbo-api.ten-mien.vn/api/health` mở
-      trên điện thoại 4G: có ổ khoá, `"encryption":true`, `"db":false` (**đúng như dự kiến**).
+      trên điện thoại 4G: có ổ khoá, ra `{"ok":false,"db":false}` (**đúng như dự kiến**). Mã hoá: chạy
+      lệnh "kiểm mã hoá trên máy chủ" ở `HUONG-DAN-TRIEN-KHAI.md` Phần B — mỗi dịch vụ ra đủ ba dòng, có `🔒 Mã hoá danh tính: ĐÃ BẬT`.
 - [ ] `journalctl -u hop-thu-can-bo -n 50` **không** có dòng đỏ `🔴 CHẶN IP CÁN BỘ CÓ THỂ BỊ LÁCH`
       hay `CHỐNG MÁY TỰ ĐỘNG ĐANG TẮT` (hai dòng đỏ về MySQL thì được).
 - [ ] Ba cổng 4000, 4001, 3306 ra `False`; cổng 443 ra `True`.
 - [ ] Giao diện: kịch bản dựng in `✅ Đã đưa lên`; `nginx -t` sạch.
 
-**Dừng lại nếu:** `"encryption":false` (khoá sai/thiếu — sửa `ENCRYPTION_KEY` theo giấy); một
+**Dừng lại nếu:** lệnh kiểm mã hoá không ra dòng `🔒 Mã hoá danh tính: ĐÃ BẬT` (khoá sai/thiếu — sửa `ENCRYPTION_KEY` theo giấy); một
 trong ba cổng nội bộ ra `True`. **Chưa đủ dấu thì chưa đưa về chế độ chờ** — máy chờ phải là máy
 đã kiểm xong.
 
@@ -374,7 +375,7 @@ tính cơ quan (tạo khoá mã hoá bản sao), 2 USB.
 **Claude kiểm:**
 - [ ] Kiểm 0 ra `8.0.x`; Kiểm 3 ra `ON` (hoặc đã bật được).
 - [ ] Chặng 9: bốn số đối chiếu bằng nhau.
-- [ ] `https://api.ten-mien.vn/api/health`: lần này `"ok":true`, `"db":true`, `"encryption":true`.
+- [ ] `https://api.ten-mien.vn/api/health`: lần này ra `{"ok":true,"db":true}`; lệnh kiểm mã hoá vẫn ra đủ ba dòng.
 - [ ] Nhật ký hai máy chủ **hết** dòng đỏ về MySQL.
 - [ ] `sao_luu` chỉ có quyền đọc + `SHOW_ROUTINE`, gắn `IP-MAY-CHU` (không phải `%`).
 - [ ] Chạy tay G3 in `OK hop-thu-….sql.gz.age`; `systemctl list-timers | grep sao-luu` có dòng.
@@ -438,7 +439,7 @@ tệp nâng cấp CSDL hay thay đổi nào đụng tới các bước dưới k
 
 **Claude kiểm trước khi tuyên bố xong:**
 - [ ] Bốn số đối chiếu bằng nhau.
-- [ ] `https://api.ten-mien.vn/api/health`: `"ok":true`, `"encryption":true`; nhật ký máy chủ cán
+- [ ] `https://api.ten-mien.vn/api/health`: `{"ok":true,"db":true}`; lệnh kiểm mã hoá (HUONG-DAN Phần B) ra đủ ba dòng; nhật ký máy chủ cán
       bộ không có dòng đỏ `🔴 CHẶN IP CÁN BỘ CÓ THỂ BỊ LÁCH` hay `CHỐNG MÁY TỰ ĐỘNG ĐANG TẮT`.
 - [ ] Hồ sơ cũ xem danh tính **ra đúng họ tên** (người vận hành xác nhận "đúng" — **không** gửi tên).
 - [ ] Gửi thử từ điện thoại → hiện ở trang cán bộ; tra cứu bằng mã vừa nhận ra đúng trạng thái.
