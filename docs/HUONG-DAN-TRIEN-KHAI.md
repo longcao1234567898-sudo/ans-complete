@@ -598,6 +598,17 @@ số"). Tin ẩn danh không bao giờ thấy ô này.
 **Đang thử nghiệm: CHỈ MỞ ZALO.** Gửi bằng SMS đã viết sẵn nhưng **không gửi tin nào** cho tới khi
 người vận hành quyết mở (bước 7).
 
+> 📌 **Ghi khoá Zalo / SMS vào tệp nào (ND-139).** Trang cán bộ **"Gửi mã xác minh số"** đọc danh
+> sách kênh (`KENH_XAC_MINH_SDT`) và khoá của **chính máy chủ cán bộ**. Máy chủ cán bộ thiếu khoá thì
+> trang báo "Máy chủ chưa mở kênh gửi mã nào", dù máy chủ người dân vẫn gửi mã bình thường.
+> - **Chạy một máy CS1, một tệp chung** (tài liệu Word số 19: cả hai dịch vụ đọc
+>   `/etc/hop-thu/hop-thu.env`): ghi các dòng trong mục này **một lần** vào tệp chung, rồi khởi động
+>   lại **cả hai**: `systemctl restart hop-thu-cong-khai hop-thu-can-bo`.
+> - **Chạy hai tệp riêng** như B7 (`cong-khai.env` và `can-bo.env`): ghi các dòng `KENH_XAC_MINH_SDT`,
+>   `XAC_MINH_TRAN_NGAY` và khoá của từng kênh vào **cả hai tệp**, khởi động lại cả hai dịch vụ.
+>
+> Chỗ nào dưới đây ghi "khai `cong-khai.env`" thì hiểu theo hai trường hợp trên.
+
 1. **Tài khoản eSMS:** đăng ký tại esms.vn, lấy **ApiKey** và **SecretKey** (mục quản lý API).
    **Nạp trả trước một khoản nhỏ** — hết tiền thì eSMS tự ngừng, kẻ phá có lọt mọi lớp cũng chỉ
    tiêu được chừng đó.
