@@ -1,0 +1,636 @@
+{
+ "phan": [
+  {
+   "so": 1,
+   "ten": "Web chạy thế nào",
+   "ngan": "Nền tảng web",
+   "vung": "nen",
+   "tu": 1,
+   "den": 8,
+   "mo_ta": "Máy tính, Internet, tên miền, HTTP, HTTPS và đường đi của một lá thư từ điện thoại người dân tới máy cán bộ."
+  },
+  {
+   "so": 2,
+   "ten": "Bộ đồ nghề: máy tính, dòng lệnh, Git",
+   "ngan": "Công cụ",
+   "vung": "nen",
+   "tu": 9,
+   "den": 14,
+   "mo_ta": "Cài VS Code và Node.js, dùng dòng lệnh không sợ, lưu lịch sử mã bằng Git và GitHub."
+  },
+  {
+   "so": 3,
+   "ten": "HTML: bộ khung của trang",
+   "ngan": "HTML",
+   "vung": "giao-dien",
+   "tu": 15,
+   "den": 21,
+   "mo_ta": "Viết trang bằng thẻ HTML: chữ, liên kết, ảnh, bảng, bố cục có nghĩa, trợ năng và biểu mẫu gửi phản ánh 5 bước."
+  },
+  {
+   "so": 4,
+   "ten": "CSS: áo cho trang",
+   "ngan": "CSS",
+   "vung": "giao-dien",
+   "tu": 22,
+   "den": 26,
+   "mo_ta": "Màu, chữ, mô hình hộp, Flexbox, Grid, giao diện hợp mọi màn hình, chế độ tối và Tailwind của dự án."
+  },
+  {
+   "so": 5,
+   "ten": "JavaScript nền tảng",
+   "ngan": "JavaScript",
+   "vung": "giao-dien",
+   "tu": 27,
+   "den": 37,
+   "mo_ta": "Biến, chuỗi tiếng Việt, rẽ nhánh, vòng lặp, hàm, mảng, đối tượng, thời gian, biểu thức chính quy; tự viết bộ lọc tin rác."
+  },
+  {
+   "so": 6,
+   "ten": "JavaScript trên trang web",
+   "ngan": "JS trên trang",
+   "vung": "giao-dien",
+   "tu": 38,
+   "den": 45,
+   "mo_ta": "DOM an toàn, sự kiện, fetch, lưu trên máy, mã hoá ngay trên trình duyệt, mất mạng vẫn gửi, thông báo đẩy và trợ lý không cần AI."
+  },
+  {
+   "so": 7,
+   "ten": "TypeScript và React",
+   "ngan": "TS + React",
+   "vung": "giao-dien",
+   "tu": 46,
+   "den": 55,
+   "mo_ta": "Kiểu dữ liệu với TypeScript; thành phần, props, state, hook và biểu mẫu nhiều bước trong React; đọc ô chống người máy thật của dự án."
+  },
+  {
+   "so": 8,
+   "ten": "Node.js và Express: máy chủ",
+   "ngan": "Máy chủ",
+   "vung": "may-chu",
+   "tu": 56,
+   "den": 66,
+   "mo_ta": "API bằng Express: middleware, helmet, CORS, IP thật sau proxy, giới hạn tần suất, kiểm đầu vào, mật khẩu, JWT, phân quyền, thiếu là dừng."
+  },
+  {
+   "so": 9,
+   "ten": "Cơ sở dữ liệu MySQL",
+   "ngan": "Cơ sở dữ liệu",
+   "vung": "may-chu",
+   "tu": 67,
+   "den": 74,
+   "mo_ta": "Bảng, SQL, JOIN, chống SQL injection, đếm atomic khi nhiều người cùng gửi, nâng cấp và sao lưu dữ liệu."
+  },
+  {
+   "so": 10,
+   "ten": "Hệ thống thật: bảo vệ người tố giác",
+   "ngan": "Hệ thống thật",
+   "vung": "an-toan",
+   "tu": 75,
+   "den": 90,
+   "mo_ta": "Từng lớp bảo vệ của dự án: băm, HMAC, AES-GCM, chống người máy, chống tin rác, mã xác minh SMS, ẩn danh, nhật ký cán bộ, tệp nguy hiểm, kiểm thử, chịu tải, triển khai và đọc trọn dự án."
+  }
+ ],
+ "ngay": [
+  {
+   "n": 1,
+   "p": 1,
+   "phut": 60,
+   "ten": "Bắt đầu: học lập trình 90 ngày thế nào"
+  },
+  {
+   "n": 2,
+   "p": 1,
+   "phut": 60,
+   "ten": "Dữ liệu trong máy: bit, byte và chữ tiếng Việt"
+  },
+  {
+   "n": 3,
+   "p": 1,
+   "phut": 60,
+   "ten": "Internet: mạng, địa chỉ IP, máy khách và máy chủ"
+  },
+  {
+   "n": 4,
+   "p": 1,
+   "phut": 60,
+   "ten": "Tên miền, DNS và địa chỉ web (URL)"
+  },
+  {
+   "n": 5,
+   "p": 1,
+   "phut": 65,
+   "ten": "HTTP: yêu cầu và phản hồi"
+  },
+  {
+   "n": 6,
+   "p": 1,
+   "phut": 60,
+   "ten": "HTTPS: niêm phong đường truyền"
+  },
+  {
+   "n": 7,
+   "p": 1,
+   "phut": 65,
+   "ten": "Trình duyệt dựng trang: HTML, CSS và JavaScript"
+  },
+  {
+   "n": 8,
+   "p": 1,
+   "phut": 75,
+   "ten": "Hành trình một lá thư (ôn tập phần 1)"
+  },
+  {
+   "n": 9,
+   "p": 2,
+   "phut": 70,
+   "ten": "Cài bộ đồ nghề: trình duyệt, VS Code, Node.js"
+  },
+  {
+   "n": 10,
+   "p": 2,
+   "phut": 65,
+   "ten": "Dòng lệnh 1: thư mục, đường dẫn, di chuyển"
+  },
+  {
+   "n": 11,
+   "p": 2,
+   "phut": 65,
+   "ten": "Dòng lệnh 2: chạy chương trình, npm và đọc lỗi"
+  },
+  {
+   "n": 12,
+   "p": 2,
+   "phut": 60,
+   "ten": "VS Code: mở dự án, tìm kiếm, phím tắt"
+  },
+  {
+   "n": 13,
+   "p": 2,
+   "phut": 70,
+   "ten": "Git 1: lưu lịch sử bằng commit"
+  },
+  {
+   "n": 14,
+   "p": 2,
+   "phut": 80,
+   "ten": "Git 2: nhánh, GitHub và .gitignore (ôn tập phần 2)"
+  },
+  {
+   "n": 15,
+   "p": 3,
+   "phut": 60,
+   "ten": "Trang HTML đầu tiên: thẻ, phần tử, thuộc tính"
+  },
+  {
+   "n": 16,
+   "p": 3,
+   "phut": 65,
+   "ten": "Chữ, liên kết, ảnh, danh sách và bảng"
+  },
+  {
+   "n": 17,
+   "p": 3,
+   "phut": 65,
+   "ten": "Bố cục có nghĩa và trợ năng: người đọc màn hình cũng gửi được tin"
+  },
+  {
+   "n": 18,
+   "p": 3,
+   "phut": 70,
+   "ten": "Biểu mẫu 1: ô nhập, nhãn, nút và các kiểu ô"
+  },
+  {
+   "n": 19,
+   "p": 3,
+   "phut": 70,
+   "ten": "Biểu mẫu 2: kiểm trên trình duyệt và vì sao nó không phải lớp bảo vệ"
+  },
+  {
+   "n": 20,
+   "p": 3,
+   "phut": 65,
+   "ten": "Phần head: meta, viewport, chia sẻ và tiêu đề bảo mật của trang"
+  },
+  {
+   "n": 21,
+   "p": 3,
+   "phut": 85,
+   "ten": "Dự án nhỏ: trang gửi phản ánh 5 bước bằng HTML (ôn tập phần 3)"
+  },
+  {
+   "n": 22,
+   "p": 4,
+   "phut": 70,
+   "ten": "CSS: bộ chọn, màu, chữ và mô hình hộp"
+  },
+  {
+   "n": 23,
+   "p": 4,
+   "phut": 70,
+   "ten": "Bố cục: Flexbox và Grid"
+  },
+  {
+   "n": 24,
+   "p": 4,
+   "phut": 70,
+   "ten": "Trang hợp mọi màn hình: đơn vị, media query, chế độ tối"
+  },
+  {
+   "n": 25,
+   "p": 4,
+   "phut": 65,
+   "ten": "Tailwind: cách dự án viết CSS"
+  },
+  {
+   "n": 26,
+   "p": 4,
+   "phut": 80,
+   "ten": "Dự án nhỏ: tô áo trang gửi phản ánh cho điện thoại (ôn tập phần 4)"
+  },
+  {
+   "n": 27,
+   "p": 5,
+   "phut": 60,
+   "ten": "Biến, kiểu dữ liệu, toán tử"
+  },
+  {
+   "n": 28,
+   "p": 5,
+   "phut": 70,
+   "ten": "Chuỗi và chữ tiếng Việt: Unicode, NFC, bỏ dấu"
+  },
+  {
+   "n": 29,
+   "p": 5,
+   "phut": 65,
+   "ten": "Rẽ nhánh và vòng lặp"
+  },
+  {
+   "n": 30,
+   "p": 5,
+   "phut": 65,
+   "ten": "Hàm: gói một việc để dùng lại"
+  },
+  {
+   "n": 31,
+   "p": 5,
+   "phut": 70,
+   "ten": "Mảng: map, filter, reduce"
+  },
+  {
+   "n": 32,
+   "p": 5,
+   "phut": 65,
+   "ten": "Đối tượng và JSON"
+  },
+  {
+   "n": 33,
+   "p": 5,
+   "phut": 65,
+   "ten": "Lỗi: try/catch, throw và thông báo không lộ chi tiết"
+  },
+  {
+   "n": 34,
+   "p": 5,
+   "phut": 65,
+   "ten": "Thời gian: Date, múi giờ và cửa sổ thời gian"
+  },
+  {
+   "n": 35,
+   "p": 5,
+   "phut": 75,
+   "ten": "Biểu thức chính quy: kiểm số điện thoại, sinh mã tra cứu dễ đọc"
+  },
+  {
+   "n": 36,
+   "p": 5,
+   "phut": 75,
+   "ten": "Thuật toán chống rác: chuẩn hoá, độ giống nhau, gõ bừa, khớp từ khoá"
+  },
+  {
+   "n": 37,
+   "p": 5,
+   "phut": 85,
+   "ten": "Dự án nhỏ: bộ lọc tin rác mini (ôn tập phần 5)"
+  },
+  {
+   "n": 38,
+   "p": 6,
+   "phut": 70,
+   "ten": "DOM: tìm, đổi phần tử và đưa chữ vào trang an toàn"
+  },
+  {
+   "n": 39,
+   "p": 6,
+   "phut": 65,
+   "ten": "Sự kiện: bấm, gõ, gửi biểu mẫu"
+  },
+  {
+   "n": 40,
+   "p": 6,
+   "phut": 75,
+   "ten": "Gọi máy chủ: fetch, async/await, mã trạng thái và thử lại"
+  },
+  {
+   "n": 41,
+   "p": 6,
+   "phut": 70,
+   "ten": "Lưu trên máy người dùng: localStorage, IndexedDB, mã thiết bị và điều không được lưu"
+  },
+  {
+   "n": 42,
+   "p": 6,
+   "phut": 70,
+   "ten": "Mã hoá ngay trên trình duyệt: Web Crypto và khoá không xuất được"
+  },
+  {
+   "n": 43,
+   "p": 6,
+   "phut": 75,
+   "ten": "Mất mạng vẫn gửi được: service worker, hàng chờ và gửi lại không trùng"
+  },
+  {
+   "n": 44,
+   "p": 6,
+   "phut": 65,
+   "ten": "Thông báo đẩy (Web Push) và cái giá về riêng tư"
+  },
+  {
+   "n": 45,
+   "p": 6,
+   "phut": 85,
+   "ten": "Dự án nhỏ: trợ lý hỏi đáp chạy trên trình duyệt, không cần AI (ôn tập phần 6)"
+  },
+  {
+   "n": 46,
+   "p": 7,
+   "phut": 70,
+   "ten": "TypeScript 1: kiểu cho biến, hàm, đối tượng"
+  },
+  {
+   "n": 47,
+   "p": 7,
+   "phut": 70,
+   "ten": "TypeScript 2: kiểu hợp, null an toàn, kiểu cho dữ liệu API"
+  },
+  {
+   "n": 48,
+   "p": 7,
+   "phut": 65,
+   "ten": "React 1: thành phần và JSX"
+  },
+  {
+   "n": 49,
+   "p": 7,
+   "phut": 70,
+   "ten": "React 2: props và state"
+  },
+  {
+   "n": 50,
+   "p": 7,
+   "phut": 70,
+   "ten": "React 3: danh sách, điều kiện, sự kiện"
+  },
+  {
+   "n": 51,
+   "p": 7,
+   "phut": 75,
+   "ten": "React 4: biểu mẫu nhiều bước"
+  },
+  {
+   "n": 52,
+   "p": 7,
+   "phut": 70,
+   "ten": "React 5: useEffect, gọi API, trạng thái chờ và lỗi"
+  },
+  {
+   "n": 53,
+   "p": 7,
+   "phut": 75,
+   "ten": "React 6: tự viết hook, chia thành phần, nhiều trang với React Router"
+  },
+  {
+   "n": 54,
+   "p": 7,
+   "phut": 70,
+   "ten": "Đọc thành phần thật: ô “không phải người máy” ở bước chọn nhóm"
+  },
+  {
+   "n": 55,
+   "p": 7,
+   "phut": 90,
+   "ten": "Dự án nhỏ: Hộp thư mini bằng React (ôn tập phần 7)"
+  },
+  {
+   "n": 56,
+   "p": 8,
+   "phut": 65,
+   "ten": "Node.js: JavaScript chạy trên máy chủ, mô-đun và npm"
+  },
+  {
+   "n": 57,
+   "p": 8,
+   "phut": 65,
+   "ten": "Máy chủ Express đầu tiên"
+  },
+  {
+   "n": 58,
+   "p": 8,
+   "phut": 70,
+   "ten": "API: đường dẫn, phương thức, mã trạng thái"
+  },
+  {
+   "n": 59,
+   "p": 8,
+   "phut": 70,
+   "ten": "Middleware: chuỗi trạm kiểm, helmet, CORS allow-list, giới hạn cỡ gói"
+  },
+  {
+   "n": 60,
+   "p": 8,
+   "phut": 70,
+   "ten": "Địa chỉ IP thật: proxy, trust proxy, req.ip, CGNAT và IPv6 /64"
+  },
+  {
+   "n": 61,
+   "p": 8,
+   "phut": 75,
+   "ten": "Giới hạn tần suất: cửa sổ thời gian, mã 429, tách xem và gửi"
+  },
+  {
+   "n": 62,
+   "p": 8,
+   "phut": 70,
+   "ten": "Kiểm dữ liệu đầu vào ở máy chủ: allow-list, chuẩn hoá, độ dài"
+  },
+  {
+   "n": 63,
+   "p": 8,
+   "phut": 80,
+   "ten": "Đăng nhập cán bộ: mật khẩu mạnh, JWT ngắn hạn, phiên làm mới, khoá tài khoản"
+  },
+  {
+   "n": 64,
+   "p": 8,
+   "phut": 70,
+   "ten": "Phân quyền: hai cấp vai trò, phạm vi hồ sơ ở một chỗ, mặc định là cấm"
+  },
+  {
+   "n": 65,
+   "p": 8,
+   "phut": 70,
+   "ten": "Lỗi, nhật ký và cấu hình: không lộ chi tiết, thiếu là dừng"
+  },
+  {
+   "n": 66,
+   "p": 8,
+   "phut": 90,
+   "ten": "Dự án nhỏ: API hộp thư mini có giới hạn và phân quyền (ôn tập phần 8)"
+  },
+  {
+   "n": 67,
+   "p": 9,
+   "phut": 60,
+   "ten": "Cơ sở dữ liệu: bảng, hàng, cột, kiểu và khoá chính"
+  },
+  {
+   "n": 68,
+   "p": 9,
+   "phut": 65,
+   "ten": "Lấy dữ liệu: SELECT, WHERE, ORDER BY theo allow-list"
+  },
+  {
+   "n": 69,
+   "p": 9,
+   "phut": 65,
+   "ten": "Thêm, sửa, xoá: INSERT, UPDATE, DELETE và thùng rác"
+  },
+  {
+   "n": 70,
+   "p": 9,
+   "phut": 70,
+   "ten": "Nối bảng: khoá ngoại, JOIN và chỉ mục"
+  },
+  {
+   "n": 71,
+   "p": 9,
+   "phut": 70,
+   "ten": "SQL injection và câu lệnh có tham số"
+  },
+  {
+   "n": 72,
+   "p": 9,
+   "phut": 80,
+   "ten": "Đếm an toàn khi nhiều người cùng gửi: giữ chỗ bằng khoá chính, UPDATE có điều kiện"
+  },
+  {
+   "n": 73,
+   "p": 9,
+   "phut": 65,
+   "ten": "Nâng cấp CSDL theo phiên bản, sao lưu và khôi phục"
+  },
+  {
+   "n": 74,
+   "p": 9,
+   "phut": 85,
+   "ten": "Dự án nhỏ: bộ đếm giới hạn atomic cho hộp thư mini (ôn tập phần 9)"
+  },
+  {
+   "n": 75,
+   "p": 10,
+   "phut": 65,
+   "ten": "Tư duy bảo mật: tài sản, ba mối đe doạ, đánh đổi và ADR"
+  },
+  {
+   "n": 76,
+   "p": 10,
+   "phut": 70,
+   "ten": "Băm, HMAC và pepper: lưu dấu mà không lưu thật"
+  },
+  {
+   "n": 77,
+   "p": 10,
+   "phut": 75,
+   "ten": "Mã hoá danh tính: AES-256-GCM, khoá con và thiếu khoá thì từ chối"
+  },
+  {
+   "n": 78,
+   "p": 10,
+   "phut": 70,
+   "ten": "Mã tra cứu, mã PIN và đếm lần thử theo hồ sơ"
+  },
+  {
+   "n": 79,
+   "p": 10,
+   "phut": 75,
+   "ten": "Chống người máy: Turnstile, vé vào cửa và phiếu đo thời gian điền đơn"
+  },
+  {
+   "n": 80,
+   "p": 10,
+   "phut": 75,
+   "ten": "Chống tin rác nhiều lớp: mã thiết bị, chặn ngầm, khoá có hạn, không khoá IP"
+  },
+  {
+   "n": 81,
+   "p": 10,
+   "phut": 70,
+   "ten": "Chặn trùng, gửi lại an toàn và cảnh báo đột biến"
+  },
+  {
+   "n": 82,
+   "p": 10,
+   "phut": 80,
+   "ten": "Gửi mã xác minh qua SMS và Zalo: các lớp chống đốt tiền, trần mỗi ngày"
+  },
+  {
+   "n": 83,
+   "p": 10,
+   "phut": 75,
+   "ten": "Ẩn danh thật sự: không vân tay trình duyệt, dấu nối tự xoá, xoá danh tính"
+  },
+  {
+   "n": 84,
+   "p": 10,
+   "phut": 75,
+   "ten": "Cán bộ tha hoá: tố giác mật, nhật ký ghi trước, máy chủ cán bộ chỉ nghe nội bộ"
+  },
+  {
+   "n": 85,
+   "p": 10,
+   "phut": 70,
+   "ten": "Tệp đính kèm nguy hiểm: chữ ký tệp, macro, PDF tự chạy, mức chờ xem"
+  },
+  {
+   "n": 86,
+   "p": 10,
+   "phut": 75,
+   "ten": "Kiểm thử tự động và quy trình FIX, RETEST"
+  },
+  {
+   "n": 87,
+   "p": 10,
+   "phut": 70,
+   "ten": "Chịu tải: bộ nhớ đệm, gộp yêu cầu, health thật và kiểm tải"
+  },
+  {
+   "n": 88,
+   "p": 10,
+   "phut": 75,
+   "ten": "Triển khai: build, Nginx, HTTPS, tường lửa, hai máy chủ, giữ khoá"
+  },
+  {
+   "n": 89,
+   "p": 10,
+   "phut": 85,
+   "ten": "Đọc trọn dự án: đường đi một tin tố giác từ điện thoại tới cán bộ"
+  },
+  {
+   "n": 90,
+   "p": 10,
+   "phut": 90,
+   "ten": "Tổng kết 90 ngày: bài kiểm tra cuối khoá và chặng tiếp theo"
+  }
+ ]
+}
