@@ -15,6 +15,10 @@ import { BO_QUA, dungCsdl } from './khung-sqlite.js';
 
 datBienMoiTruongHopLe();
 delete process.env.TURNSTILE_SECRET_KEY;
+/* P155: từ khi gộp BUG-002 (captcha đóng khi hỏng), thiếu khoá Turnstile ở máy KHÔNG khai
+   development thì lượt thứ 4, 5 bị chặn ở ô xác minh và không tăng failed_attempts — test này
+   chỉ đo việc TĂNG ATOMIC, nên khai development (chế độ duy nhất được bỏ qua ô xác minh). */
+process.env.NODE_ENV = 'development';
 const { pool } = await import('../src/db.js');
 const { default: authRouter } = await import('../src/routes/auth.js');
 
