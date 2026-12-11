@@ -13,7 +13,7 @@ unicode.org, aws.amazon.com, blog.cloudflare.com, regex101.com, owasp.org, en.wi
 
 Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem**, không chép số vào đây (luật CLAUDE.md).
 
-## Đã xong (ngày 1–55, phần 1–7)
+## Đã xong (ngày 1–66, phần 1–8)
 - Phần 1 (ngày 1–8), Phần 2 (9–14): máy tập shell có origin/main, bài đồng nghiệp (ngày 14). Công cụ v2/kiem/tran3.js tìm phần tử tràn ngang.
 - Đề cương sắp lại theo yêu cầu "xây nhiều vào mọi cơ chế thật": Phần 10 là 16 ngày 75–90 (xem THIET-KE.md, mục Bản đồ cơ chế).
 - Video chưa dựng: xay.js ghi DC.video = các phần có đủ mp4+jpg+json trong dist/video; phần chưa có thì trang hiện
@@ -42,8 +42,22 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   dựng lại ô, sự kiện cửa sổ, children, onTokenRef, luôn có 113, CAN_XAC_MINH + daLayVeMoi không lặp; 55 dự án Hộp thư mini
   (hàm thuần kiemBuoc/taoThanGui/nhanTrangThai, trang 3 bước gửi thật, tra cứu có cờ con, thử thách 429 + Retry-After).
   Bài nhiều phần dùng hằng mã chung đầu tệp (54.js CO_SAN_T/U, 55.js NEN_55).
+- Phần 8 (ngày 56–66): 56 Node (module, process.env, đọc tệp, sự kiện); 57 Express cơ bản (route, params, query,
+  `?the=constructor` chung); 58 thiết kế API (danh từ/động từ, mã trạng thái đếm bằng grep, `{error, code}`, 404 giống nhau,
+  ngoài phạm vi trả 404); 59 chuỗi middleware (thứ tự lớp, helmet/CSP/Permissions-Policy, CORS allow-list, giới hạn cỡ gói,
+  415 thân nén, ba điểm khởi động); 60 IP thật (trust proxy 1, XFF[0] sai, HOST=127.0.0.1, khoá IPv6 /64, CGNAT);
+  61 giới hạn tần suất (bảng giới hạn "lúc viết bài" + lệnh grep, tách XEM/GỬI, đếm theo hồ sơ giữ chỗ trước, UPDATE atomic);
+  62 kiểm dữ liệu ở máy chủ (thứ tự kiểm submissions.js, sanitizeText, allow-list trường, danh sách từ cấm nói chung,
+  số điện thoại); 63 bcrypt, mat-khau.js, đăng nhập một câu báo + DUMMY_HASH, JWT ghim thuật toán + audience,
+  access/refresh xoay vòng, requireAuth đọc lại vai trò; 64 authorize allow-list, vai-tro.js, pham-vi-ho-so.js (một chỗ,
+  NULL = có cờ, ẩn cả nhóm); 65 ba mức phản ứng khi thiếu cấu hình (không khởi động / chạy mà từ chối / ném lỗi lúc dùng),
+  turnstile allow-list đúng `development`, errorHandler, 400/413 cho lỗi của yêu cầu, Express 4 không chuyển lỗi async,
+  /api/health hai khoá, nhật ký không ghi gì; 66 dự án ôn tập: máy chủ hộp thư mini (66t người dân, 66t2 cán bộ, 66u ghép).
+  Phát hiện khi viết: CLAUDE.md luật 1 tóm "thiếu ba khoá là không khởi động"; mã lúc viết bài: JWT_SECRET không khởi động,
+  ENCRYPTION_KEY chạy mà từ chối tin có danh tính (503), HASH_PEPPER ném lỗi ở lần băm đầu. Bài 65 dạy theo mã và
+  giao người học tự so (du-an), không sửa CLAUDE.md.
 - Bản tải về máy (xuat-tai-ve.js): bài nhúng vào trang (file:// chặn fetch), DC.coBai = các ngày đã có; ngày chưa có hiện
-  "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai đã cập nhật tới ngày 45.
+  "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai (README: địa chỉ) đã cập nhật tới ngày 66.
 
 ## Bài học khi viết (đừng lặp lại)
 - `ma` là thẻ String.raw: bỏ thụt lề chung, thêm \n cuối. Ghép `ma` + `ma` được, nhưng KHÔNG cắt một dòng mã ra hai lời gọi `ma`.
@@ -59,12 +73,23 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   lần chạy, trễ 250–550 ms → sau thao tác gọi API dùng `{doi: 700}` (hai lần gọi nối nhau: 1300). Nút khoá: `{co: '#x:disabled'}`.
   Mã mẫu có key trùng làm trang báo "Lỗi trên trang" (53t từng vậy): mã mẫu phải sai mà không gây lỗi trang.
   Hành động cách nhau 40 ms: muốn thử "đóng trong lúc chờ" thì hàm giả phải chậm hơn (54u dùng mã "cham" 200 ms).
+- Bài express (Phần 8): `env:{...}` đặt process.env trong hộp cát; `mau_yc` thêm nút thử nhanh (chỉ GET/POST/PUT/PATCH/DELETE);
+  luật có `ten` để giấu vé dài. Trạng thái máy chủ giữ qua các luật của một lần chấm: xếp luật theo kịch bản, đổi `ip`
+  giữa các luật để bộ đếm giới hạn không ăn sang nhau. `log_co` chỉ đọc dòng `console.log` (không đọc console.error/warn)
+  → muốn chấm "có ghi nhật ký lỗi" thì dùng `ma_co`. Hàm async ném lỗi không bắt → yêu cầu treo, hết giờ 1,5 s (giống Express 4).
+  jwt giả: sign chỉ hiểu expiresIn, luôn thêm iat; verify kiểm chữ ký HS256 + exp, bỏ qua tuỳ chọn (audience, algorithms).
+  Vé thử: ký sẵn bằng khoá GIẢ của bài, tính lúc dựng bằng node:crypto ngay trong tệp ngày (66.js) hoặc dán sẵn (63.js).
+- Regex trong `ma` viết một gạch chéo (`/\/+$/`, `\d`); trong chuỗi JS thường (de, goi_y, ds) viết `\\` để hiện một gạch.
+  `${x}` trong `ma` là nội suy thật: muốn chữ `${` thì viết `\${`.
+- Luật 10 tự đặt: không trích, không chỉ vào dòng nào của dự án mà mình nghi có lỗi chưa xác nhận; dạy mẫu an toàn ở dạng chung.
+- Chấm toàn bộ in "Lỗi trên trang: 404 /x": do bài XSS (38, 45, 48) chạy mã mẫu cố ý chèn `<img src=x>`; đúng thiết kế, không phải lỗi.
 - Không chép mã lỗi thật dạng BUG-số (bộ dựng chặn mẫu BUG-\d{3}); mã lỗi thật có trong chú thích mã nguồn (lan-gui.js,
   submissions.js, nen-tang.js, deviceId.ts…) — đọc để hiểu, viết bài thì chỉ "BUG-xxx".
 
 ## Còn lại (theo thứ tự)
-1. Phần 8 — Node.js và Express (56–66). Phần 9 — MySQL (67–74). Phần 10 — Hệ thống thật (75–90).
-   Liên kết mới ở phần 7 chưa có trong danh sách trên, phải web-fetch lúc kiểm cuối: developers.cloudflare.com (54), adr.github.io (54).
+1. Phần 9 — MySQL (67–74). Phần 10 — Hệ thống thật (75–90).
+   Liên kết mới chưa có trong danh sách trên, phải web-fetch lúc kiểm cuối: developers.cloudflare.com (54), adr.github.io (54),
+   express-rate-limit.mintlify.app, helmetjs.github.io, jwt.io, 12factor.net, curl.se (Phần 8).
    Tên, số phút từng ngày: v2/de-cuong.json. Tệp nguồn phải đọc cho từng ngày: THIET-KE.md, mục Bản đồ cơ chế.
 2. Từ điển `v2/tu-dien.js` = [{tu, nghia, ngay, khac?}] — gom thuật ngữ đã giải nghĩa trong 90 ngày.
 3. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống; máy phiên trước có ffmpeg.

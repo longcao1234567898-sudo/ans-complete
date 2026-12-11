@@ -5,10 +5,10 @@ Thư mục này là **tài liệu học cho chủ dự án**, không phải mã 
 
 ## Trạng thái
 
-- **Xong ngày 1–55** (phần 1–7). Trang học đã đăng tới ngày 55: https://claude.ai/artifact/7qaXg3TK3QBFayy6vg5VSe
+- **Xong ngày 1–66** (phần 1–8). Trang học đã đăng tới ngày 66: https://claude.ai/artifact/7qaXg3TK3QBFayy6vg5VSe
   (trang cũ PtCa3cBaWhkWjdAFtWzaZR không mở được từ máy chủ đăng của phiên viết ngày 46–55, nên đăng sang trang mới)
 - Người dùng đã nhận **bản tải về 45 ngày** (zip) và đang học song song.
-- **Còn:** ngày 56–90 (phần 8–10), từ điển, 10 video, kiểm toàn bộ, đăng bản cuối, xuất bản tải về 90 ngày.
+- **Còn:** ngày 67–90 (phần 9–10), từ điển, 10 video, kiểm toàn bộ, đăng bản cuối, xuất bản tải về 90 ngày.
 - Chi tiết từng phần, bài học khi viết, việc còn lại: [v2/TIEN-DO-VIET.md](v2/TIEN-DO-VIET.md).
 - Mọi quy ước (khung dữ liệu, loại khối, luật chấm, dữ liệu mẫu, bản đồ cơ chế thật → ngày): [v2/THIET-KE.md](v2/THIET-KE.md).
 
