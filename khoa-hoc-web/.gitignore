@@ -1,0 +1,7 @@
+# Sinh ra khi dựng / kiểm, không đưa lên kho
+dist/
+tai-ve/
+v2/kiem/thu-ds.json
+v2/kiem/anh/*
+!v2/kiem/anh/.gitkeep
+*.tmp

@@ -1,0 +1,130 @@
+
+<header class="thanh ngoai">
+  <div class="khung">
+    <a class="thanh-ten" href="#">Học web <b>từ số 0</b><span> · 90 ngày</span></a>
+    <div class="thanh-tien" aria-hidden="true">
+      <div class="thanh-vach"><i id="thanh-vach"></i></div>
+      <span class="thanh-so" id="thanh-so">0/90</span>
+    </div>
+    <nav class="thanh-lien" aria-label="Điều hướng">
+      <a href="#" class="phu" id="lk-chu">Lộ trình</a>
+      <a href="#tu-dien" id="lk-tu">Từ điển</a>
+      <a href="#hoi" id="lk-hoi">Hỏi Claude</a>
+    </nav>
+  </div>
+</header>
+
+<main id="chinh">
+  <!-- TRANG CHỦ -->
+  <div id="v-chu">
+    <section class="bia o-ly ngoai" aria-labelledby="tieu-de">
+      <div class="khung bia-luoi">
+        <div class="nhan">
+          <p class="nhan-truong">Sổ tự học · 90 ngày, mỗi ngày khoảng một giờ</p>
+          <h1 id="tieu-de">Học web <em>từ số 0</em></h1>
+          <p class="nhan-mo">Đi từ chỗ chưa biết gì tới đọc được và tự sửa nhỏ được dự án Hộp Thư An Ninh Số của bạn: giao diện, máy chủ, cơ sở dữ liệu, bảo mật và đưa web lên mạng.</p>
+          <div class="hom-nay" id="hom-nay" aria-live="polite"></div>
+          <p class="so-lieu" id="so-lieu"></p>
+        </div>
+        <section class="tkb" aria-labelledby="tkb-tieu">
+          <div class="tkb-dau"><h2 id="tkb-tieu">Thời khoá biểu 90 ngày</h2><span id="tkb-dem"></span></div>
+          <div id="tkb-hang"></div>
+          <div class="tkb-chu" aria-hidden="true">
+            <span><i class="xong"></i>Đã học</span><span><i class="ke-tiep"></i>Hôm nay</span><span><i></i>Chưa học</span><span><i class="vung"></i>Màu nền: chặng trên đường đi của lá thư</span>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="doan ngoai" aria-labelledby="phan-tieu">
+      <div class="khung">
+        <h2 class="doan-tieu" id="phan-tieu">Mười phần, mỗi phần một video mở đầu</h2>
+        <p class="doan-mo">Xem video trước khi vào ngày đầu tiên của mỗi phần: vài phút hình động cho thấy cả phần nói về điều gì, rồi mỗi ngày đi sâu một mảnh.</p>
+        <div class="phan-ds" id="phan-ds"></div>
+      </div>
+    </section>
+
+    <section class="doan ngoai" aria-labelledby="nhip-tieu">
+      <div class="khung">
+        <h2 class="doan-tieu" id="nhip-tieu">Một buổi học 60 phút</h2>
+        <p class="doan-mo">Ngày nào cũng theo cùng một nhịp. Thanh dưới đây vẽ đúng tỉ lệ thời gian của một buổi.</p>
+        <div class="nhip">
+          <div style="flex:5"><span>5'</span><b>Ôn nhanh</b><small>3 câu của những ngày trước, để nhớ lâu.</small></div>
+          <div style="flex:20"><span>20'</span><b>Học</b><small>Đọc bài, xem hình, chạy thử bản thử ngay trong trang.</small></div>
+          <div style="flex:25"><span>25'</span><b>Làm</b><small>Tự viết mã trong ô thực hành; trang chấm từng yêu cầu. Có việc làm trên máy của bạn.</small></div>
+          <div style="flex:8"><span>8'</span><b>Kiểm tra</b><small>4 câu, chấm Đ/S và giải thích.</small></div>
+          <div style="flex:2"><span>2'</span><b>Ghi</b><small>Tóm tắt bằng lời của bạn.</small></div>
+        </div>
+        <div class="nhip-thuoc" aria-hidden="true"><span>0'</span><span>15'</span><span>30'</span><span>45'</span><span>60'</span></div>
+        <div class="cach-dung">
+          <div><h3>Tiến độ đi theo bạn</h3><p>Ngày đã học, đáp án, mã đã viết và ghi chú được lưu vào tài khoản Claude của bạn, nên học trên điện thoại hay máy tính đều tiếp tục được. Trình duyệt cũng giữ một bản phòng khi mất mạng.</p></div>
+          <div><h3>Bí thì hỏi</h3><p>Mỗi bài có nút “Hỏi Claude về bài này” và “Nhờ Claude xem bài”. Claude trả lời bằng tiếng Việt, theo đúng ngày bạn đang học.</p></div>
+          <div><h3>Lỡ một ngày cũng không sao</h3><p>Ô đỏ trên thời khoá biểu luôn là bài kế tiếp chưa học. Học chậm mà chắc hơn học dồn: mỗi ngày một giờ là đủ.</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MỘT NGÀY -->
+  <div id="v-ngay" hidden></div>
+
+  <!-- MỘT PHẦN -->
+  <div id="v-phan" hidden></div>
+
+  <!-- TỪ ĐIỂN -->
+  <section id="v-tu-dien" class="ngoai" hidden aria-labelledby="tu-tieu">
+    <div class="khung" style="padding-top:32px">
+      <h1 class="doan-tieu" id="tu-tieu">Từ điển lập trình</h1>
+      <p class="doan-mo">Gõ một từ (có dấu hay không dấu đều được). Mỗi từ có đường dẫn tới ngày học nó.</p>
+      <div class="tu-tim">
+        <label class="an" for="tu-o">Tìm từ</label>
+        <input class="o" id="tu-o" type="search" placeholder="Ví dụ: API, mã hoá, commit" autocomplete="off">
+        <span class="tu-dem" id="tu-dem" aria-live="polite"></span>
+      </div>
+      <dl class="tu-ds" id="tu-ds"></dl>
+    </div>
+  </section>
+
+  <!-- HỎI CLAUDE -->
+  <section id="v-hoi" class="ngoai" hidden aria-labelledby="hoi-tieu">
+    <div class="khung" style="padding-top:32px">
+      <h1 class="doan-tieu" id="hoi-tieu">Hỏi Claude</h1>
+      <div class="hoi-luoi">
+        <div>
+          <p class="doan-mo">Hỏi bất cứ điều gì bạn chưa hiểu trong khoá học. Claude trả lời bằng tiếng Việt, đi từ ví dụ đời thường tới mã, và biết bạn đang học tới ngày nào.</p>
+          <p class="hoi-canh"><b>Đừng dán vào đây:</b> khoá bí mật, tệp <code>.env</code>, nội dung <code>buglogs/</code>, hay nội dung tin của người dân. Hỏi về cách làm, không gửi dữ liệu thật.</p>
+          <p class="nhan-o" id="goi-y-tieu">Câu hỏi gợi ý</p>
+          <div class="goi-y" id="goi-y" role="group" aria-labelledby="goi-y-tieu"></div>
+        </div>
+        <div class="hoi-khung" id="hoi-khung">
+          <div class="hoi-log" id="hoi-log" aria-live="polite"><p class="hoi-trong" id="hoi-trong">Chưa có câu hỏi nào. Chọn một câu gợi ý hoặc tự gõ câu của bạn.</p></div>
+          <form class="hoi-form" id="hoi-form">
+            <label class="an" for="hoi-o">Câu hỏi của bạn</label>
+            <textarea class="o" id="hoi-o" maxlength="3000" placeholder="Ví dụ: Vì sao không được đặt khoá bí mật vào biến VITE_?"></textarea>
+            <div class="hoi-dk">
+              <label><input type="checkbox" id="hoi-ky"> Trả lời kỹ hơn (chậm hơn)</label>
+              <span class="sau">
+                <button type="button" class="nut phu nho" id="hoi-moi">Cuộc mới</button>
+                <button type="button" class="nut phu nho" id="hoi-dung" hidden>Dừng</button>
+                <button type="submit" class="nut nho" id="hoi-gui" disabled>Gửi</button>
+              </span>
+            </div>
+            <p class="hoi-tt" id="hoi-tt">Đang kết nối với Claude…</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="chan ngoai">
+  <div class="khung">
+    <p><span id="noi-luu">Tiến độ học lưu trong tài khoản Claude của bạn (phần riêng chỉ bạn đọc được) và trong trình duyệt này.</span> Không có dữ liệu nào của dự án thật trong trang.</p>
+    <div class="hang-nut" style="margin:0">
+      <button type="button" class="nut-chu" id="xoa-tien">Xoá toàn bộ tiến độ</button>
+      <button type="button" class="nut do nho" id="xoa-chac" hidden>Chắc chắn xoá</button>
+      <button type="button" class="nut phu nho" id="xoa-thoi" hidden>Thôi</button>
+    </div>
+  </div>
+</footer>
+<div class="bao" id="bao" role="status" aria-live="polite"></div>
