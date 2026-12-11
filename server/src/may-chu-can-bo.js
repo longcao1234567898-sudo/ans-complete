@@ -26,7 +26,7 @@ import { batGiuThuc } from './lib/giu-thuc.js';
 import { batThongBaoDay } from './lib/thong-bao-day.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { layIpThat } from './lib/helpers.js';
-import { taoApp, ganDuoi, ganDocThan, chanTheoIp, diaChiNghe, canhBaoChanIpKhongAnToan } from './nen-tang.js';
+import { taoApp, ganDuoi, ganDocThan, chanTheoIp, diaChiNghe, canhBaoChanIpKhongAnToan, inTrangThaiKhoiDong } from './nen-tang.js';
 
 import adminRouter from './routes/admin/index.js';
 /* Máy chủ cán bộ vẫn cần route đăng nhập để cán bộ lấy phiên. */
@@ -84,6 +84,7 @@ async function start() {
   if (cbIp) console.error(cbIp);
   app.listen(PORT, diaChiNghe(), () => {
     console.log(`🏢 Máy chủ CÁN BỘ chạy ở cổng ${PORT}`);
+    inTrangThaiKhoiDong();   // BUG-049: chi tiết ở nhật ký, không ở /api/health
   });
 }
 

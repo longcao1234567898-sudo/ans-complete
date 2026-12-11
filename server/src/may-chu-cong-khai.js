@@ -23,7 +23,7 @@ import { batNapCauHinhGuiMa } from './lib/cau-hinh-gui-ma.js';
 import { batNapThongTinDonVi } from './lib/thong-tin-don-vi.js';
 import { loadBannedWords } from './lib/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { taoApp, ganDuoi, ganDocThan, diaChiNghe } from './nen-tang.js';
+import { taoApp, ganDuoi, ganDocThan, diaChiNghe, inTrangThaiKhoiDong } from './nen-tang.js';
 
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
@@ -108,6 +108,7 @@ async function start() {
     console.log(`🌐 Máy chủ CÔNG KHAI chạy ở cổng ${PORT}`);
     console.log(moTaCheDoEmail());
     console.log(moTaXacMinhSdt());
+    inTrangThaiKhoiDong();   // BUG-049: chi tiết ở nhật ký, không ở /api/health
   });
 }
 
