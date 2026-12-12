@@ -16,8 +16,8 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
 ## Đã xong (ngày 1–90, phần 1–10)
 - Phần 1 (ngày 1–8), Phần 2 (9–14): máy tập shell có origin/main, bài đồng nghiệp (ngày 14). Công cụ v2/kiem/tran3.js tìm phần tử tràn ngang.
 - Đề cương sắp lại theo yêu cầu "xây nhiều vào mọi cơ chế thật": Phần 10 là 16 ngày 75–90 (xem THIET-KE.md, mục Bản đồ cơ chế).
-- Video chưa dựng: xay.js ghi DC.video = các phần có đủ mp4+jpg+json trong dist/video; phần chưa có thì trang hiện
-  chỗ chờ “Video đang dựng” (trang phần, thẻ trang chủ, thẻ nhỏ đầu bài), không báo lỗi.
+- Video: xay.js ghi DC.video = các phần có đủ mp4+jpg+json trong dist/video; phần chưa có thì trang hiện
+  chỗ chờ “Video đang dựng” (trang phần, thẻ trang chủ, thẻ nhỏ đầu bài), không báo lỗi. Đã dựng đủ 10 phần (xem mục Video bên dưới).
 - Phần 3 (ngày 15–21): HTML, trợ năng, biểu mẫu, kiểm ở trình duyệt ≠ bảo vệ, head/CSP; ngày 21 dựng trang 5 bước
   (21t3 là HTML dùng lại ở ngày 26). Luật chấm mới {ma_co_i}.
 - Phần 4 (ngày 22–26): Bài CSS: loai html + k.html có sẵn (người học viết CSS); bài Tailwind (25): k.css = Tailwind thu nhỏ viết tay,
@@ -85,6 +85,15 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai (README: địa chỉ) đã cập nhật tới ngày 90.
   Bản tải về nhúng sẵn cả từ điển (`window.__TU_DIEN_SAN`), vì file:// chặn fetch; thu-tai-ve.js kiểm trang #tu-dien đếm được số từ.
 
+- Video (v2/video/): `ve-chung.js` là thư viện vẽ chạy trong trình duyệt (nền vở kẻ ô, phụ đề ≤ 2 dòng cân đối, mẫu cảnh
+  tieuDe / soDo / ma / ds / haiCot / lenh / luat); `kb-01.js`…`kb-10.js` là kịch bản từng phần (cảnh + lời thoại);
+  `dung.js` mở Playwright, vẽ từng khung lên canvas, đẩy JPEG qua ffmpeg ra `dist/video/phan-NN.mp4` (1280×720, 24 khung/giây,
+  H.264 CRF 24, không tiếng) kèm ảnh bìa `.jpg` và lời thoại `.json` {dai, loi:[{t,d,chu}]}. dist/ không vào git, nên dựng lại bằng
+  `node v2/video/dung.js` (khoảng 45 giây mỗi phần) hoặc `node v2/video/dung.js 3 7` cho từng phần; `--thu` chỉ chụp một khung mỗi
+  cảnh vào v2/kiem/anh/vd-NN-CC.jpg để soát chữ tràn, chữ dính (JetBrains Mono có chữ ghép, đã tắt bằng letterSpacing).
+  Câu cuối mỗi video chỉ về các ngày chứa đủ ý của video; video không thay bài đọc.
+  Bản tải về nhúng lời thoại (`window.__LOI_THOAI_SAN`) và chép thư mục video/; thu-tai-ve.js kiểm trang phần 1.
+
 ## Bài học khi viết (đừng lặp lại)
 - `ma` là thẻ String.raw: bỏ thụt lề chung, thêm \n cuối. Ghép `ma` + `ma` được, nhưng KHÔNG cắt một dòng mã ra hai lời gọi `ma`.
 - Luật {goi, vao, ra}: `vao` đi qua JSON (không truyền hàm/undefined được); so sâu; hàm trả Promise thì bộ chấm chờ.
@@ -130,11 +139,19 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   dùng được; CEIL in cảnh báo cũ, tránh. Bài express: `json_co` so đối tượng theo tập con nhưng **mảng phải khớp đúng**, nên
   danh sách trả về phải nêu rõ từng trường trong đề; `'*'` là “có giá trị bất kỳ”; `khong_co_chu` soát cả thân trả lời.
 - Khối mã nội dòng không được chứa dấu huyền; trong `ma` viết một gạch chéo, trong chuỗi JS thường viết hai.
+- Nút có lớp `.nut` (display:inline-flex) từng đè thuộc tính `hidden`, làm nút xác nhận xoá tiến độ luôn hiện. Đã thêm
+  `[hidden]{display:none!important}` ở đầu CSS; đừng bỏ dòng này khi sửa khung/1-dau.html.
+- Kiểm cuối dùng hai công cụ tạm (không vào kho): quét `document.documentElement.scrollWidth > 360` trên 102 trang ở nền sáng
+  và tối; quét phần tử `[hidden]` mà `getClientRects().length > 0`. Viết lại được trong vài dòng Playwright với v2/kiem/may-chu-tinh.
+
+## Kiểm toàn bộ lần cuối (phiên làm video)
+- Chấm mọi bài: đúng kỳ vọng hết. 102 trang ở 360 px, sáng và tối: không tràn, không lỗi console.
+- Bản tải về 90 ngày: thu-tai-ve.js đạt; video phát được từ file://.
+- Liên kết: xem mục Còn lại.
 
 ## Còn lại (theo thứ tự)
-1. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống.
-2. Kiểm toàn bộ: chấm mọi bài, tràn 360 px mọi ngày, chế độ tối, web-fetch mọi liên kết ngoài; đăng lên trang; xuất bản tải về 90 ngày.
-   Liên kết mới chưa có trong danh sách đầu tệp, phải web-fetch lúc kiểm cuối: developers.cloudflare.com, adr.github.io,
-   express-rate-limit.mintlify.app, helmetjs.github.io, jwt.io, 12factor.net, curl.se (Phần 8); www.sqlite.org, portswigger.net,
-   github.com/FiloSottile/age (Phần 9); www.freedesktop.org, datatracker.ietf.org, coveryourtracks.eff.org, certbot.eff.org,
-   render.com (Phần 10).
+1. Liên kết ngoài: phiên làm video kiểm được bằng mã nguồn công khai trên GitHub (MDN, react.dev, javascript.info, OWASP,
+   nodejs.org, expressjs.com, typescriptlang.org, Wikipedia qua Wikidata) và curl (nodejs.org, ubuntu.com). Các trang trên máy
+   chủ mà mạng của phiên chặn (dev.mysql.com, www.sqlite.org, sqlbolt.com, web.dev, www.w3.org, nginx.org, tailwindcss.com,
+   developers.cloudflare.com, jwt.io, render.com…) chưa mở được để kiểm: phiên sau có mạng rộng hơn thì web-fetch lại.
+   Lấy danh sách: đọc `them[].url` của mọi ngày (bỏ tìm kiếm YouTube).
