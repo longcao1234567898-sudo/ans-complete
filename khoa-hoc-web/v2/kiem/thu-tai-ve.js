@@ -2,7 +2,7 @@
 /* Kiểm bản tải về khi mở bằng file:// (không máy chủ, không mạng).
    node v2/kiem/thu-tai-ve.js <đường dẫn TUYỆT ĐỐI tới thư mục đã giải nén> [ngày cuối đã có]
    vd: node v2/kiem/thu-tai-ve.js "$PWD/tai-ve/hoc-lap-trinh-web-45-ngay" 45
-   Đạt khi: ngày 1 và ngày cuối hiện bài, ngày kế tiếp báo "đang được soạn", Worker chạy, không lỗi console.
+   Đạt khi: ngày 1 và ngày cuối hiện bài, ngày kế tiếp báo "đang được soạn", từ điển đếm được số từ, Worker chạy, không lỗi console.
    Ảnh chụp ngày cuối ghi vào v2/kiem/anh/tai-ve.png. */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -22,6 +22,8 @@ const { chromium } = require('playwright');
     const t = await p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 220));
     console.log(h, '→', t);
   }
+  await p.goto(goc + '#tu-dien'); await p.waitForTimeout(1500);
+  console.log('#tu-dien →', await p.evaluate(() => { const d = document.querySelector('#tu-dem'); return d ? d.textContent : 'không thấy #tu-dem'; }));
   await p.goto(goc + '#ngay-' + cuoi); await p.waitForTimeout(1500);
   await p.screenshot({ path: path.join(__dirname, 'anh', 'tai-ve.png') });
   const w = await p.evaluate(() => new Promise((ok) => {

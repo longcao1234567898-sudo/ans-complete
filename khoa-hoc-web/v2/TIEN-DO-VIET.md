@@ -79,8 +79,11 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   hiệu đi chệch, cổng chặn), lộ trình 30 ngày, 90u che số nhỏ trong số liệu công khai.
   Luật 10 tự đặt áp dụng suốt phần này: dòng mã nào mình nghi có lỗi chưa xác nhận thì không trích, không chỉ đường grep tới;
   dạy mẫu an toàn ở dạng chung. Các nghi vấn chỉ báo cho người dùng trong cuộc trò chuyện, không ghi vào kho.
+- Từ điển `v2/tu-dien.js`: mục [tu, ngay, nghia, khac]; `ngay` là ngày giảng kỹ nhất, đã đối chiếu từng mục với nội dung ngày đó
+  (tìm từ hoặc cách gọi khác trong bài). Số mục: chạy `node -e "console.log(require('./v2/tu-dien.js').length)"`.
 - Bản tải về máy (xuat-tai-ve.js): bài nhúng vào trang (file:// chặn fetch), DC.coBai = các ngày đã có; ngày chưa có hiện
-  "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai (README: địa chỉ) đã cập nhật tới ngày 74.
+  "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai (README: địa chỉ) đã cập nhật tới ngày 90.
+  Bản tải về nhúng sẵn cả từ điển (`window.__TU_DIEN_SAN`), vì file:// chặn fetch; thu-tai-ve.js kiểm trang #tu-dien đếm được số từ.
 
 ## Bài học khi viết (đừng lặp lại)
 - `ma` là thẻ String.raw: bỏ thụt lề chung, thêm \n cuối. Ghép `ma` + `ma` được, nhưng KHÔNG cắt một dòng mã ra hai lời gọi `ma`.
@@ -129,9 +132,8 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
 - Khối mã nội dòng không được chứa dấu huyền; trong `ma` viết một gạch chéo, trong chuỗi JS thường viết hai.
 
 ## Còn lại (theo thứ tự)
-1. Từ điển `v2/tu-dien.js` = [{tu, nghia, ngay, khac?}] — gom thuật ngữ đã giải nghĩa trong 90 ngày.
-2. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống.
-3. Kiểm toàn bộ: chấm mọi bài, tràn 360 px mọi ngày, chế độ tối, web-fetch mọi liên kết ngoài; đăng lên trang; xuất bản tải về 90 ngày.
+1. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống.
+2. Kiểm toàn bộ: chấm mọi bài, tràn 360 px mọi ngày, chế độ tối, web-fetch mọi liên kết ngoài; đăng lên trang; xuất bản tải về 90 ngày.
    Liên kết mới chưa có trong danh sách đầu tệp, phải web-fetch lúc kiểm cuối: developers.cloudflare.com, adr.github.io,
    express-rate-limit.mintlify.app, helmetjs.github.io, jwt.io, 12factor.net, curl.se (Phần 8); www.sqlite.org, portswigger.net,
    github.com/FiloSottile/age (Phần 9); www.freedesktop.org, datatracker.ietf.org, coveryourtracks.eff.org, certbot.eff.org,

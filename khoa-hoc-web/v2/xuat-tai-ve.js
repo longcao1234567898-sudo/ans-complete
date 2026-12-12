@@ -18,7 +18,10 @@ for (const f of fs.readdirSync(path.join(DIST, 'bai'))) {
   const m = /^phan-(\d+)\.json$/.exec(f);
   if (m) bai[Number(m[1])] = JSON.parse(fs.readFileSync(path.join(DIST, 'bai', f), 'utf8'));
 }
-const nhung = '<script>window.__BAN_TAI_VE=true;window.__BAI_SAN=' + JSON.stringify(bai).replace(/</g, '\\u003c') + ';</script>\n';
+const tepTd = path.join(DIST, 'tu-dien.json');
+const tuDien = fs.existsSync(tepTd) ? fs.readFileSync(tepTd, 'utf8') : null;
+const nhung = '<script>window.__BAN_TAI_VE=true;window.__BAI_SAN=' + JSON.stringify(bai).replace(/</g, '\\u003c') + ';'
+  + (tuDien ? 'window.__TU_DIEN_SAN=' + JSON.stringify(JSON.parse(tuDien)).replace(/</g, '\\u003c') + ';' : '') + '</script>\n';
 let trang = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 const moc = '<script type="application/json" id="de-cuong">';
 if (!trang.includes(moc)) throw new Error('không thấy chỗ chèn bài');

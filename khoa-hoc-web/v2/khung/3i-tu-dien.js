@@ -5,7 +5,10 @@ function moTuDien() {
   if (TU_DIEN) return;
   var ds = $('#tu-ds'), o = $('#tu-o'), dem = $('#tu-dem');
   dem.textContent = 'Đang tải…';
-  TU_DIEN = fetch('tu-dien.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+  /* bản tải về mở bằng file:// không fetch được: từ điển được nhúng sẵn vào trang (xuat-tai-ve.js) */
+  var nguon = window.__TU_DIEN_SAN ? Promise.resolve(window.__TU_DIEN_SAN)
+    : fetch('tu-dien.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  TU_DIEN = nguon.then(function (d) {
     var tu = (Array.isArray(d) ? d : []).filter(function (x) { return x && typeof x.tu === 'string' && typeof x.nghia === 'string'; });
     var xep = typeof Intl !== 'undefined' && Intl.Collator ? new Intl.Collator('vi', { sensitivity: 'base' }) : null;
     tu.sort(function (a, b) { return xep ? xep.compare(a.tu, b.tu) : a.tu.localeCompare(b.tu); });
