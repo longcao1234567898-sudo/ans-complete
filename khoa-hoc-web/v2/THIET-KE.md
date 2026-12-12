@@ -91,6 +91,7 @@ Luật kiểm (mọi luật có thể có "bao" = lời nhắc khi trượt, "te
 - 1280x720, 24 khung/giây, H.264 CRF ~24, không tiếng; phụ đề 2 dòng tối đa ở đáy, chữ ≥ 40px.
 - Kịch bản kb-XX.js: danh sách cảnh, mỗi cảnh {dai giây, ve(t, s), loi:[[giây, "câu"]]}; t tính trong cảnh.
 - Xuất video/phan-XX.json = {dai, loi:[{t, d, chu}]} cho trang (lời thoại, bấm câu để tua; đọc to bằng tts nếu có).
+- Giọng đọc dựng sẵn video/phan-XX-doc.mp3 + .json {giong, loi, doan} (v2/video/doc.py, Piper): chạy không cần mạng; Claude đọc được thì ưu tiên Claude.
 
 ## Giao diện
 Giữ ý tưởng vở ô ly (mực tím, bút đỏ chấm Đ/S, dạ quang), token màu như bản 17 bài. Trang chủ: thẻ "Hôm nay" + lưới 90 ô

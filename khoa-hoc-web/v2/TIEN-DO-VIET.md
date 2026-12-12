@@ -93,6 +93,18 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   cảnh vào v2/kiem/anh/vd-NN-CC.jpg để soát chữ tràn, chữ dính (JetBrains Mono có chữ ghép, đã tắt bằng letterSpacing).
   Câu cuối mỗi video chỉ về các ngày chứa đủ ý của video; video không thay bài đọc.
   Bản tải về nhúng lời thoại (`window.__LOI_THOAI_SAN`) và chép thư mục video/; thu-tai-ve.js kiểm trang phần 1.
+- Giọng đọc dựng sẵn (người dùng xin “đọc cho video offline”): `v2/video/doc.py` đọc lời thoại từng câu bằng Piper
+  (giọng vi_VN-vais1000-medium, dữ liệu VAIS-1000, giấy phép CC BY 4.0, nên trang ghi nguồn), nối thành `dist/video/phan-NN-doc.mp3`
+  (mono 40 kbps) kèm `phan-NN-doc.json` {giong, loi, doan:[[bắt đầu, kết thúc]…]}. `v2/video/doc-am.json` là bảng cách đọc chữ
+  tiếng Anh, viết tắt, ký hiệu (gạch nối giữa các âm tiết, tách phụ âm ghép vì tiếng Việt không có); số 0–999 được đọc thành chữ.
+  Cài: `python3 -m venv venv && venv/bin/pip install piper-tts` (bản 1.9.1 lúc viết bài). Giọng: tệp .onnx lấy từ bản phát hành
+  `tts-models` của kho GitHub k2-fsa/sherpa-onnx (`vits-piper-vi_VN-vais1000-medium.tar.bz2`) vì CDN của huggingface bị mạng phiên chặn;
+  tệp `.onnx.json` đi kèm có sẵn trong gói đó. Chạy: `venv/bin/python v2/video/doc.py --giong <tệp .onnx> [số phần…]`.
+  `--nghe <thư mục mô hình>` cho máy nhận dạng tiếng Việt (sherpa-onnx, mô hình zipformer-vi-int8 ở bản phát hành `asr-models`)
+  nghe lại từng câu, in độ khớp và các câu lệch nhất: lúc viết bài khớp trung bình 0,86, câu lệch chỉ là phiên âm tiếng Anh.
+  Sửa lời thoại video thì phải chạy lại doc.py: xay.js so từng câu, lệch thì bỏ giọng của phần đó và cảnh báo.
+  Trang: nút “Nghe đọc lời thoại” phát đúng đoạn của câu đang chạy, video chờ đọc xong; trong Claude thì Claude đọc, Claude từ chối
+  hoặc hết lượt thì chuyển sang giọng dựng sẵn. Bản tải về nhúng mốc từng câu (`window.__DOC_SAN`) vì file:// chặn fetch.
 
 ## Bài học khi viết (đừng lặp lại)
 - `ma` là thẻ String.raw: bỏ thụt lề chung, thêm \n cuối. Ghép `ma` + `ma` được, nhưng KHÔNG cắt một dòng mã ra hai lời gọi `ma`.
@@ -147,6 +159,8 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
 ## Kiểm toàn bộ lần cuối (phiên làm video)
 - Chấm mọi bài: đúng kỳ vọng hết. 102 trang ở 360 px, sáng và tối: không tràn, không lỗi console.
 - Bản tải về 90 ngày: thu-tai-ve.js đạt; video phát được từ file://.
+- Giọng đọc dựng sẵn: 10 phần, không câu nào dài hơn chỗ của nó trong video; phát đúng từng đoạn ở http và file://; 102 trang
+  không tràn, không phần tử [hidden] nào hiện sau khi thêm nút nghe.
 - Liên kết: xem mục Còn lại.
 
 ## Còn lại (theo thứ tự)

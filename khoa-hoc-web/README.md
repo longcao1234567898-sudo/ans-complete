@@ -9,7 +9,8 @@ Thư mục này là **tài liệu học cho chủ dự án**, không phải mã 
   (trang cũ PtCa3cBaWhkWjdAFtWzaZR không mở được từ máy chủ đăng của phiên viết ngày 46–55, nên đăng sang trang mới)
 - Người dùng đã nhận **bản tải về 45 ngày** (zip) và đang học song song.
 - Đã có **từ điển** (`v2/tu-dien.js`) và **10 video** (`v2/video/`, dựng lại bằng `node v2/video/dung.js` vì dist/ không vào git).
-- Người dùng nhận **bản tải về 90 ngày** (zip, có video). Việc còn lại nhỏ: xem mục “Còn lại” của TIEN-DO-VIET.md.
+- Video có **giọng đọc dựng sẵn** chạy không cần mạng (`v2/video/doc.py`, Piper; cách cài và lấy giọng: TIEN-DO-VIET.md, mục Video).
+- Người dùng nhận **bản tải về 90 ngày** (zip, có video và giọng đọc). Việc còn lại nhỏ: xem mục “Còn lại” của TIEN-DO-VIET.md.
 - Chi tiết từng phần, bài học khi viết, việc còn lại: [v2/TIEN-DO-VIET.md](v2/TIEN-DO-VIET.md).
 - Mọi quy ước (khung dữ liệu, loại khối, luật chấm, dữ liệu mẫu, bản đồ cơ chế thật → ngày): [v2/THIET-KE.md](v2/THIET-KE.md).
 
@@ -77,7 +78,7 @@ chụp trang · `thu-lenh.js "lệnh"…` thử lệnh trên máy tập shell ·
 - Đăng: trang https://claude.ai/artifact/7qaXg3TK3QBFayy6vg5VSe, slug `375f3220-5b8f-4b28-a6ad-72e204168b2f`.
   Máy chủ claude-artifacts: `get_artifact` (lấy version) → `list_files` → `publish_files` với `slug`, `base_version`, mọi tệp trong
   `dist/` theo đường tương đối (`index.html`, `bai/phan-01.json`…, `thu-vien/*.js`, `hinh/khu-pho.svg`, `tu-dien.json`,
-  `video/phan-NN.mp4|jpg|json`). Chỉ đăng tệp đổi: so sha256 trong `list_files` với tệp ở dist/. Khả năng đã khai (`read_declaration` để xem): `{db:{}, user:{}, sample:{}, tts:{}}`; đăng lại không cần khai lại.
+  `video/phan-NN.mp4|jpg|json`, `video/phan-NN-doc.mp3|json`). Chỉ đăng tệp đổi: so sha256 trong `list_files` với tệp ở dist/. Khả năng đã khai (`read_declaration` để xem): `{db:{}, user:{}, sample:{}, tts:{}}`; đăng lại không cần khai lại.
   `index.html` phải là tài liệu HTML đầy đủ (khung/1-dau.html mở bằng `<!DOCTYPE html>`, charset, viewport, `claude:search`).
 - Bản tải về máy (người dùng muốn có ở các mốc; bản cuối là 90 ngày):
 
