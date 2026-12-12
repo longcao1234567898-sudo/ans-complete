@@ -78,6 +78,9 @@ strong{font-weight:700}
 .mo{color:var(--muc-2)}
 
 /* nút */
+/* thuộc tính hidden phải thắng mọi luật display của lớp (.nut là inline-flex): thiếu dòng này thì nút xác nhận xoá
+   và các nút chỉ có khi chạy trong Claude vẫn hiện */
+[hidden]{display:none!important}
 .nut{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1.2 "Be Vietnam Pro",system-ui,sans-serif;padding:11px 16px;min-height:44px;border-radius:12px;border:1.5px solid var(--tim);background:var(--tim);color:var(--tren-tim);cursor:pointer;text-decoration:none;text-align:center}
 .nut:hover{background:var(--tim-dam);border-color:var(--tim-dam);color:var(--tren-tim)}
 .nut.phu{background:var(--giay);color:var(--tim)}
