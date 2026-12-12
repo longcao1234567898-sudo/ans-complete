@@ -128,7 +128,7 @@ module.exports = {
       kiem: [{ thu_muc: '~/hop-thu-mau/docs/adr' }, { tep: '~/hop-thu-mau/docs/gioi-thieu.md', co_chu: 'Hộp thư mẫu' }, { khong_tep: '~/hop-thu-mau/docs/README.md', ten: 'Bản chép đã được đổi tên' }, { tep: '~/hop-thu-mau/README.md', ten: 'README.md gốc vẫn còn' }, { cwd: '~/hop-thu-mau/src' }] },
     { k: 'lien-ket', t: [
       { ten: 'MDN: Khoá học cấp tốc về dòng lệnh', url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line', loai: 'doc' },
-      { ten: 'Ubuntu: Dòng lệnh cho người mới bắt đầu', url: 'https://ubuntu.com/tutorials/command-line-for-beginners', loai: 'bai' },
+      { ten: 'Ubuntu: Dòng lệnh cho người mới bắt đầu', url: 'https://ubuntu.com/desktop/docs/en/latest/tutorial/the-linux-command-line-for-beginners/', loai: 'bai' },
       { ten: 'Tìm video: “học dòng lệnh Linux cơ bản”', url: 'https://www.youtube.com/results?search_query=h%E1%BB%8Dc+d%C3%B2ng+l%E1%BB%87nh+Linux+c%C6%A1+b%E1%BA%A3n', loai: 'video' }
     ] }
   ]
