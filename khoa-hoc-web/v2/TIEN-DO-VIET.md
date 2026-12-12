@@ -13,7 +13,7 @@ unicode.org, aws.amazon.com, blog.cloudflare.com, regex101.com, owasp.org, en.wi
 
 Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem**, không chép số vào đây (luật CLAUDE.md).
 
-## Đã xong (ngày 1–74, phần 1–9)
+## Đã xong (ngày 1–90, phần 1–10)
 - Phần 1 (ngày 1–8), Phần 2 (9–14): máy tập shell có origin/main, bài đồng nghiệp (ngày 14). Công cụ v2/kiem/tran3.js tìm phần tử tràn ngang.
 - Đề cương sắp lại theo yêu cầu "xây nhiều vào mọi cơ chế thật": Phần 10 là 16 ngày 75–90 (xem THIET-KE.md, mục Bản đồ cơ chế).
 - Video chưa dựng: xay.js ghi DC.video = các phần có đủ mp4+jpg+json trong dist/video; phần chưa có thì trang hiện
@@ -67,6 +67,18 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
   Phát hiện khi viết 71: mysql2 từ 3.17.0 dùng sql-escaper, đối tượng ngoài SET thành '[object Object]'; bản cũ (sqlstring)
   bung thành `cột` = giá trị. Mảng thì bản nào cũng bung thành danh sách. Đã thử thật trên 3.11.0 và 3.24.6 (bản dự án khoá);
   bài dạy đúng cả hai và dạy kiểm kiểu thay vì trông vào phiên bản.
+- Phần 10 (ngày 75–90, “Hệ thống thật”): mỗi ngày đọc tệp nguồn theo Bản đồ cơ chế, bốn bài (t, t2 trong phần làm; v tự luận;
+  u nâng cao). 75 tài sản, ba mối đe doạ, ADR; 76 HMAC + pepper + tách miền; 77 AES-256-GCM, khoá con, thiếu khoá thì 503;
+  78 mã tra cứu, PIN scrypt, đếm sai theo hồ sơ; 79 Turnstile, vé vào cửa, phiếu đo thời gian (chỉ gắn cờ); 80 chặn ngầm theo
+  mã thiết bị, không khoá IP vì CGNAT; 81 chặn trùng, mã lần gửi (409), đột biến; 82 gửi mã SMS/Zalo, trần mỗi ngày, tin trung
+  tính; 83 ẩn danh thật sự, dấu nối tự xoá, xoá danh tính; 84 tố giác mật, nhật ký ghi trước, máy chủ cán bộ chỉ nghe nội bộ;
+  85 chữ ký tệp, macro, PDF tự chạy; 86 node --test, test đỏ trước, FIX/RETEST; 87 bộ nhớ đệm, gộp yêu cầu, health thật, kiểm
+  tải; 88 dựng giao diện, Nginx (keepalive, XFF, add_header always), certbot, ufw, hai người dùng hệ thống, giữ ba khoá;
+  89 lần một tin từ nút Gửi tới cán bộ, năm nếp chạy suốt dự án, đồ thị nạp mô-đun (máy chủ công khai không chạm mã quản trị);
+  90 năm câu hỏi đọc mã, bài thi cuối khoá (90t2: sửa máy chủ hộp thư có lỗi ở cả năm câu), sổ tay người lập trình (bảy dấu
+  hiệu đi chệch, cổng chặn), lộ trình 30 ngày, 90u che số nhỏ trong số liệu công khai.
+  Luật 10 tự đặt áp dụng suốt phần này: dòng mã nào mình nghi có lỗi chưa xác nhận thì không trích, không chỉ đường grep tới;
+  dạy mẫu an toàn ở dạng chung. Các nghi vấn chỉ báo cho người dùng trong cuộc trò chuyện, không ghi vào kho.
 - Bản tải về máy (xuat-tai-ve.js): bài nhúng vào trang (file:// chặn fetch), DC.coBai = các ngày đã có; ngày chưa có hiện
   "Ngày N đang được soạn". Người dùng đã nhận bản 45 ngày (tệp zip) và đang học; trang trên claude.ai (README: địa chỉ) đã cập nhật tới ngày 74.
 
@@ -106,12 +118,21 @@ Số bài, số câu, phân bố đáp án: **chạy `node v2/xay.js` để xem*
 - Không chép mã lỗi thật dạng BUG-số (bộ dựng chặn mẫu BUG-\d{3}); mã lỗi thật có trong chú thích mã nguồn (lan-gui.js,
   submissions.js, nen-tang.js, deviceId.ts…) — đọc để hiểu, viết bài thì chỉ "BUG-xxx".
 
+- Bộ dựng soát mọi chữ của phần học, **kể cả khối `ma`**, bằng mẫu `](…)`: một regex như `[a-z0-9]([a-z0-9-]*…)` trong khối mã
+  bị báo “liên kết không phải https”. Viết lại regex (vd dùng tham chiếu ngược `\1`) hoặc thay bằng mô tả ngắn và trỏ sang lời giải.
+- Phần học Phần 10 dài hơn: giữ dưới khoảng 1900 chữ theo cách đếm của bộ dựng (đếm cả chữ trong bảng, `[[N]]` thành số).
+  Viết dài quá thì cắt bằng tay, không cắt bằng bỏ bảng (88 từng 2788 chữ, rút còn 1902).
+- Bài js: không có `console.time`; luật `{nem, vao}` đạt khi hàm ném lỗi. Bài sql: `sau` không thử được câu ghi bị chặn;
+  dữ liệu phải có dòng bắt từng biến thể sai (ROUND/floor, JOIN thường làm mất dòng, lọc trong WHERE thay vì ON); hàm cửa sổ
+  dùng được; CEIL in cảnh báo cũ, tránh. Bài express: `json_co` so đối tượng theo tập con nhưng **mảng phải khớp đúng**, nên
+  danh sách trả về phải nêu rõ từng trường trong đề; `'*'` là “có giá trị bất kỳ”; `khong_co_chu` soát cả thân trả lời.
+- Khối mã nội dòng không được chứa dấu huyền; trong `ma` viết một gạch chéo, trong chuỗi JS thường viết hai.
+
 ## Còn lại (theo thứ tự)
-1. Phần 10 — Hệ thống thật (75–90).
-   Liên kết mới chưa có trong danh sách trên, phải web-fetch lúc kiểm cuối: developers.cloudflare.com (54), adr.github.io (54),
-   express-rate-limit.mintlify.app, helmetjs.github.io, jwt.io, 12factor.net, curl.se (Phần 8),
-   www.sqlite.org, portswigger.net, github.com/FiloSottile/age (Phần 9).
-   Tên, số phút từng ngày: v2/de-cuong.json. Tệp nguồn phải đọc cho từng ngày: THIET-KE.md, mục Bản đồ cơ chế.
-2. Từ điển `v2/tu-dien.js` = [{tu, nghia, ngay, khac?}] — gom thuật ngữ đã giải nghĩa trong 90 ngày.
-3. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống; máy phiên trước có ffmpeg.
-4. Kiểm toàn bộ: chấm mọi bài, tràn 360 px mọi ngày, chế độ tối, web-fetch mọi liên kết ngoài; đăng lên trang; xuất bản tải về 90 ngày.
+1. Từ điển `v2/tu-dien.js` = [{tu, nghia, ngay, khac?}] — gom thuật ngữ đã giải nghĩa trong 90 ngày.
+2. 10 video (THIET-KE.md, mục Video). v2/video/ đang trống.
+3. Kiểm toàn bộ: chấm mọi bài, tràn 360 px mọi ngày, chế độ tối, web-fetch mọi liên kết ngoài; đăng lên trang; xuất bản tải về 90 ngày.
+   Liên kết mới chưa có trong danh sách đầu tệp, phải web-fetch lúc kiểm cuối: developers.cloudflare.com, adr.github.io,
+   express-rate-limit.mintlify.app, helmetjs.github.io, jwt.io, 12factor.net, curl.se (Phần 8); www.sqlite.org, portswigger.net,
+   github.com/FiloSottile/age (Phần 9); www.freedesktop.org, datatracker.ietf.org, coveryourtracks.eff.org, certbot.eff.org,
+   render.com (Phần 10).
