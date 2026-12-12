@@ -324,7 +324,7 @@ module.exports = {
       }
     ` },
     { k: 'ds', t: [
-      '**Vì sao `await import(...)` chứ không `import` ở đầu tệp?** Lệnh `import` tĩnh được nạp **trước** mọi dòng mã của tệp. Mà mã dự án thiếu `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER` là từ chối chạy (“Fail-safe, không fail-open.”, [[65]]). Nên phải đặt biến môi trường trước, rồi mới nạp động.',
+      '**Vì sao `await import(...)` chứ không `import` ở đầu tệp?** Lệnh `import` tĩnh được nạp **trước** mọi dòng mã của tệp. Mà mã dự án đọc khoá ngay khi nạp hoặc khi dùng lần đầu, và thiếu khoá thì từ chối chứ không chạy chế độ yếu (“Fail-safe, không fail-open.”, [[65]]): thiếu `JWT_SECRET` là mô-đun ký phiên ném lỗi ngay lúc nạp; thiếu `ENCRYPTION_KEY` hay `HASH_PEPPER` thì việc cần khoá bị từ chối. Nên phải đặt biến môi trường trước, rồi mới nạp động.',
       '**Khoá giả cũng phải qua được kiểm tra.** Chú thích kể lại: khoá thử từng chứa chữ `jwt-secret`, đúng một chuỗi trong danh sách cấm của bộ kiểm khoá. Mô-đun ném lỗi ngay lúc nạp, kéo đổ dây chuyền hàng chục bài ở các tệp khác. Bộ test đỏ vì lý do không liên quan thì mất tác dụng gác hồi quy.',
       '**Thử cả hai chiều.** Danh sách `MAT` kiểm “bắt được”, danh sách `THUONG` kiểm “không bắt nhầm”. Chỉ thử một chiều thì một hàm luôn trả `true` cũng xanh.'
     ] },
