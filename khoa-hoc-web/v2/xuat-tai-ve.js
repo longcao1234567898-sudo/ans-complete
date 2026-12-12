@@ -21,15 +21,17 @@ for (const f of fs.readdirSync(path.join(DIST, 'bai'))) {
 const tepTd = path.join(DIST, 'tu-dien.json');
 const tuDien = fs.existsSync(tepTd) ? fs.readFileSync(tepTd, 'utf8') : null;
 /* lời thoại video: nhúng như bài học, vì trang đọc chúng bằng fetch */
-const loiThoai = {};
+const loiThoai = {}, doan = {};
 const thuVd = path.join(DIST, 'video');
 if (fs.existsSync(thuVd)) for (const f of fs.readdirSync(thuVd)) {
-  const m = /^phan-(\d+)\.json$/.exec(f);
+  const m = /^phan-(\d+)\.json$/.exec(f), md = /^phan-(\d+)-doc\.json$/.exec(f);
   if (m) loiThoai[Number(m[1])] = JSON.parse(fs.readFileSync(path.join(thuVd, f), 'utf8'));
+  if (md) doan[Number(md[1])] = { doan: JSON.parse(fs.readFileSync(path.join(thuVd, f), 'utf8')).doan };   // giọng đọc dựng sẵn: chỉ cần mốc từng câu
 }
 const nhung = '<script>window.__BAN_TAI_VE=true;window.__BAI_SAN=' + JSON.stringify(bai).replace(/</g, '\\u003c') + ';'
   + (tuDien ? 'window.__TU_DIEN_SAN=' + JSON.stringify(JSON.parse(tuDien)).replace(/</g, '\\u003c') + ';' : '')
-  + (Object.keys(loiThoai).length ? 'window.__LOI_THOAI_SAN=' + JSON.stringify(loiThoai).replace(/</g, '\\u003c') + ';' : '') + '</script>\n';
+  + (Object.keys(loiThoai).length ? 'window.__LOI_THOAI_SAN=' + JSON.stringify(loiThoai).replace(/</g, '\\u003c') + ';' : '')
+  + (Object.keys(doan).length ? 'window.__DOC_SAN=' + JSON.stringify(doan) + ';' : '') + '</script>\n';
 let trang = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 const moc = '<script type="application/json" id="de-cuong">';
 if (!trang.includes(moc)) throw new Error('không thấy chỗ chèn bài');
@@ -47,8 +49,10 @@ fs.writeFileSync(path.join(RA, 'DOC-TRUOC.txt'), [
   '2. Mở index.html bằng Chrome, Edge hoặc Firefox.',
   '',
   'Bản này chạy được khi không có mạng. Tiến độ và bài làm lưu trong trình duyệt của máy này.',
-  'Video từng phần nằm trong thư mục video/, xem ngay trên trang (không tiếng, có phụ đề và lời thoại).',
-  'Bản trên claude.ai còn có đọc to lời thoại, hỏi Claude và lưu tiến độ theo tài khoản.',
+  'Video từng phần nằm trong thư mục video/, xem ngay trên trang: không tiếng, có phụ đề, lời thoại,',
+  'và nút “Nghe đọc lời thoại” đọc theo video bằng giọng dựng sẵn, không cần mạng.',
+  'Giọng đọc: Piper, giọng vi_VN vais1000; dữ liệu VAIS-1000, giấy phép CC BY 4.0.',
+  'Bản trên claude.ai còn có Claude đọc to, hỏi Claude và lưu tiến độ theo tài khoản.',
   ''
 ].join('\n'));
 

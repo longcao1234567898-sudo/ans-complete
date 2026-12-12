@@ -10,6 +10,8 @@ function phanCua(n) { return PHAN[NGAY[n].p]; }
 function hai(n) { return (n < 10 ? '0' : '') + n; }
 /* video nào đã dựng xong thì lúc ghép trang mới ghi vào DC.video; chưa có thì hiện chỗ chờ, không hiện lỗi */
 function coVideo(so) { return Array.isArray(DC.video) && DC.video.indexOf(so) >= 0; }
+/* phần có giọng đọc dựng sẵn (đọc lời thoại khi không có Claude, kể cả mở từ máy không mạng) */
+function coDoc(so) { return Array.isArray(DC.doc) && DC.doc.indexOf(so) >= 0; }
 
 /* ===== tiện ích DOM ===== */
 function $(s, g) { return (g || document).querySelector(s); }

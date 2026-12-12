@@ -119,6 +119,17 @@ const jsAnToan = js.replace(/<!--/g, '<\\!--').replace(/-->/g, '--\\>');
 /* video nào đã dựng xong (đủ mp4 + ảnh bìa + lời thoại) thì trang mới hiện nút xem; chưa có thì hiện chỗ chờ */
 dc.video = dc.phan.map((p) => p.so).filter((so) => ['mp4', 'jpg', 'json'].every((d) => fs.existsSync(path.join(DIST, 'video', 'phan-' + String(so).padStart(2, '0') + '.' + d))));
 if (dc.video.length < dc.phan.length) canh.push(`video: mới có ${dc.video.length}/${dc.phan.length} phần`);
+/* giọng đọc dựng sẵn (v2/video/doc.py): chỉ nhận khi lời thoại của giọng đọc trùng từng câu với lời thoại video;
+   video dựng lại mà quên chạy doc.py thì giọng đọc lệch câu, nên bỏ hẳn phần đó (trang vẫn có đọc to của Claude) */
+dc.doc = dc.video.filter((so) => {
+  const ten = path.join(DIST, 'video', 'phan-' + String(so).padStart(2, '0'));
+  if (!fs.existsSync(ten + '-doc.mp3') || !fs.existsSync(ten + '-doc.json')) return false;
+  const d = JSON.parse(fs.readFileSync(ten + '-doc.json', 'utf8')), v = JSON.parse(fs.readFileSync(ten + '.json', 'utf8'));
+  const khop = Array.isArray(d.doan) && Array.isArray(d.loi) && d.loi.length === v.loi.length && d.doan.length === v.loi.length && v.loi.every((c, i) => c.chu === d.loi[i]);
+  if (!khop) canh.push(`giọng đọc phần ${so} đã cũ so với lời thoại video: chạy lại python3 v2/video/doc.py`);
+  return khop;
+});
+if (dc.video.length && dc.doc.length < dc.video.length) canh.push(`giọng đọc dựng sẵn: mới có ${dc.doc.length}/${dc.video.length} phần có video`);
 /* ngày nào đã có bài: ngày chưa soạn thì trang báo “đang soạn”, không báo nhầm là lỗi mạng */
 dc.coBai = Object.values(noiDung).flatMap((d) => d.ngay.map((x) => x.n)).sort((a, b) => a - b);
 const dcJson = JSON.stringify(dc).replace(/</g, '\\u003c');
