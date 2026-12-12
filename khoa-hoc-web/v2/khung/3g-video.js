@@ -2,7 +2,9 @@
 /* ===== video từng phần: thẻ nhỏ trong bài + trang phần (video, lời thoại, đọc to) ===== */
 var LOI_THOAI = {};
 function taiLoiThoai(p) {
-  if (!LOI_THOAI[p]) LOI_THOAI[p] = fetch('video/phan-' + hai(p) + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+  /* bản tải về nhúng sẵn lời thoại vào trang: mở bằng file:// thì fetch tệp cục bộ bị chặn */
+  var san = window.__LOI_THOAI_SAN && window.__LOI_THOAI_SAN[p];
+  if (!LOI_THOAI[p]) LOI_THOAI[p] = (san ? Promise.resolve(san) : fetch('video/phan-' + hai(p) + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })).then(function (d) {
     var ds = Array.isArray(d && d.loi) ? d.loi.filter(function (x) { return x && typeof x.t === 'number' && typeof x.chu === 'string'; }).map(function (x) { return { t: x.t, d: typeof x.d === 'number' ? x.d : 4, chu: x.chu.slice(0, 600) }; }) : [];
     return { dai: typeof d.dai === 'number' ? d.dai : 0, loi: ds };
   }).catch(function (e) { delete LOI_THOAI[p]; throw e; });
