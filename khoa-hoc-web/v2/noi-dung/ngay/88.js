@@ -370,8 +370,8 @@ module.exports = {
     'Biết ba khoá hỏng theo ba kiểu khác nhau, và vì sao chúng phải giống hệt ở hai máy chủ'
   ],
   hoc: [
-    { k: 'p', t: 'Tám mươi bảy ngày qua, mã chạy trên máy bạn. Hôm nay đưa nó lên một máy thật cho người dân gọi tới: dựng giao diện, đặt Nginx đứng trước, xin ổ khoá HTTPS, đóng hết cổng thừa, cho hai máy chủ chạy dưới hai tài khoản riêng, rồi cất khoá. Nguồn đọc: `docs/HUONG-DAN-TRIEN-KHAI.md` (tài liệu kỹ thuật), `docs/SO-TAY-TRIEN-KHAI.md` (sổ tay từng bước cho người không lập trình), thư mục `deploy/` và tệp `render.yaml`.' },
-    { k: 'luat', t: 'Sổ tay mở đầu bằng năm quy tắc. Quy tắc một: **không bao giờ** gửi cho ai, kể cả trợ lý AI, mật khẩu, ba khoá bí mật hay nội dung tệp `.env`; cần nhờ xem màn hình thì che chúng trước khi chụp. Quy tắc năm: trang cũ **vẫn phục vụ** người dân tới tận đêm chuyển, nên mọi chặng trước đó làm thong thả, từng chặng một, dừng giữa chừng được.' },
+    { k: 'p', t: 'Tám mươi bảy ngày qua, mã chạy trên máy bạn. Hôm nay đưa nó lên một máy thật: dựng giao diện, đặt Nginx đứng trước, xin HTTPS, đóng cổng thừa, cho hai máy chủ chạy dưới hai tài khoản riêng, rồi cất khoá. Nguồn: `docs/HUONG-DAN-TRIEN-KHAI.md` (tài liệu kỹ thuật), `docs/SO-TAY-TRIEN-KHAI.md` (sổ tay cho người không lập trình), thư mục `deploy/` và `render.yaml`.' },
+    { k: 'luat', t: 'Quy tắc một của sổ tay: **không bao giờ** gửi cho ai, kể cả trợ lý AI, mật khẩu, ba khoá bí mật hay nội dung tệp `.env`; nhờ xem màn hình thì che chúng trước khi chụp. Quy tắc năm: trang cũ vẫn phục vụ tới tận đêm chuyển, nên mọi chặng trước đó làm thong thả, từng chặng một.' },
 
     { k: 'h', t: 'Bức tranh một máy' },
     { k: 'ma', ngon: 'text', t: ma`
@@ -380,11 +380,10 @@ module.exports = {
                                      └─► /var/www/hop-thu/hien-tai  giao diện đã dựng
       hai máy chủ ─► kho MySQL qua mạng nội bộ của nhà cung cấp (không ra Internet)
     ` },
-    { k: 'p', t: 'Chỉ Nginx nhìn ra Internet. Hai máy chủ Node nghe ở `127.0.0.1`, nghĩa là chỉ chương trình trên chính máy đó gọi được. Kho dữ liệu nằm trong mạng riêng. Cả bài hôm nay là giữ đúng bức tranh này: mỗi lớp một việc, và lớp sau vẫn đứng được khi lớp trước bị cấu hình sai.' },
+    { k: 'p', t: 'Chỉ Nginx nhìn ra Internet. Hai máy chủ Node nghe ở `127.0.0.1`: chỉ chương trình trên chính máy đó gọi được. Mỗi lớp một việc, và lớp sau vẫn đứng được khi lớp trước bị cấu hình sai.' },
 
     { k: 'h', t: 'Dựng giao diện: một nguồn cho cả gói JS lẫn CSP' },
-    { k: 'p', t: '`npm run build` chạy `tsc` (kiểm kiểu) rồi `vite build`, ra thư mục `dist/` toàn tệp tĩnh mà Nginx chỉ việc phát. Mọi biến `VITE_*` được **chép thẳng vào gói JS** lúc dựng: ai mở DevTools cũng đọc được. Luật dự án: “Không đặt secret vào biến `VITE_*`.” ([[56]])' },
-    { k: 'p', t: 'Kịch bản `deploy/dung-giao-dien.sh` dựng ngay trên máy chủ, chạy bằng root. Bước một đọc tệp biến của giao diện:' },
+    { k: 'p', t: '`npm run build` chạy `tsc` rồi `vite build`, ra thư mục `dist/` toàn tệp tĩnh. Mọi biến `VITE_*` được **chép thẳng vào gói JS**, ai mở DevTools cũng đọc được: “Không đặt secret vào biến `VITE_*`.” ([[56]]) Kịch bản `deploy/dung-giao-dien.sh` dựng ngay trên máy chủ, bằng root. Bước một đọc tệp biến:' },
     { k: 'ma', ngon: 'sh', t: ma`
       # deploy/dung-giao-dien.sh, bước 1 (rút gọn)
       # Đọc như DỮ LIỆU, không "source": tệp cấu hình không được là nơi chạy lệnh.
@@ -398,12 +397,11 @@ module.exports = {
       done < "$TEP_BIEN"
     ` },
     { k: 'ds', t: [
-      '**Không `source`.** `source` là chạy tệp như một kịch bản: một dòng `$(...)` trong đó sẽ chạy bằng quyền root. Đọc từng dòng như chữ thì nó chỉ là chữ.',
-      '**Chỉ nhận `VITE_*`.** Mọi dòng khác bị bỏ, kể cả khi có người lỡ dán khoá bí mật vào: thứ đó không bao giờ lọt vào gói JS công khai.',
-      'Bỏ `\\r` cuối dòng (tệp soạn trên Windows) và **một** cặp nháy bao quanh.',
-      '**Dòng trống không ghi đè.** Xuất chuỗi rỗng là bản dựng mất khoá Turnstile ghi sẵn trong `.env.production`, tức tắt lớp chống máy tự động ([[79]]) mà không ai hay.'
+      '**Không `source`**: `source` chạy tệp như kịch bản, một dòng `$(...)` trong đó chạy bằng root. Đọc như chữ thì nó chỉ là chữ.',
+      '**Chỉ nhận `VITE_*`**: khoá bí mật lỡ dán vào cũng không bao giờ lọt lên gói JS công khai.',
+      '**Dòng trống không ghi đè**: xuất chuỗi rỗng là mất khoá Turnstile ghi sẵn trong `.env.production`, tức tắt lớp chống máy tự động ([[79]]) mà không ai hay.'
     ] },
-    { k: 'p', t: 'Địa chỉ máy chủ API còn được chép vào tệp tiêu đề của Nginx (CSP, [[20]]), một tệp mà root nạp. Nên nó phải qua allow-list:' },
+    { k: 'p', t: 'Địa chỉ máy chủ API còn được chép vào tệp tiêu đề của Nginx (CSP, [[20]]). Nên nó phải qua allow-list:' },
     { k: 'ma', ngon: 'sh', t: ma`
       # Đúng dạng https://ten-mien (chữ thường, có thể kèm cổng), không đường dẫn,
       # không dấu ; " ' $ hay khoảng trắng. Sai dạng thì DỪNG, không cố "làm sạch".
@@ -414,30 +412,23 @@ module.exports = {
       la_goc_https "$VITE_API_URL" \
         || dung "VITE_API_URL phải có dạng https://api.ten-mien.vn (chữ thường, không có / ở cuối). Đang là: '$VITE_API_URL'"
     ` },
-    { k: 'p', t: 'Một địa chỉ mang dấu `;` mà lọt vào CSP là thêm được cả một chỉ thị mới vào chính sách bảo vệ trang. Sai dạng thì dừng, không gọt bớt rồi đi tiếp ([[62]]). Và vì gói JS lẫn CSP lấy địa chỉ từ **cùng một biến**, chúng không bao giờ lệch nhau. Chú thích đầu kịch bản kể lại cái giá của cách cũ, khi địa chỉ phải sửa tay ở ba nơi: lệch một ký tự là trình duyệt chặn sạch mọi lời gọi API, mà trang vẫn hiện bình thường.' },
-    { k: 'p', t: 'Các bước sau theo cùng một nếp: hỏng bước nào là dừng, trang đang chạy không bị đụng tới.' },
-    { k: 'ds', t: [
-      'Kiểm gói JS **thật sự chứa** địa chỉ máy chủ (`grep -rqF`). Gõ sai tên biến thì Vite lặng lẽ lấy giá trị cũ trong `.env.production`: trang chạy, nhưng gọi nhầm máy chủ.',
-      'Chép bản dựng sang một thư mục mới `ban-NGAYGIO`, rồi đổi liên kết `hien-tai` sang đó bằng **một nhát**: không có lúc nào Nginx trỏ vào chỗ trống.',
-      '`nginx -t` báo lỗi thì trả lại tệp tiêu đề và liên kết cũ, xoá bản hỏng (để lại thì nó là thư mục mới nhất, người quay lại bằng tay dễ chọn nhầm).',
-      'Giữ 5 bản gần nhất. Bản mới lỗi giao diện thì quay về bằng cách trỏ liên kết sang bản trước.'
-    ] },
+    { k: 'p', t: 'Một địa chỉ mang dấu `;` mà lọt vào CSP là thêm được cả một chỉ thị mới. Sai dạng thì dừng, không gọt bớt rồi đi tiếp ([[62]]). Vì gói JS lẫn CSP lấy địa chỉ từ **cùng một biến**, chúng không bao giờ lệch nhau; hồi địa chỉ phải sửa tay ở ba nơi, lệch một ký tự là trình duyệt chặn sạch mọi lời gọi API mà trang vẫn hiện bình thường.' },
+    { k: 'p', t: 'Các bước sau cùng một nếp: hỏng là dừng, trang đang chạy không bị đụng tới. Kiểm gói JS thật sự chứa địa chỉ (gõ sai tên biến thì Vite lặng lẽ lấy giá trị cũ). Chép bản dựng sang thư mục mới, đổi liên kết `hien-tai` bằng một nhát, `nginx -t` lỗi thì trả lại bản cũ. Giữ 5 bản gần nhất: quay về là trỏ liên kết sang bản trước.' },
     { k: 'ma', ngon: 'sh', t: ma`
       BAN="$NOI_DAT/ban-$(date +%Y%m%d-%H%M%S)"
       cp -a dist "$BAN"
-      # Đổi liên kết một nhát (mv -T thay nguyên tử)
       ln -sfn "$BAN" "$NOI_DAT/hien-tai.moi"
-      mv -Tf "$NOI_DAT/hien-tai.moi" "$NOI_DAT/hien-tai"
+      mv -Tf "$NOI_DAT/hien-tai.moi" "$NOI_DAT/hien-tai"    # đổi một nhát, không có lúc trỏ vào chỗ trống
       if ! nginx -t; then
         tra_lai
         dung "nginx -t báo lỗi — đã trả lại bản cũ, trang đang chạy không bị ảnh hưởng"
       fi
       systemctl reload nginx
     ` },
-    { k: 'meo', t: '“Dựng ra chỗ mới, rồi đổi một liên kết” dùng được cho mọi thứ cần thay mà không được có lúc dở dang. Đừng chép đè lên thư mục đang phục vụ: giữa chừng, người dân tải về nửa bản cũ nửa bản mới.' },
+    { k: 'meo', t: '“Dựng ra chỗ mới, rồi đổi một liên kết” dùng được cho mọi thứ không được có lúc dở dang. Chép đè lên thư mục đang phục vụ thì giữa chừng người dân tải về nửa bản cũ nửa bản mới.' },
 
     { k: 'h', t: 'Nginx đứng trước' },
-    { k: 'p', t: 'Nginx nhận mọi kết nối từ Internet, giữ chứng chỉ HTTPS, phát tệp tĩnh và chuyển yêu cầu API vào hai cổng nội bộ. Mục B9 của tài liệu kỹ thuật, rút gọn:' },
+    { k: 'p', t: 'Nginx nhận mọi kết nối, giữ chứng chỉ HTTPS, phát tệp tĩnh và chuyển yêu cầu API vào hai cổng nội bộ. Mục B9, rút gọn:' },
     { k: 'ma', ngon: 'text', t: ma`
       upstream hop_thu_cong_khai {
           server 127.0.0.1:4000;
@@ -461,30 +452,27 @@ module.exports = {
       }
     ` },
     { k: 'bang', dau: ['Dòng', 'Vì sao'], dong: [
-      ['`upstream … keepalive`', 'giữ sẵn kết nối tới Node thay vì mở mới cho mỗi yêu cầu. Lần đo tải ([[87]]) thấy thiếu khối này là có lỗi 502 khi đông người'],
-      ['`keepalive_timeout 4s`', 'Nginx phải bỏ kết nối rảnh **trước** khi Node tự đóng nó (5 giây). Ngược lại, Nginx có thể gửi vào đúng kết nối Node vừa đóng, và người dân nhận 502. Không ghi dòng này thì Nginx giữ tới 60 giây'],
-      ['`proxy_http_version 1.1`, `Connection ""`', 'giữ kết nối chỉ chạy với HTTP/1.1; mặc định Nginx gửi kèm `Connection: close`, phải xoá đi'],
-      ['`client_max_body_size 32m`', 'mặc định Nginx chỉ nhận 1 MB: ảnh và tài liệu gửi kèm ([[85]]) bị trả 413 trước khi tới máy chủ'],
-      ['`server_tokens off`', 'không khoe số phiên bản Nginx trong tiêu đề và trang lỗi'],
-      ['`X-Forwarded-For $remote_addr`', '**ghi đè** bằng IP thật của bên kết nối, không nối thêm vào giá trị trình duyệt tự gửi'],
-      ['`X-Forwarded-Proto $scheme`', 'máy chủ biết yêu cầu gốc đi bằng HTTPS']
+      ['`keepalive`', 'giữ sẵn kết nối tới Node; lần đo tải ([[87]]) thấy thiếu nó là có 502 khi đông người'],
+      ['`keepalive_timeout 4s`', 'Nginx bỏ kết nối rảnh **trước** khi Node tự đóng (5 giây), kẻo gửi vào đúng kết nối vừa đóng. Không ghi thì Nginx giữ tới 60 giây'],
+      ['`proxy_http_version 1.1`, `Connection ""`', 'giữ kết nối cần HTTP/1.1, và phải xoá `Connection: close` mà Nginx mặc định gửi kèm'],
+      ['`client_max_body_size 32m`', 'mặc định chỉ 1 MB: tệp gửi kèm ([[85]]) bị trả 413 trước khi tới máy chủ'],
+      ['`server_tokens off`', 'không khoe số phiên bản Nginx'],
+      ['`X-Forwarded-For $remote_addr`', '**ghi đè** bằng IP thật của bên kết nối, không nối thêm vào giá trị trình duyệt tự gửi']
     ] },
-    { k: 'p', t: 'Dòng `X-Forwarded-For` đáng dừng lại ([[60]]). Máy chủ đặt `trust proxy 1`: tin **một** chặng proxy, lấy địa chỉ ở **cuối** tiêu đề. Với `$proxy_add_x_forwarded_for`, Nginx nối IP thật vào sau giá trị kẻ gian tự gửi, nên `req.ip` hôm nay vẫn đúng. Nhưng giá trị giả vẫn đi vào ứng dụng và nằm chờ: ngày ai đó đổi `trust proxy` thành `true` (Express lấy địa chỉ **đầu** tiêu đề), hay một thư viện tự đọc tiêu đề, là bị lừa. Ghi đè bằng `$remote_addr` thì thứ giả không bao giờ tới nơi.' },
-    { k: 'p', t: 'Nginx còn một giới hạn ít ai để ý: mặc định trên Ubuntu mỗi tiến trình chỉ giữ 768 kết nối, mà mỗi yêu cầu chuyển vào máy chủ tốn **hai** (một phía trình duyệt, một phía Node). Lúc máy chủ chậm, yêu cầu giữ kết nối lâu, Nginx cạn chỗ và trả lỗi cho người dân. Tài liệu nâng `worker_connections` lên 4096 sau khi nhật ký ghi lại đúng chuyện đó.' },
+    { k: 'p', t: 'Dòng cuối đáng dừng lại ([[60]]). Với `trust proxy 1`, Express lấy địa chỉ ở **cuối** tiêu đề, nên nếu dùng `$proxy_add_x_forwarded_for` (nối IP thật vào sau giá trị kẻ gian tự gửi) thì `req.ip` hôm nay vẫn đúng. Nhưng giá trị giả vẫn vào tới ứng dụng và nằm chờ: ngày ai đó đổi `trust proxy` thành `true` (Express lấy địa chỉ **đầu** tiêu đề), hay một thư viện tự đọc tiêu đề, là bị lừa. Ghi đè thì thứ giả không bao giờ tới nơi.' },
 
     { k: 'h', t: 'Bẫy thừa kế của add_header' },
-    { k: 'p', t: 'Giao diện cũng do Nginx phát (`deploy/nginx/hop-thu-giao-dien.conf`), kèm các tiêu đề bảo mật đã học ở [[20]]: HSTS, CSP, chống nhúng iframe. Tệp tiêu đề `deploy/nginx/hop-thu-header.conf` ghi chú hai cái bẫy:' },
+    { k: 'p', t: 'Giao diện cũng do Nginx phát, kèm các tiêu đề bảo mật của [[20]]. Tệp `deploy/nginx/hop-thu-header.conf` ghi chú hai cái bẫy:' },
     { k: 'ds', t: [
-      '**`always`.** Mặc định Nginx **bỏ** `add_header` ở trang lỗi (404, 500…). Trang lỗi cũng phải có CSP và chống nhúng như mọi trang khác.',
-      '**Thừa kế.** Khối `location` nào có `add_header` riêng thì **không nhận** `add_header` nào của tầng `server`. Thêm một dòng `Cache-Control` vào một `location` là âm thầm mất cả HSTS lẫn CSP ở đó.'
+      '**`always`**: mặc định Nginx **bỏ** `add_header` ở trang lỗi (404, 500…). Trang lỗi cũng phải có CSP và chống nhúng.',
+      '**Thừa kế**: `location` nào có `add_header` riêng thì **không nhận** `add_header` nào của tầng `server`. Thêm một dòng `Cache-Control` là âm thầm mất cả HSTS lẫn CSP ở đó.'
     ] },
-    { k: 'p', t: 'Nên mỗi `location` có tiêu đề riêng phải `include` lại tệp tiêu đề:' },
     { k: 'ma', ngon: 'text', t: ma`
+      # Mỗi location có tiêu đề riêng phải include lại tệp tiêu đề
       location = /index.html {
           include snippets/hop-thu-header.conf;
           add_header Cache-Control "no-cache, no-store, must-revalidate" always;
       }
-      # Tên tệp chứa mã băm: đổi nội dung là đổi tên -> lưu đệm vĩnh viễn.
       # Cache-Control ở đây CỐ Ý không có "always": có thì trang 404 cũng mang
       # "lưu 1 năm" và trình duyệt nhớ "không có tệp" suốt một năm.
       location /assets/ {
@@ -493,7 +481,7 @@ module.exports = {
           try_files $uri =404;
       }
     ` },
-    { k: 'p', t: 'Thêm hai chi tiết. Thiếu tệp trong `/assets/` thì trả 404 thật, không trả `index.html` thay cho tệp JS (lỗi kiểu tệp sai rất khó đoán). Và `proxy_set_header` theo **đúng cùng** luật thừa kế: một `location` có riêng một dòng `proxy_set_header Upgrade …` là mất luôn dòng `X-Forwarded-For` của tầng trên. Dự án có test so từng ký tự tệp tiêu đề với hai bản cấu hình còn lại, và kiểm mọi `location` có `add_header` đều `include` lại. Bẫy đã biết thì biến thành test ([[86]]). Bài 88u viết một công cụ soi đúng các bẫy đó.' },
+    { k: 'p', t: '`proxy_set_header` theo **đúng cùng** luật: một `location` có riêng dòng `proxy_set_header Upgrade …` là mất luôn `X-Forwarded-For` của tầng trên. Dự án có test kiểm mọi `location` có `add_header` đều `include` lại: bẫy đã biết thì biến thành test ([[86]]). Bài 88u viết công cụ soi đúng các bẫy này.' },
 
     { k: 'h', t: 'HTTPS bằng certbot' },
     { k: 'ma', ngon: 'sh', t: ma`
@@ -502,26 +490,19 @@ module.exports = {
       certbot --nginx -d api.example.com -d canbo-api.example.com
       certbot renew --dry-run   # kiểm việc tự gia hạn
     ` },
-    { k: 'ds', t: [
-      'certbot xin chứng chỉ miễn phí của Let’s Encrypt ([[6]]), **tự sửa** tệp Nginx để thêm phần HTTPS, và tự gia hạn trước khi chứng chỉ hết hạn. Từ đó đừng chép đè tệp cấu hình nữa: mất phần certbot vừa thêm.',
-      'Luôn `nginx -t` trước `reload`: tệp lỗi thì Nginx không nạp, cấu hình cũ vẫn chạy, mà bạn tưởng đã đổi.',
-      'Chọn chuyển HTTP sang HTTPS. Tiêu đề HSTS dặn trình duyệt **luôn** dùng HTTPS cho tên miền này trong hai năm.'
-    ] },
-    { k: 'canh', t: 'HSTS kèm `includeSubDomains; preload` là lời hứa dài hạn cho **mọi** tên miền con, và `preload` là xin các trình duyệt ghi sẵn tên miền vào danh sách của chúng; muốn rút ra phải chờ rất lâu. Chỉ bật khi chắc mọi tên miền con đều có HTTPS.' },
+    { k: 'p', t: 'certbot xin chứng chỉ miễn phí của Let’s Encrypt ([[6]]), **tự sửa** tệp Nginx để thêm phần HTTPS và tự gia hạn. Từ đó đừng chép đè tệp cấu hình nữa, kẻo mất phần certbot vừa thêm. Luôn `nginx -t` trước `reload`: tệp lỗi thì cấu hình cũ vẫn chạy, mà bạn tưởng đã đổi.' },
+    { k: 'canh', t: 'HSTS kèm `includeSubDomains; preload` là lời hứa dài hạn cho **mọi** tên miền con; `preload` còn xin trình duyệt ghi sẵn tên miền vào danh sách, muốn rút ra phải chờ rất lâu. Chỉ bật khi chắc mọi tên miền con đều có HTTPS.' },
 
     { k: 'h', t: 'Tường lửa và chốt HOST' },
-    { k: 'p', t: 'Mục B4 làm **trước** khi chạy ứng dụng: chỉ mở ba cổng.' },
     { k: 'ma', ngon: 'sh', t: ma`
       ufw default deny incoming
       ufw default allow outgoing
       ufw allow OpenSSH          # cổng 22
       ufw allow 80/tcp
       ufw allow 443/tcp
-      ufw enable
-      ufw status                 # phải thấy đúng 22, 80, 443
+      ufw enable                 # làm TRƯỚC khi chạy ứng dụng
     ` },
-    { k: 'p', t: 'Cổng 4000, 4001 **tuyệt đối không mở**. Người ngoài gọi thẳng được ứng dụng là vượt qua Nginx, và vì `trust proxy 1` tin chặng ngay trước, họ tự đặt `X-Forwarded-For` để lách mọi lớp chặn theo IP. Security Group ở trang quản trị nhà cung cấp đặt giống hệt: hai lớp, do hai nơi giữ.' },
-    { k: 'p', t: 'Lớp thứ ba nằm trong mã: biến `HOST`. Ghi `HOST=127.0.0.1` thì cổng ứng dụng không nhận kết nối từ ngoài máy, **kể cả khi tường lửa bị cấu hình sai**.' },
+    { k: 'p', t: 'Cổng 4000, 4001 **tuyệt đối không mở**: ai gọi thẳng được ứng dụng là vượt qua Nginx, và vì `trust proxy 1` tin chặng ngay trước, họ tự đặt `X-Forwarded-For` để lách mọi lớp chặn theo IP. Security Group ở trang nhà cung cấp đặt giống hệt. Lớp thứ ba nằm trong mã: `HOST=127.0.0.1` thì cổng ứng dụng không nhận kết nối từ ngoài máy, **kể cả khi tường lửa bị cấu hình sai**.' },
     { k: 'ma', ngon: 'js', t: ma`
       // server/src/nen-tang.js (rút gọn)
       const DANG_IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -534,99 +515,47 @@ module.exports = {
       }
       // cả ba tệp khởi động: app.listen(PORT, diaChiNghe(), ...)
     ` },
-    { k: 'p', t: 'Allow-list (“Allow-list, không deny-list.”): một địa chỉ IP hoặc `localhost`; giá trị lạ thì ném lỗi, máy chủ không khởi động (“Fail-safe, không fail-open.”). Để trống là nghe mọi địa chỉ, vì Render tự đứng trước ứng dụng và bắt buộc thế. Khi bật chặn IP cán bộ (`ADMIN_ALLOWED_IPS`, [[84]]) mà `HOST` không phải địa chỉ nội bộ, máy chủ cán bộ in một dòng đỏ lúc khởi động. Chỉ cảnh báo, không từ chối: có cách bố trí hợp lệ đặt Nginx ở máy khác sau tường lửa, chặn cứng thì gãy các cách đó.' },
-    { k: 'luat', t: 'Tài liệu ghi: danh sách IP cơ quan chỉ chặn được khi **đủ cả ba**: (1) `HOST=127.0.0.1` ở cả hai tệp cấu hình; (2) tường lửa và Security Group không mở 4000, 4001; (3) Nginx ghi đè `X-Forwarded-For` bằng `$remote_addr`. Mất một là thành hàng rào giấy, kể cả “tạm thời để thử”.' },
+    { k: 'p', t: 'Allow-list, giá trị lạ thì không khởi động (“Allow-list, không deny-list.”, “Fail-safe, không fail-open.”). Bật chặn IP cán bộ (`ADMIN_ALLOWED_IPS`, [[84]]) mà `HOST` không phải địa chỉ nội bộ thì máy chủ cán bộ in một dòng đỏ lúc khởi động. Chỉ cảnh báo, không từ chối: có cách bố trí hợp lệ đặt Nginx ở máy khác sau tường lửa.' },
+    { k: 'luat', t: 'Danh sách IP cơ quan chỉ chặn được khi **đủ cả ba**: `HOST=127.0.0.1` ở cả hai tệp cấu hình; tường lửa và Security Group không mở 4000, 4001; Nginx ghi đè `X-Forwarded-For` bằng `$remote_addr`. Mất một là thành hàng rào giấy, kể cả “tạm thời để thử”.' },
 
-    { k: 'h', t: 'Hai máy chủ, hai tài khoản, systemd lo phần còn lại' },
-    { k: 'p', t: 'Cùng một mã nguồn chạy thành hai tiến trình ([[56]]): `may-chu-cong-khai.js` cho người dân, **không nạp** mã quản trị; `may-chu-can-bo.js` cho cán bộ. Hai tiến trình dùng chung một kho dữ liệu: tin bà con gửi vào đâu, cán bộ đọc ra ngay ở đó. Mỗi tiến trình chạy dưới một tài khoản hệ thống riêng, không đăng nhập được:' },
-    { k: 'ma', ngon: 'sh', t: ma`
-      useradd --system --no-create-home --shell /usr/sbin/nologin hopthu-ck   # công khai
-      useradd --system --no-create-home --shell /usr/sbin/nologin hopthu-cb   # cán bộ
-    ` },
-    { k: 'p', t: 'systemd là bộ phận của Ubuntu lo việc tự chạy khi bật máy và chạy lại khi ứng dụng chết (mục B8):' },
+    { k: 'h', t: 'Hai máy chủ, hai tài khoản, systemd' },
+    { k: 'p', t: 'Cùng một mã nguồn chạy thành hai tiến trình ([[56]]): `may-chu-cong-khai.js` cho người dân, **không nạp** mã quản trị; `may-chu-can-bo.js` cho cán bộ; chung một kho dữ liệu. Mỗi tiến trình có một tài khoản hệ thống riêng, không đăng nhập được (`useradd --system --shell /usr/sbin/nologin hopthu-ck`), và systemd lo việc tự chạy khi bật máy, chạy lại khi chết:' },
     { k: 'ma', ngon: 'text', t: ma`
       [Service]
       User=hopthu-ck
       Group=hopthu-ck
       WorkingDirectory=/opt/hop-thu/server
-      EnvironmentFile=/etc/hop-thu/cong-khai.env
+      EnvironmentFile=/etc/hop-thu/cong-khai.env   # chmod 600, chủ là root
       Environment=NODE_ENV=production
       ExecStart=/usr/bin/node src/may-chu-cong-khai.js
       Restart=always
       RestartSec=5
-      NoNewPrivileges=true
-      PrivateTmp=true
-      ProtectSystem=strict
-      ProtectHome=true
+      NoNewPrivileges=true       # không bao giờ leo lên quyền cao hơn
+      PrivateTmp=true            # thư mục tạm riêng
+      ProtectSystem=strict       # cả hệ thống tệp chỉ đọc với tiến trình
+      ProtectHome=true           # thư mục nhà bị ẩn
     ` },
-    { k: 'bang', dau: ['Dòng', 'Làm gì'], dong: [
-      ['`User=`, `Group=`', 'chạy dưới tài khoản riêng, không phải root'],
-      ['`EnvironmentFile=`', 'systemd đọc tệp khoá bằng quyền root **rồi mới** chuyển sang tài khoản kia. Tệp để `chmod 600`, chủ là root'],
-      ['`Restart=always`, `RestartSec=5`', 'chết thì 5 giây sau chạy lại'],
-      ['`NoNewPrivileges=true`', 'tiến trình và các tiến trình con không bao giờ leo lên quyền cao hơn'],
-      ['`PrivateTmp=true`', 'thư mục tạm riêng, không thấy tệp tạm của chương trình khác'],
-      ['`ProtectSystem=strict`, `ProtectHome=true`', 'cả hệ thống tệp chỉ đọc với tiến trình, thư mục nhà của người dùng bị ẩn']
-    ] },
-    { k: 'p', t: 'Đừng hiểu quá về `EnvironmentFile`: kẻ chiếm được tiến trình vẫn đọc được biến môi trường của **chính** tiến trình đó. Cái được là nó không đọc được tệp cấu hình của máy chủ kia, và không sửa được tệp nào để lần khởi động sau chạy theo ý nó. Tệp khoá nằm ở `/etc/hop-thu/`, **ngoài** thư mục mã nguồn: `git pull` không đụng tới, `git add -A` không vơ lên GitHub ([[14]]).' },
-    { k: 'p', t: 'Kho dữ liệu cũng có tài khoản riêng cho ứng dụng:' },
+    { k: 'p', t: 'systemd đọc tệp khoá bằng quyền root **rồi mới** chuyển sang `hopthu-ck`. Đừng hiểu quá: kẻ chiếm được tiến trình vẫn đọc được biến môi trường của **chính** nó. Cái được là nó không đọc được tệp cấu hình của máy chủ kia, không sửa được tệp nào để lần khởi động sau chạy theo ý nó. Tệp khoá nằm ở `/etc/hop-thu/`, **ngoài** thư mục mã: `git add -A` không bao giờ vơ lên GitHub ([[14]]).' },
     { k: 'ma', ngon: 'sql', t: ma`
       CREATE USER 'hop_thu_ung_dung'@'IP-MAY-CHU' IDENTIFIED BY '<mật khẩu dài, chỉ chữ và số>';
       GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON hop_thu_an_ninh_so.* TO 'hop_thu_ung_dung'@'IP-MAY-CHU';
     ` },
-    { k: 'ds', t: [
-      'Đọc, ghi dữ liệu và gọi thủ tục: đủ cho mọi việc của ứng dụng. **Không** đổi được cấu trúc bảng, trigger hay quyền.',
-      'Vì sao không dùng root: trigger “nhật ký chỉ ghi thêm” ([[84]]) chặn sửa, xoá nhật ký cán bộ, mà root gỡ được chính trigger đó. Máy chủ bị chiếm mà đang dùng root là xoá được dấu vết.',
-      'Ghi đúng địa chỉ máy chủ, không ghi `%` (mọi nơi).',
-      'Tệp nâng cấp CSDL ([[73]]) vẫn chạy bằng root, do người làm bằng tay, không phải ứng dụng.',
-      'Mật khẩu dài, ngẫu nhiên, **chỉ chữ và số**: dấu `\\`, dấu nháy, dấu `$` trong tệp `.env` dễ bị hiểu sai, và lỗi kiểu này rất khó lần ra.'
-    ] },
+    { k: 'p', t: 'Ứng dụng có tài khoản kho riêng: đọc, ghi dữ liệu, gọi thủ tục, **không** đổi được cấu trúc, trigger hay quyền, và chỉ từ đúng địa chỉ máy chủ (không `%`). Vì root gỡ được trigger “nhật ký chỉ ghi thêm” ([[84]]): máy chủ bị chiếm mà đang dùng root là xoá được dấu vết. Tệp nâng cấp CSDL ([[73]]) vẫn chạy bằng root, do người làm bằng tay. Mật khẩu chỉ chữ và số: dấu `\\`, nháy, `$` trong tệp `.env` dễ bị hiểu sai.' },
 
-    { k: 'h', t: 'Cùng mã, nền tảng khác: render.yaml' },
-    { k: 'p', t: 'Trước khi về máy thật, dự án chạy trên Render. `render.yaml` khai hai dịch vụ từ cùng thư mục `server`, chỉ khác lệnh khởi động:' },
-    { k: 'ma', ngon: 'text', t: ma`
-      services:
-        - type: web
-          name: hop-thu-cong-khai
-          rootDir: server
-          startCommand: npm run start:cong-khai
-          healthCheckPath: /api/health
-          envVars:
-            - key: ENCRYPTION_KEY
-              sync: false            # 64 ký tự hex. ĐỔI = MẤT VĨNH VIỄN danh tính đã lưu
-            - key: NODE_ENV
-              value: production
-        - type: web
-          name: hop-thu-can-bo
-          rootDir: server
-          startCommand: npm run start:can-bo
-          # … cùng ba khoá, GIỐNG HỆT dịch vụ trên
-    ` },
-    { k: 'ds', t: [
-      '`sync: false`: Render **hỏi** giá trị lúc dựng, không lưu trong tệp. Tệp chỉ có tên biến, không có khoá, nên an toàn để đưa lên GitHub.',
-      '`healthCheckPath`: nền tảng gọi `/api/health` ([[87]]) để biết tiến trình còn sống.',
-      'Hai cảnh báo viết hoa trong tệp: ba khoá phải **giống hệt** ở hai dịch vụ; và không được khai `ADMIN_PORT`, vì Render tự cấp cổng qua biến `PORT` và bắt ứng dụng nghe đúng cổng đó.'
-    ] },
+    { k: 'h', t: 'render.yaml: cùng mã, nền tảng khác' },
+    { k: 'p', t: 'Trước khi về máy thật, dự án chạy trên Render. `render.yaml` khai hai dịch vụ từ cùng thư mục `server`, khác `startCommand` (`npm run start:cong-khai`, `npm run start:can-bo`), cùng `healthCheckPath: /api/health` ([[87]]). Mỗi khoá được khai `sync: false`: Render **hỏi** giá trị lúc dựng, tệp chỉ có tên biến nên an toàn để lên GitHub. Hai cảnh báo viết hoa trong tệp: ba khoá phải **giống hệt** ở hai dịch vụ; không khai `ADMIN_PORT`, vì Render tự cấp cổng qua `PORT`.' },
 
     { k: 'h', t: 'Giữ khoá' },
-    { k: 'p', t: 'Ba khoá `JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER` phải giống hệt ở hai máy chủ. Khác nhau thì cán bộ đăng nhập bên này mà bên kia không công nhận; danh tính mã hoá bên này mà bên kia mở ra thấy chuỗi vô nghĩa. Mỗi khoá hỏng theo một kiểu riêng:' },
+    { k: 'p', t: 'Ba khoá phải giống hệt ở hai máy chủ: khác nhau thì cán bộ đăng nhập bên này mà bên kia không công nhận, danh tính mã hoá bên này mà bên kia mở ra thấy chuỗi vô nghĩa. Mỗi khoá hỏng theo một kiểu:' },
     { k: 'bang', dau: ['Khoá', 'Nếu mất', 'Nếu lộ'], dong: [
-      ['`JWT_SECRET` ([[63]])', 'tạo khoá mới: mọi cán bộ phải đăng nhập lại, không mất dữ liệu', 'kẻ có khoá tự ký được phiên cán bộ: phải thay ngay'],
-      ['`ENCRYPTION_KEY` ([[77]])', '**mất vĩnh viễn** mọi danh tính đã lưu, không ai giải mã lại được', 'có thêm một bản sao CSDL là mở được danh tính; thay khoá nghĩa là giải mã bằng khoá cũ rồi mã hoá lại toàn bộ, một việc phải lên kế hoạch'],
-      ['`HASH_PEPPER` ([[76]])', 'dấu băm cũ không khớp nữa: chặn trùng và đếm giới hạn theo số điện thoại mất trí nhớ', 'số điện thoại chỉ có vài trăm triệu khả năng: có pepper là dò ngược được dấu băm']
+      ['`JWT_SECRET` ([[63]])', 'tạo khoá mới: cán bộ đăng nhập lại, không mất dữ liệu', 'kẻ có khoá tự ký được phiên cán bộ: thay ngay'],
+      ['`ENCRYPTION_KEY` ([[77]])', '**mất vĩnh viễn** mọi danh tính đã lưu', 'có thêm bản sao CSDL là mở được danh tính; thay khoá là giải mã rồi mã hoá lại toàn bộ, phải lên kế hoạch'],
+      ['`HASH_PEPPER` ([[76]])', 'dấu băm cũ không khớp: chặn trùng, đếm giới hạn theo số điện thoại mất trí nhớ', 'số điện thoại ít khả năng: có pepper là dò ngược được dấu băm']
     ] },
-    { k: 'p', t: 'Sổ tay, chặng 0: chép ba khoá ra **giấy và hai USB**, cất tủ có khoá. `ENCRYPTION_KEY` sai **một ký tự** là mất toàn bộ danh tính, nên khi điền hai tệp cấu hình phải so từng ký tự với giấy. Chép từ giấy là chỗ hay nhầm nhất: chữ `O` với số `0`, chữ `l` với số `1`. Bài 88t2 viết công cụ so hai tệp, chỉ ra ký tự lệch đầu tiên mà **không in khoá ra màn hình**.' },
-    { k: 'meo', t: 'Công cụ nào chạm khoá cũng phải tự hỏi: dòng mình in ra có lọt vào ảnh chụp màn hình, vào nhật ký `journalctl`, vào tin nhắn nhờ người xem giúp không? Báo “khác nhau từ ký tự thứ 17” là đủ để sửa, không cần in khoá ([[65]]).' },
-    { k: 'p', t: 'Sao lưu đã học ở [[73]]: bản mã hoá mỗi đêm gửi sang nhà cung cấp **khác**, khoá mở bản sao nằm trên USB. Thêm một điều ở góc giữ khoá: bản sao chỉ đọc lại được danh tính nếu còn đúng ba khoá cũ, nên tài liệu dặn cất khoá mở bản sao **cùng chỗ** với ba khoá.' },
-
-    { k: 'h', t: 'Đêm chuyển và những việc định kỳ' },
-    { k: 'ds', t: [
-      'Làm từng chặng, mỗi chặng chạy được độc lập; trang cũ vẫn phục vụ tới đêm chuyển. Đêm đó chỉ còn ít việc: dừng nhận ở chỗ cũ, chép dữ liệu, đổi DNS ([[4]]).',
-      '**Tổng duyệt trước**: chép thử dữ liệu sang kho mới khi trang cũ vẫn chạy, đối chiếu số dòng hai bên.',
-      'Trước mỗi lần cập nhật lớn: chụp ảnh máy (snapshot) ở trang quản trị nhà cung cấp, hỏng nặng thì khôi phục.',
-      'Mỗi tuần xem sao lưu đêm nào cũng có dòng `OK`; mỗi tháng diễn tập khôi phục; ổ đĩa dưới 70%.',
-      'Nghi bị xâm nhập: **không tắt máy, không xoá gì**. Đổi mật khẩu root kho, gọi người phụ trách an ninh mạng. Tắt máy là mất dấu vết trong bộ nhớ; xoá là mất bằng chứng.'
-    ] },
-    { k: 'du-an', t: 'Mở `docs/HUONG-DAN-TRIEN-KHAI.md`, mục B7: liệt kê những thứ tài liệu yêu cầu phải giống nhau ở hai tệp `.env`, rồi đối chiếu với các cảnh báo ở đầu `render.yaml`. Sau đó chạy `grep -n "add_header\\|include\\|location" deploy/nginx/hop-thu-giao-dien.conf` và kiểm: mỗi `location` có `add_header` đều có dòng `include` chưa? Cuối cùng chạy `grep -n "test(" server/tests/trien-khai-nginx.test.js`: bẫy nào hôm nay đã thành test?' }
+    { k: 'p', t: 'Sổ tay, chặng 0: chép ba khoá ra **giấy và hai USB**, cất tủ có khoá; khi điền hai tệp cấu hình thì so từng ký tự với giấy. Chép từ giấy là chỗ hay nhầm nhất: chữ `O` với số `0`, chữ `l` với số `1`. Khoá mở bản sao lưu ([[73]]) cất **cùng chỗ**, vì bản sao chỉ đọc lại được danh tính khi còn đúng ba khoá cũ.' },
+    { k: 'meo', t: 'Công cụ nào chạm khoá cũng phải tự hỏi: dòng mình in ra có lọt vào ảnh chụp màn hình, vào `journalctl`, vào tin nhắn nhờ người xem không? Báo “khác nhau từ ký tự thứ 17” là đủ để sửa ([[65]]). Đó là bài 88t2.' },
+    { k: 'p', t: 'Việc định kỳ: trước cập nhật lớn thì chụp ảnh máy (snapshot); mỗi tuần xem sao lưu có dòng `OK`; mỗi tháng diễn tập khôi phục. Nghi bị xâm nhập: **không tắt máy, không xoá gì** (mất dấu vết, mất bằng chứng), đổi mật khẩu root kho và gọi người phụ trách an ninh mạng.' },
+    { k: 'du-an', t: 'Mở `docs/HUONG-DAN-TRIEN-KHAI.md`, mục B7: liệt kê những thứ phải giống nhau ở hai tệp `.env`, rồi đối chiếu với cảnh báo đầu `render.yaml`. Chạy `grep -n "add_header\\|include\\|location" deploy/nginx/hop-thu-giao-dien.conf`: mỗi `location` có `add_header` đều có `include` chưa? Cuối cùng `grep -n "test(" server/tests/trien-khai-nginx.test.js`: bẫy nào hôm nay đã thành test?' }
   ],
   lam: [
     { k: 'thu', id: '88t', loai: 'js',
