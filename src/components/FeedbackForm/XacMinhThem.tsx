@@ -11,7 +11,9 @@
  * kiểm nghiêm ngặt, có trần cứng theo mạng.
  */
 import { Loader2, ShieldCheck, Phone } from 'lucide-react';
+import { useState } from 'react';
 import Turnstile, { captchaEnabled } from '../common/Turnstile';
+import GiaiThuThachDuPhong from '../common/GiaiThuThachDuPhong';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import { UNIT } from '../../utils/constants';
 import LopPhu from '../common/LopPhu';
@@ -28,6 +30,9 @@ interface Props {
 
 export default function XacMinhThem({ onToken, onDong, loai = 'mang', dangXuLy = false }: Props) {
   const { t } = useNgonNgu();
+  /* BUG-066: ô Turnstile không hiện được -> đường xác minh dự phòng. Lời giải đi qua onToken
+     như một mã thường: 'mang' -> trường xacMinhThem; 'het_ve' -> layVeMoi đổi lấy vé dự phòng */
+  const [oLoi, setOLoi] = useState(false);
   /* LopPhu: đưa ra document.body — trong <main> thì chân trang vẽ đè lên đáy ô */
   return (
     <LopPhu>
@@ -41,9 +46,10 @@ export default function XacMinhThem({ onToken, onDong, loai = 'mang', dangXuLy =
           {dangXuLy
             ? <p className="flex items-center gap-1.5 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> {t('xnm.dangXacMinh')}</p>
             : captchaEnabled
-              ? <Turnstile onToken={(tk) => { if (tk) onToken(tk); }} />
+              ? <Turnstile onToken={(tk) => { if (tk) onToken(tk); }} onLoi={() => setOLoi(true)} />
               : <p className="text-sm font-medium text-rose-600">{t('xmt.khongCo')}</p>}
         </div>
+        {captchaEnabled && oLoi && !dangXuLy && <GiaiThuThachDuPhong onXong={onToken} />}
         <p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-rose-700 dark:text-rose-300">
           <Phone className="h-4 w-4" /> {t('xmt.gap')}{' '}
           <a href={`tel:${UNIT.emergency}`} className="font-extrabold underline">{UNIT.emergency}</a>

@@ -99,9 +99,9 @@ export async function verifyTurnstile(token, ip) {
     /* Lỗi mạng, hết giờ, Cloudflare trả trang lỗi không phải JSON -> TỪ CHỐI (D5).
        Trước BUG-002 nhánh này cho qua "để không chặn người dân thật" — nhưng cùng
        hàm này giữ cửa đăng nhập cán bộ: cho qua ở đây là máy dò mật khẩu chỉ cần
-       làm Cloudflare không trả lời được. Người dân không mất thêm gì đáng kể: ô
-       xác minh trên trang cũng tải từ Cloudflare, Cloudflare sập thì vốn đã không
-       lấy được mã; vé cổng vào đã cấp vẫn dùng được trong HAN_VE. */
+       làm Cloudflare không trả lời được. Hàm này GIỮ NGUYÊN từ chối; người dân trong
+       lúc sự cố có đường riêng — thử thách proof-of-work do máy chủ tự cấp, chỉ mở khi
+       chính máy chủ dò thấy sự cố (lib/cong-du-phong.js, BUG-066). Cán bộ: BUG-063. */
     console.warn('Turnstile: không kiểm được với Cloudflare — TỪ CHỐI:', e.message);
     return { ok: false, error: LOI_KHONG_KIEM_DUOC };
   }
@@ -110,8 +110,8 @@ export async function verifyTurnstile(token, ip) {
 /**
  * MÁY CHỦ TỰ DÒ: CLOUDFLARE CÓ ĐANG KHÔNG TRẢ LỜI KHÔNG? (BUG-063)
  *
- * Dùng DUY NHẤT để quyết định đường đăng nhập dự phòng cho cán bộ ở mạng cơ quan
- * (lib/dang-nhap-du-phong.js). Không dùng kết quả xác minh mã của client để quyết định:
+ * Dùng DUY NHẤT để quyết định hai đường dự phòng: đăng nhập cán bộ ở mạng cơ quan
+ * (lib/dang-nhap-du-phong.js, BUG-063) và cổng vào của người dân (lib/cong-du-phong.js, BUG-066). Không dùng kết quả xác minh mã của client để quyết định:
  * client chọn được mã gửi lên, nên có thể tự gây ra một phản hồi lạ (mã dài bất thường ->
  * trang lỗi HTML). Ở đây máy chủ gửi một gói CỐ ĐỊNH — mã thử cố định, không kèm remoteip —
  * nên không trường, tiêu đề hay tham số nào của người dùng chạm được kết quả (B2).

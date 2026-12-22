@@ -20,6 +20,7 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { verifyTurnstile, turnstileEnabled } from './turnstile.js';
+import { docVeDuPhong } from './cong-du-phong.js';
 
 export const HAN_VE = '6h';
 const MUC_DICH = 'cong_vao';
@@ -46,11 +47,21 @@ export function veHopLe(ve) {
 
 /**
  * Kiểm cổng cho một lần gửi tin / đăng nhập.
- * @returns {Promise<{ ok: true } | { ok: false, code: 'CAN_XAC_MINH', error: string }>}
+ *
+ * `choPhepDuPhong` (BUG-066): nhận thêm VÉ DỰ PHÒNG (lib/cong-du-phong.js — cấp qua thử thách
+ * proof-of-work lúc máy chủ không tới được Cloudflare). Chỉ đường của NGƯỜI DÂN được bật (gửi ý kiến,
+ * gửi mã xác minh số). Mặc định TẮT: đăng nhập cán bộ gọi không kèm tuỳ chọn nên không bao giờ nhận
+ * vé này (B7) — máy dò mật khẩu ở đâu cũng giải được PoW.
+ * Trả `duPhong: true` + `maVe` (jti) để nơi gọi đếm hạn mức dự phòng và gắn dấu lên đơn.
+ * @returns {Promise<{ ok: true, duPhong?: true, maVe?: string } | { ok: false, code: 'CAN_XAC_MINH', error: string }>}
  */
-export async function quaCongVao(body, ip) {
+export async function quaCongVao(body, ip, { choPhepDuPhong = false } = {}) {
   if (!turnstileEnabled()) return { ok: true };
   if (veHopLe(body?.veVaoCua)) return { ok: true };
+  if (choPhepDuPhong === true) {
+    const maVe = docVeDuPhong(body?.veVaoCua);
+    if (maVe) return { ok: true, duPhong: true, maVe };
+  }
   /* Giao diện cũ (khoảng chuyển đổi): token Turnstile của form */
   if (typeof body?.captchaToken === 'string' && body.captchaToken) {
     const kq = await verifyTurnstile(body.captchaToken, ip);

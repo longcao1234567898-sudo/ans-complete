@@ -44,6 +44,7 @@ import { layIpThat, khoaIp } from '../lib/helpers.js';
 import { hashIdentifier, maHoaTheoMucDich, giaiMaTheoMucDich } from '../lib/crypto.js';
 import { normalizePhone, getPhoneError } from '../lib/security.js';
 import { quaCongVao } from '../lib/cong-vao.js';
+import { giuLuotDuPhong, LOI_HET_LUOT_DU_PHONG } from '../lib/cong-du-phong.js';
 import { danhGiaThoiGianDien } from '../lib/phieu-mo-form.js';
 import { bamPin, kiemPin } from '../lib/bam-pin.js';
 import { giuLuot } from '../lib/dem-gioi-han.js';
@@ -242,8 +243,11 @@ router.post('/gui-ma', async (req, res) => {
   const body = req.body || {};
   const ip = layIpThat(req);
 
-  // Lớp 1 — cổng chống máy tự động
-  const cong = await quaCongVao(body, ip);
+  // Lớp 1 — cổng chống máy tự động. BUG-066: nhận cả vé dự phòng (máy chủ không tới được
+  // Cloudflare) để tin CÓ TÊN vẫn gửi được khi bắt buộc xác minh số; mỗi lần gửi mã bằng vé đó
+  // tốn một lượt ở hạn mức dự phòng (theo mạng, theo vé — đếm ở đầu khối giới hạn bên dưới, sau
+  // khi đã kiểm đầu vào) cộng thêm mọi lớp chặn chi phí sẵn có.
+  const cong = await quaCongVao(body, ip, { choPhepDuPhong: true });
   if (!cong.ok) return res.status(403).json({ error: cong.error, code: cong.code });
 
   // Lớp 2 — đang điền form thật
@@ -286,6 +290,10 @@ router.post('/gui-ma', async (req, res) => {
        hết lượt bấm 5 lần cho số của người khác là khoá người đó 24 giờ mà không
        tốn tin nào. */
     const loiNhieu = { error: `Số này đã yêu cầu nhiều mã. Vui lòng thử lại sau${loiMoi(batBuoc)}`, code: 'QUA_NHIEU_MA' };
+    // BUG-066 — vé dự phòng: hạn mức riêng, atomic
+    if (cong.duPhong && !(await giuLuotDuPhong(pool, req, cong.maVe))) {
+      return res.status(429).json({ error: LOI_HET_LUOT_DU_PHONG, code: 'HET_LUOT_DU_PHONG' });
+    }
     // Lớp 4 — theo mạng
     if (!(await giuLuot(pool, `ip-gio:${bamRieng('ip', khoaIp(req)).slice(0, 32)}`, 10, 3600))) return res.status(429).json(loiNhieu);
     // Lớp 2 — một phiếu mở form / một vé vào cửa chỉ xin được vài mã (phiếu sống 1 ngày, dùng lại được)

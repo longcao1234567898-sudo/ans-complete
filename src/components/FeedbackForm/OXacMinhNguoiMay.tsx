@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Phone, ShieldCheck } from 'lucide-react';
 import Turnstile from '../common/Turnstile';
+import GiaiThuThachDuPhong from '../common/GiaiThuThachDuPhong';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import { useDonVi } from '../../services/donViService';
 import { layVe, SU_KIEN_CAN_XAC_MINH } from '../../utils/veVaoCua';
@@ -36,6 +37,8 @@ export default function OXacMinhNguoiMay({ coVe, onCoVe }: { coVe: boolean; onCo
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState('');
   const [khoaO, setKhoaO] = useState(0);
+  /* BUG-066: ô Turnstile không hiện được -> hiện đường xác minh dự phòng (máy chủ quyết định có cấp) */
+  const [oLoi, setOLoi] = useState(false);
   const matMang = useMatMang();
 
   if (!canVeVaoCua) return null;
@@ -80,8 +83,9 @@ export default function OXacMinhNguoiMay({ coVe, onCoVe }: { coVe: boolean; onCo
       </p>
       <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('xnm.moTa')}</p>
       <div className="mt-3 flex justify-center">
-        <Turnstile key={khoaO} onToken={nhanToken} />
+        <Turnstile key={khoaO} onToken={nhanToken} onLoi={() => setOLoi(true)} />
       </div>
+      {(oLoi || loi) && !dangGui && <GiaiThuThachDuPhong onXong={nhanToken} />}
       {dangGui && (
         <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-slate-500">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('xnm.dangXacMinh')}

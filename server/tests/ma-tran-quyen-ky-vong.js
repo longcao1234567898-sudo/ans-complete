@@ -118,6 +118,10 @@ export const KY_VONG = Object.freeze({
   'GET /api/health': { quyen: 'cong-dan', may: BA },
   'GET /api/health/schema': { quyen: 'cong-dan', may: ['gop'] }, // BUG-050
   'POST /api/cong-vao/xac-minh': { quyen: 'cong-dan', may: BA },
+  /* BUG-066: đường dự phòng của cổng vào, cùng router nên gắn cả ba máy. Vé dự phòng không dùng được
+     cho đăng nhập cán bộ (quaCongVao mặc định không nhận) — gắn ở máy cán bộ không mở thêm gì */
+  'POST /api/cong-vao/thu-thach': { quyen: 'cong-dan', may: BA },
+  'POST /api/cong-vao/xac-minh-du-phong': { quyen: 'cong-dan', may: BA },
   'GET /api/tracking/:code': congDan,
   'POST /api/tracking/:code/request-deletion': congDan,
   'POST /api/chat/open': congDan,

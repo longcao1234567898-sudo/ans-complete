@@ -37,7 +37,8 @@
  *     (tới 30 ngày) — Cloudflare trả lời lại là đường thường mở ngay, và đường thường không dùng
  *     bộ đếm này.
  *   · Mỗi lượt cần dò thêm một lần (tới 8 giây khi gói tin bị nuốt).
- *   · Đường người dân (cổng vào, xác minh thêm dưới CGNAT) KHÔNG đổi — ngoài phạm vi H2.
+ *   · Đường người dân (cổng vào, xác minh thêm dưới CGNAT) có đường dự phòng RIÊNG từ BUG-066
+ *     (lib/cong-du-phong.js); vé cấp ở đường đó KHÔNG dùng được để đăng nhập (quaCongVao mặc định).
  */
 import { khoaIp, layIpThat } from './helpers.js';
 import { turnstileEnabled, cloudflareKhongTraLoi } from './turnstile.js';
