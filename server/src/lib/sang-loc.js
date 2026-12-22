@@ -18,6 +18,7 @@
  * thêm ở route — phần chỉ là cách sắp, không phải lớp quyền.
  */
 import { pool } from '../db.js';
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
 
 /* Hai cờ chỉ lãnh đạo xem: NULL coi là CÓ cờ (fail-safe, như pham-vi-ho-so) */
 const KHONG_CO = 'COALESCE(s.to_giac_mat, 1) = 0 AND COALESCE(s.ngoai_tham_quyen, 1) = 0';
@@ -84,7 +85,11 @@ export async function coCotSangLoc() {
     await pool.query('SELECT chua_xac_minh_luc, sang_loc_boi, sang_loc_luc, giu_cho_lanh_dao FROM submissions LIMIT 0');
     await pool.query('SELECT id FROM ghi_chu_noi_bo LIMIT 0');
     _coCot = true;
-  } catch { /* để false */ }
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
+    /* để false */
+  }
   return _coCot;
 }
 

@@ -9,6 +9,8 @@ import { authorize } from '../../middleware/authorize.js';
 import { LANH_DAO } from '../../lib/vai-tro.js';
 import { ghiNhatKy, ghiNhatKyTruoc } from '../../lib/helpers.js';
 import { dieuKienXem } from '../../lib/pham-vi-ho-so.js';
+/* BUG-065: xuất / thống kê được chờ kho lâu hơn yêu cầu web thường (lib/han-cho-kho.js) */
+import { choKhoLau } from '../../lib/han-cho-kho.js';
 
 const router = Router();
 
@@ -30,7 +32,7 @@ router.get('/map', banDoDiemNong);
 router.use(authorize(...LANH_DAO));
 
 /** GET /api/admin/reports/summary?from=&to= — số liệu tổng hợp để xem + xuất Excel */
-router.get('/summary', async (req, res) => {
+router.get('/summary', choKhoLau, async (req, res) => {
   const from = req.query.from || '1970-01-01';
   const to = req.query.to || '2999-12-31';
   const range = [from, to + ' 23:59:59'];
@@ -227,7 +229,7 @@ async function banDoDiemNong(req, res) {
  * DANH SÁCH Ý KIẾN CHI TIẾT trong khoảng thời gian — cho sheet Excel nộp lãnh đạo.
  * Danh tính CHE SẴN (không xuất tên/SĐT đầy đủ ra file).
  */
-router.get('/details', async (req, res) => {
+router.get('/details', choKhoLau, async (req, res) => {
   try {
     const from = req.query.from || '2000-01-01';
     const to = req.query.to || '2100-01-01';

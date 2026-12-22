@@ -164,6 +164,8 @@ async function goi(cong, method, duong, auth, { ip, than: thanGui = {}, cookie }
 
 function phanLoai({ ma, than }, method) {
   if (ma === 401) return 'chan-401';
+  /* BUG-065: kho tạm ngưng -> chặn bằng 503 "thử lại sau" (không 401: giao diện cán bộ gặp 401 là xoá phiên) */
+  if (ma === 503 && than?.code === 'KHO_TAM_NGUNG') return 'chan-503-kho';
   if (ma === 403) return 'chan-403';
   if (ma === 404 && than?.error === 'Endpoint không tồn tại.') return 'khong-co';
   if (ma === 404 && method === 'HEAD') return 'khong-ro';
@@ -386,12 +388,12 @@ for (const { ten, tep } of DIEM_KHOI_DONG.filter((d) => d.ten !== 'cong-khai')) 
     before(async () => { may = await khoiDong(tep, { MA_TRAN_CSDL_HONG: '1' }); });
     after(async () => { await may?.dung(); });
 
-    test('không kiểm được trạng thái tài khoản -> chặn 401 mọi vai (fail-closed, luật 1)', async () => {
+    test('không kiểm được trạng thái tài khoản (kho mất kết nối) -> chặn 503 mọi vai (fail-closed, luật 1; BUG-065)', async () => {
       const sai = [];
       await chayGioiHan(routePhanCanBo(ten).filter((r) => r.quyen !== 'mo').flatMap(({ method, path }) =>
         ['admin', 'manager', 'handler'].map((lv) => async () => {
           const kq = phanLoai(await goi(may.cong, method, dienThamSo(path), LOAI_VE[lv].auth), method);
-          if (kq !== 'chan-401') sai.push(`${method} ${path} [${lv}] -> ${kq}`);
+          if (kq !== 'chan-503-kho') sai.push(`${method} ${path} [${lv}] -> ${kq}`);
         })));
       assert.deepEqual(sai, [], inSai(sai));
     });

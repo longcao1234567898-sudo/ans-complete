@@ -25,6 +25,7 @@ import { gioiHanChung } from './lib/gioi-han-chung.js';
 import { khoaIp } from './lib/helpers.js';
 import { encryptionEnabled, encryptionProblem } from './lib/crypto.js';
 import { taoKiemKho } from './lib/kiem-kho.js';
+import { ganHanChoKho } from './lib/han-cho-kho.js';
 import { pool } from './db.js';
 
 const BACKEND_VERSION = 'v9-2026-08';
@@ -92,6 +93,10 @@ export function canhBaoChanIpKhongAnToan() {
 
 export function taoApp({ corsThem = [] } = {}) {
   const app = express();
+  /* BUG-065: hạn chờ kho — gắn ĐẦU TIÊN để mọi middleware dùng CSDL phía sau (giới hạn
+     lượt, chặn IP, route) cùng nằm trong hạn; kho treo thì 503 nhanh, không treo yêu cầu.
+     Cùng một hàm cho cả ba điểm khởi động (ND-010). */
+  ganHanChoKho(app);
 
   app.set('trust proxy', 1); // tin proxy (Render/Nginx) để lấy đúng IP thật
 

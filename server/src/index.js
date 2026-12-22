@@ -20,6 +20,7 @@ import { batNapCauHinhGuiMa } from './lib/cau-hinh-gui-ma.js';
 import { batNapThongTinDonVi } from './lib/thong-tin-don-vi.js';
 import { loadBannedWords } from './lib/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { ganHanChoKho } from './lib/han-cho-kho.js';
 import authRouter from './routes/auth.js';
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
@@ -41,6 +42,10 @@ import aiRouter from './routes/ai.js';
 import adminRouter from './routes/admin/index.js';
 
 const app = express();
+/* BUG-065: hạn chờ kho — gắn ĐẦU TIÊN để mọi middleware dùng CSDL phía sau (giới hạn
+   lượt, chặn IP, route) cùng nằm trong hạn; kho treo thì 503 nhanh, không treo yêu cầu.
+   Cùng một hàm cho cả ba điểm khởi động (ND-010). */
+ganHanChoKho(app);
 const PORT = process.env.PORT || 4000;
 
 app.set('trust proxy', 1); // tin proxy (Render/Nginx) để lấy đúng IP thật

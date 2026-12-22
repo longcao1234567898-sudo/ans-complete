@@ -163,7 +163,9 @@ export const KY_VONG = Object.freeze({
    requireAuth lọt lưới. So cả thứ tự: chèn một lớp TRƯỚC requireAuth cũng làm đỏ.
    Thêm middleware hợp lệ -> thêm dòng ở đây, cùng commit. */
 const DAU_CHUNG = [
-  'USE / query', 'USE / expressInit', 'USE / helmetMiddleware',
+  'USE / query', 'USE / expressInit',
+  'USE / hanChoKhoMiddleware', // BUG-065: hạn chờ kho, gắn đầu tiên (lib/han-cho-kho.js)
+  'USE / helmetMiddleware',
   'USE / <an-danh>', // Permissions-Policy
   'USE / corsMiddleware',
   'USE / cookieParser',
