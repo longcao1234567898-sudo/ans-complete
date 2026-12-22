@@ -7,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 import { quaCongVao } from '../lib/cong-vao.js';
+import { thuDuongDuPhong, xoaDemDuPhongTheoTen, LOI_HET_LUOT_DU_PHONG } from '../lib/dang-nhap-du-phong.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
   signAccessToken, generateRefreshToken, hashRefreshToken,
@@ -106,8 +107,8 @@ function gopTen(ten) {
     .replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/ı/g, 'i')
     .replace(/\s+/g, ' ').trim();
 }
-const khoaLanSai = (ten) => 'dang-nhap-sai:'
-  + crypto.createHash('sha256').update(gopTen(ten)).digest('hex');
+const bamTen = (ten) => crypto.createHash('sha256').update(gopTen(ten)).digest('hex');
+const khoaLanSai = (ten) => 'dang-nhap-sai:' + bamTen(ten);
 
 /* GIÀNH LƯỢT TRƯỚC KHI SO MẬT KHẨU (BUG-052 lần 2, luật 6). Mỗi lượt đăng nhập TĂNG bộ đếm trước,
    rồi đọc lại để biết mình là lần thử thứ mấy; đúng mật khẩu thì xoá bộ đếm. Trước đây đọc số lần
@@ -157,13 +158,29 @@ router.post('/login', loginLimiter, async (req, res) => {
        dò đổi địa chỉ trong cùng dải là không bao giờ hiện cảnh báo (rà soát P87). */
     const ipKhoa = khoaIp(req);
 
+    /* TÊN CHUẨN — xem giải thích ở chỗ tra tài khoản bên dưới. Tính trước cổng vào vì đường
+       dự phòng (BUG-063) đếm theo tên đã gõ. */
+    const tenChuan = username.trim().normalize('NFC').toLowerCase();
+
+    /* ĐƯỜNG DỰ PHÒNG (BUG-063, SEC-DEC-063): Turnstile không qua được VÀ chính máy chủ tự dò thấy
+       Cloudflare không trả lời VÀ IP thuộc mạng cơ quan đang được chặn thật -> lượt này được bỏ
+       qua bước Turnstile, đổi lại phải giành chỗ ở bộ đếm dự phòng (lib/dang-nhap-du-phong.js).
+       Thử NHIỀU NHẤT MỘT LẦN mỗi lượt: cổng vào đã dùng dự phòng thì ô xác minh bên dưới dùng lại
+       kết quả đó, không dò và không đếm lần hai. */
+    let duPhong = null;
+    const thuDuPhong = async () => (duPhong ??= await thuDuongDuPhong(pool, req, bamTen(tenChuan)));
+
     /* CỔNG VÀO (ADR-003 việc 23): vé xác minh "không phải người máy" lấy khi
        vào trang. Kiểm TRƯỚC khi đụng tới tài khoản — máy dò mật khẩu gọi thẳng
        API thì dừng ở đây, không tốn một lần so bcrypt nào. Ô xác minh sau
        nhiều lần sai (bên dưới) vẫn giữ: vé sống vài giờ, dò mật khẩu cần chặn
        riêng theo tài khoản. */
     const cong = await quaCongVao(req.body, ip);
-    if (!cong.ok) return res.status(403).json({ error: cong.error, code: cong.code });
+    if (!cong.ok) {
+      const dp = await thuDuPhong();
+      if (dp.hetLuot) return res.status(429).json({ error: LOI_HET_LUOT_DU_PHONG });
+      if (!dp.ok) return res.status(403).json({ error: cong.error, code: cong.code });
+    }
 
     /* TÊN CHUẨN — MỘT chuỗi dùng cho CẢ việc tra tài khoản LẪN khoá bộ đếm lần sai (BUG-057).
        Tra bằng LOWER(username) so TỪNG BYTE (utf8mb4_bin) với tên đã cắt khoảng trắng, NFC, chữ
@@ -177,7 +194,6 @@ router.post('/login', loginLimiter, async (req, res) => {
        mới đăng nhập được (hồi quy của bản vá này, RETEST đo trên MariaDB). Hai dạng đều suy ra từ
        cùng tenChuan nên khoá bộ đếm không đổi. Tên chứa chữ mà LOWER() của MySQL và toLowerCase()
        của JS hạ khác nhau (İ, Σ cuối từ…) thì không đăng nhập được — từ chối, không mở (ND-104). */
-    const tenChuan = username.trim().normalize('NFC').toLowerCase();
 
     /* Lấy thêm failed_attempts và locked_until. Dùng COALESCE để vẫn chạy
        được khi database chưa nâng cấp v9 — không làm sập đăng nhập. */
@@ -204,9 +220,11 @@ router.post('/login', loginLimiter, async (req, res) => {
     const soLanThu = await giuLanThu(tenChuan);         // BUG-052 lần 2: giành lượt TRƯỚC
     const soLanSaiHienTai = soLanThu - 1;               // số lần sai trước lượt này
     if (soLanSaiHienTai >= SO_LAN_SAI_BAT_CAPTCHA) {
-      const kq = await verifyTurnstile(req.body?.captchaToken, ip);
-      if (!kq.ok) {
+      const kq = duPhong?.ok ? duPhong : await verifyTurnstile(req.body?.captchaToken, ip);
+      const dp = kq.ok ? kq : await thuDuPhong();
+      if (!dp.ok) {
         await ghiThatBai(staff?.id ?? null, username, ipKhoa);
+        if (dp.hetLuot) return res.status(429).json({ error: LOI_HET_LUOT_DU_PHONG });
         return res.status(401).json({
           error: 'Vui lòng tích vào ô xác minh "Tôi không phải là người máy" rồi đăng nhập lại.',
           canCaptcha: true,   // báo giao diện hiện ô captcha
@@ -251,6 +269,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 
     // Đăng nhập đúng -> xoá bộ đếm sai (cả bộ đếm theo tên đã gõ, BUG-054)
     await pool.query('DELETE FROM dem_gioi_han WHERE khoa = ?', [khoaLanSai(tenChuan)]);
+    await xoaDemDuPhongTheoTen(pool, bamTen(tenChuan));   // BUG-063: cùng nhịp với bộ đếm lần sai
     try {
       await pool.query(
         'UPDATE staff SET failed_attempts = 0 WHERE id = ?',

@@ -71,6 +71,18 @@ export default function CongVao({ children }: { children: ReactNode }) {
           </p>
         )}
         {loi && <p className="mt-2 text-xs font-medium text-rose-600">{loi}</p>}
+        {/* BUG-063: máy chủ không tới được Cloudflare thì không cấp được vé dù bước xác minh trên
+            trang đã xong. Cán bộ ở mạng cơ quan vẫn thử đăng nhập được — MÁY CHỦ tự dò sự cố và tự
+            quyết định (server/src/lib/dang-nhap-du-phong.js); nút này không mở thêm quyền gì. */}
+        {loi && (
+          <button
+            type="button"
+            onClick={() => setCoVe(true)}
+            className="mt-3 text-xs font-semibold text-primary-700 underline dark:text-primary-300"
+          >
+            Đang ở mạng cơ quan? Vẫn thử đăng nhập
+          </button>
+        )}
         <div className="mt-5 rounded-xl bg-rose-50 p-3 text-left text-sm text-rose-800 dark:bg-rose-900/20 dark:text-rose-200">
           <p className="font-bold">Không qua được bước này mà có việc gấp?</p>
           <p className="mt-1 flex items-center gap-1.5">
