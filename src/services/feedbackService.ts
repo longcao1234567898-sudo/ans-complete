@@ -148,28 +148,35 @@ export interface TrangThaiXacMinhSdt {
   bat: boolean; kenh: string[]; batBuoc: boolean;
   /** P135: người gửi là tên chung "Verify" (SpeedSMS), không phải tên đơn vị công an */
   tenGuiTrungTinh?: boolean;
+  /** BUG-064: kênh hiện tên đơn vị công an trên màn hình khoá — cảnh báo tại nút, gửi kèm xác nhận */
+  kenhHienTen: string[];
 }
 
 export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
-  if (!hasBackend) return { bat: false, kenh: [], batBuoc: false };
+  if (!hasBackend) return { bat: false, kenh: [], batBuoc: false, kenhHienTen: [] };
   try {
-    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean; tenGuiTrungTinh?: boolean }>('/api/xac-minh-sdt/trang-thai');
+    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean; tenGuiTrungTinh?: boolean; kenhHienTen?: unknown }>('/api/xac-minh-sdt/trang-thai');
+    const kenh = Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [];
     return {
       bat: r.bat === true,
-      kenh: Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [],
+      kenh,
       batBuoc: r.batBuoc === true,
       tenGuiTrungTinh: r.tenGuiTrungTinh === true,
+      /* Máy chủ cũ chưa báo trường này: coi MỌI kênh là hiện tên — cảnh báo thừa còn hơn thiếu */
+      kenhHienTen: Array.isArray(r.kenhHienTen) ? r.kenhHienTen.filter((k): k is string => typeof k === 'string') : kenh,
     };
   } catch {
     /* Không hỏi được: không chặn ở giao diện — máy chủ vẫn chốt lúc gửi (403/503 có lời rõ) */
-    return { bat: false, kenh: [], batBuoc: false };
+    return { bat: false, kenh: [], batBuoc: false, kenhHienTen: [] };
   }
 }
 
 /** `kenh`: chỉ khi bà con tự chọn ("Gửi qua SMS"); để trống thì máy chủ dùng kênh đầu (Zalo) */
 /* `phieu`: phiếu mở form riêng (tin chờ xác minh lại — ND-115: trang hiện tại có thể không
    phải trang gửi ý kiến, phiếu của chính tin đó còn hạn) */
-export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string) {
+/* `xacNhanHienTen` (BUG-064): bà con bấm nút đã ghi rõ "hiện tên đơn vị công an" — máy chủ
+   chỉ gửi qua kênh hiện tên khi có cờ này lúc đang hứa người gửi trung tính */
+export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string, xacNhanHienTen = false) {
   return apiFetch<{ ok: true; kenh: string; hetHanPhut: number; phien: string; maThu?: string }>('/api/xac-minh-sdt/gui-ma', {
     method: 'POST',
     body: JSON.stringify({
@@ -179,6 +186,7 @@ export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string) {
       /* Mã máy: máy chủ giới hạn 3 mã/giờ cho mỗi máy. Chỉ gửi ở tin có danh tính */
       deviceId: layMaThietBi(),
       ...(kenh ? { kenh } : {}),
+      ...(xacNhanHienTen ? { xacNhanHienTen: true } : {}),
     }),
   });
 }

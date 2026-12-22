@@ -9,6 +9,9 @@
  *
  * Kênh: máy chủ báo kênh nào đang mở (đang thử nghiệm chỉ Zalo). Nút "Gửi qua
  * SMS" chỉ hiện khi máy chủ mở SMS — SMS tốn tiền hơn, chỉ gửi khi bà con cần.
+ * BUG-064: đã hứa người gửi trung tính ("Verify") thì nút nào gửi qua kênh hiện tên
+ * đơn vị (máy chủ báo `kenhHienTen`) phải mang cảnh báo ngay tại nút và gửi kèm xác
+ * nhận — máy chủ từ chối nếu thiếu (lớp chặn thật ở máy chủ, ở đây chỉ là nói trước).
  * Mọi giới hạn (3 mã/giờ cho mỗi máy, mỗi số) do máy chủ kiểm; đếm ngược 60 giây
  * ở đây chỉ để bà con khỏi bấm phí lượt (luật 2).
  */
@@ -91,9 +94,11 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
   async function gui(kenh?: string) {
     if (!soHopLe) { setLoi(t('xms.nhapSoTruoc')); return; }
     if (!tt) return;
+    const k = kenh ?? tt.kenh[0];
     setDang(true); setLoi('');
     try {
-      const r = await guiMaSdt(soDienThoai, kenh ?? tt.kenh[0], phieuMoForm);
+      /* Chỉ nút đang hiện cảnh báo tại chỗ (canXacNhan) mới gửi cờ xác nhận */
+      const r = await guiMaSdt(soDienThoai, k, phieuMoForm, canXacNhan(k));
       setKenhDaGui(r.kenh);
       setPhien(r.phien);
       setMaThu(r.maThu ?? '');
@@ -101,9 +106,14 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       setDemNguoc(60);
       onDaGuiMa?.();
     } catch (e) {
-      if ((e as { code?: string })?.code === 'KENH_CHUA_MO') {
+      const code = (e as { code?: string })?.code;
+      if (code === 'KENH_CHUA_MO') {
         qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
         setLoi(t('xms.kenhVuaDoi'));
+      } else if (code === 'CAN_XAC_NHAN_HIEN_TEN') {
+        /* Trạng thái trang đã cũ (cách gửi vừa đổi): hỏi lại máy chủ để nút hiện cảnh báo */
+        qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
+        setLoi(t('xms.canXacNhanHienTen'));
       } else {
         setLoi(e instanceof Error ? e.message : String(e));
       }
@@ -125,7 +135,16 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     }
   }
 
+  /* BUG-064: xét TỪNG kênh theo máy chủ báo, không suy từ kênh đầu */
+  function canXacNhan(k: string) {
+    return !!tt?.tenGuiTrungTinh && (tt?.kenhHienTen ?? []).includes(k);
+  }
   const coSms = tt.kenh.includes('sms') && kenhDaGui !== 'sms';
+  const smsCanXacNhan = canXacNhan('sms');
+  const guiLaiCanXacNhan = !!kenhDaGui && canXacNhan(kenhDaGui);
+  /* Câu "người gửi Verify" chỉ đúng khi mã đi qua kênh trung tính — đã gửi qua kênh hiện
+     tên thì quay về câu cảnh báo tên đơn vị */
+  const huaTrungTinh = !!tt.tenGuiTrungTinh && !guiLaiCanXacNhan;
 
   return (
     <div className="rounded-2xl border-2 border-primary-200 bg-primary-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
@@ -142,7 +161,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           {/* Nội dung tin trung tính, nhưng TÊN NGƯỜI GỬI (Zalo OA, tên thương hiệu SMS)
               là của đơn vị — hiện trên màn hình khoá. Người dân phải biết trước (trọng tài P89).
               Bắt buộc thì không còn "bỏ qua bước này" — chỉ đường ẩn danh / 113 */}
-          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(tt.tenGuiTrungTinh ? 'xms.tenNguoiGuiVerify' : trongTinCho ? 'xms.tenNguoiGuiTinCho' : tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
+          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(huaTrungTinh ? 'xms.tenNguoiGuiVerify' : trongTinCho ? 'xms.tenNguoiGuiTinCho' : tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
         </div>
       </div>
 
@@ -197,23 +216,28 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
               {dang ? <Loader2 className="h-4 w-4 animate-spin" /> : t('xms.xacNhan')}
             </button>
           </div>
+          {/* BUG-064: cảnh báo NGAY TẠI NÚT — gửi lại qua kênh hiện tên cũng vậy, mỗi lần */}
+          {guiLaiCanXacNhan && <CanhBaoHienTen chu={t('xms.canhBaoHienTen')} />}
           <button
             type="button"
             onClick={() => gui(kenhDaGui)}
             disabled={demNguoc > 0 || dang}
             className="min-h-[44px] w-full text-xs font-semibold text-primary-600 transition hover:underline disabled:text-slate-400 disabled:no-underline dark:text-primary-300"
           >
-            {demNguoc > 0 ? `${t('xms.guiLaiSau')} ${demNguoc} ${t('xms.giay')}` : t('xms.guiLai')}
+            {demNguoc > 0 ? `${t('xms.guiLaiSau')} ${demNguoc} ${t('xms.giay')}` : t(guiLaiCanXacNhan ? 'xms.guiLaiHienTen' : 'xms.guiLai')}
           </button>
           {coSms && (
-            <button
-              type="button"
-              onClick={() => gui('sms')}
-              disabled={demNguoc > 0 || dang}
-              className="min-h-[44px] w-full rounded-xl border border-primary-300 px-4 py-2 text-xs font-bold text-primary-700 transition hover:bg-primary-50 disabled:opacity-50 dark:border-primary-700 dark:text-primary-300"
-            >
-              {t('xms.quaSms')}
-            </button>
+            <div className="space-y-2">
+              {smsCanXacNhan && <CanhBaoHienTen chu={t('xms.canhBaoHienTen')} />}
+              <button
+                type="button"
+                onClick={() => gui('sms')}
+                disabled={demNguoc > 0 || dang}
+                className="min-h-[44px] w-full rounded-xl border border-primary-300 px-4 py-2 text-xs font-bold text-primary-700 transition hover:bg-primary-50 disabled:opacity-50 dark:border-primary-700 dark:text-primary-300"
+              >
+                {t(smsCanXacNhan ? 'xms.quaSmsHienTen' : 'xms.quaSms')}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -221,5 +245,14 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       {loi && <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{loi}</p>}
       <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{t('xms.gioiHan')}</p>
     </div>
+  );
+}
+
+/** BUG-064: cảnh báo đặt sát nút gửi qua kênh hiện tên đơn vị công an */
+function CanhBaoHienTen({ chu }: { chu: string }) {
+  return (
+    <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold leading-relaxed text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+      {chu}
+    </p>
   );
 }
