@@ -330,7 +330,9 @@ Làm theo **tài liệu kỹ thuật, Phần G**, từ G2 tới G6:
 3. **Trên máy tính cơ quan** (không phải máy Viettel): tạo cặp khoá mã hoá; **khoá mở chép ra 2 USB,
    cất cùng ba khoá**.
 4. Trên máy Viettel: các tệp cấu hình, tệp lệnh, chạy thử bằng tay (G3) → thấy `OK hop-thu-...`;
-   tệp lệnh kiểm khoá ghi ra `DAT`; kiểm ghi đè ra hai dòng (G3).
+   tệp lệnh kiểm khoá ghi in `QUA PHEP DO`; kiểm ghi đè ra hai dòng (G3).
+   - [ ] Đối chiếu bảng quyền khoá ghi trên trang Bizfly: **đúng hai quyền** `s3:PutObject`, `s3:AbortMultipartUpload`;
+     chính sách quyền và ACL của bucket không cấp thêm gì; chụp màn hình lưu hồ sơ. Tệp lệnh kiểm không thay được ô này; không đối chiếu được là chưa đạt (G3).
    Trong tệp `sao-luu.cnf`: `host` = `DIA-CHI-KHO`; chặng 6 kiểm 1 ra **Không** mã hoá thì **xoá hai
    dòng** `ssl-ca=` và `ssl-mode=`.
 5. Bật chạy tự động (G4).

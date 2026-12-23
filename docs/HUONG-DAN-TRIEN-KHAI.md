@@ -1451,7 +1451,8 @@ Rồi làm:
 - [ ] Tạo **hai khoá truy cập** (Access Key / Secret Key):
   - **Khoá ghi** — cho máy Viettel: chỉ ghi vào đúng bucket này. Không xoá, không đọc, không liệt kê,
     không đổi luật bucket.
-  - **Khoá đọc** — cho máy tính cơ quan (G5, G6): đọc và liệt kê. **Không bao giờ** chép lên máy Viettel.
+  - **Khoá đọc** — cho máy tính cơ quan (G5, G6): đọc và liệt kê, kể cả phiên bản cũ (`s3:GetObject`,
+    `s3:GetObjectVersion`, `s3:ListBucket`, `s3:ListBucketVersions`). **Không bao giờ** chép lên máy Viettel.
 - [ ] Bizfly có quyền kiểu S3 thì gán cho khoá ghi đúng hai quyền dưới đây. Mẫu này đã chạy thử trên máy
       giả S3; cách ghi tên người dùng và tên bucket thì tuỳ Bizfly:
 
@@ -1658,8 +1659,9 @@ nano /usr/local/bin/hop-thu-kiem-khoa-ghi.sh
 
 ```bash
 #!/bin/bash
-# Kiểm khoá ghi trên máy này (G3): bắt những lỗi cấu hình hay gặp — khoá xoá được, xoá được theo
-# phiên bản, đổi được luật kho. KHÔNG thay được việc đối chiếu bảng quyền của khoá trên trang Bizfly.
+# Kiểm khoá ghi trên máy này (G3): dò ba việc — xoá (thường và theo phiên bản), bật/tắt phiên bản,
+# đặt luật vòng đời. Chỉ in đúng những gì đã dò. KHÔNG thay được việc đối chiếu bảng quyền của khoá
+# trên trang Bizfly (ô thứ hai ở G3): có những quyền không dò được mà không ghi đè cấu hình thật.
 # Gửi thẳng từng yêu cầu tới kho. Chỉ tin câu trả lời AccessDenied: 403 vì sai chữ ký hay sai khoá
 # cũng là 403, không được tính là đạt. Khoá đưa cho curl qua stdin, không lên dòng lệnh.
 set -euo pipefail
@@ -1669,6 +1671,10 @@ lay() { sed -n "s/^$1 *= *//p" "$CONF" | head -1 | tr -d '\r' | sed 's/[[:space:
 EP="$(lay endpoint)"; case "$EP" in http://*|https://*) ;; *) EP="https://$EP" ;; esac
 BUCKET="${RCLONE_DICH#*:}"; BUCKET="${BUCKET%%/*}"
 THU="hop-thu-kiem-quyen.txt"        # tệp thử; tên bắt đầu hop-thu- nên luật vòng đời tự dọn
+# Tên giả mang đúng dạng tên bản sao (G3: hop-thu-<ngày>-<giờ phút>.sql.gz.age), để khoá có quyền xoá
+# giới hạn theo tên bản sao cũng bị bắt. Giờ phút "9999" không bao giờ do `date +%H%M` sinh ra, nên tên
+# này không thể trùng một bản sao thật. Chỉ thử XOÁ tên này, không bao giờ ghi lên nó.
+GIA="hop-thu-$(date +%F)-9999.sql.gz.age"
 
 goi() {   # $1 phương thức, $2 phần sau tên bucket, $3 thân, $4 đầu thêm (tuỳ)
           #   -> in "<mã HTTP> <mã lỗi S3 hoặc -> <phiên bản hoặc ->"
@@ -1693,22 +1699,31 @@ if [ "$PB" = - ] || [ "$PB" = null ]; then
   echo "KHONG DAT: kho chua bat phien ban - bat o G2, hoac dung phuong an du phong G2" >&2; exit 1
 fi
 
-# 2. Những việc khoá ghi KHÔNG được làm. Không yêu cầu nào làm hỏng gì: xoá là xoá tệp thử vừa ghi;
-#    khoá có quyền thì phiên bản được "bật" — đúng điều G2 yêu cầu; luật vòng đời gửi thân hỏng cú pháp.
+# 2. Những việc khoá ghi KHÔNG được làm. Không yêu cầu nào đụng bản sao thật: xoá chỉ nhắm tệp thử vừa
+#    ghi và tên giả ở trên; khoá có quyền thì phiên bản được "bật" — đúng điều G2 yêu cầu; luật vòng đời
+#    gửi thân hỏng cú pháp. Kho nào vẫn LÀM THEO (trả 2xx) thì in CANH BAO để đặt lại cấu hình G2.
 LOI=0
 kiem() {  # $1 việc, rồi phương thức, đường dẫn, thân, đầu thêm
   local viec="$1"; shift
   set -- $(goi "$@")
-  if [ "$1" = 403 ] && [ "$2" = AccessDenied ]; then echo "  khong $viec: dung"
-  else echo "  khong $viec: SAI - kho tra $1 $2" >&2; LOI=1; fi
+  if [ "$1" = 403 ] && [ "$2" = AccessDenied ]; then echo "  khong $viec: dung"; return; fi
+  echo "  khong $viec: SAI - kho tra $1 $2" >&2; LOI=1
+  case "$1" in 2??) echo "  CANH BAO: kho da lam theo yeu cau \"$viec\" - kiem lai, dat lai dung G2" >&2 ;; esac
 }
 RAC="khong-phai-xml"
-kiem "xoa ban sao"         DELETE "/$THU" ""
-kiem "xoa theo phien ban"  DELETE "/$THU?versionId=$PB" ""
-kiem "doi phien ban"       PUT "?versioning" '<VersioningConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Status>Enabled</Status></VersioningConfiguration>'
-kiem "doi luat vong doi"   PUT "?lifecycle" "$RAC" "Content-MD5: $(printf %s "$RAC" | openssl dgst -md5 -binary | base64)"
-if [ "$LOI" = 0 ]; then echo "DAT: khoa ghi khong xoa, khong doi luat kho duoc"
-else echo "KHONG DAT: sua quyen khoa ghi (G2 buoc 1) hoac theo phuong an du phong G2" >&2; exit 1; fi
+kiem "xoa tep thu"                    DELETE "/$THU" ""
+kiem "xoa tep thu theo phien ban"     DELETE "/$THU?versionId=$PB" ""
+kiem "xoa ten dang ban sao"           DELETE "/$GIA" ""
+kiem "xoa ten dang ban sao theo phien ban" DELETE "/$GIA?versionId=$PB" ""
+kiem "doi phien ban"                  PUT "?versioning" '<VersioningConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Status>Enabled</Status></VersioningConfiguration>'
+kiem "doi luat vong doi"              PUT "?lifecycle" "$RAC" "Content-MD5: $(printf %s "$RAC" | openssl dgst -md5 -binary | base64)"
+if [ "$LOI" != 0 ]; then
+  echo "KHONG DAT: sua quyen khoa ghi (G2 buoc 1) hoac theo phuong an du phong G2" >&2; exit 1
+fi
+# Chỉ nói đúng điều đã dò: hai tên cụ thể, hai cấu hình. Qua phép dò KHÔNG có nghĩa là khoá đạt — quyền
+# có thể bị giới hạn theo những tên khác, hoặc cấp qua chính sách/ACL của bucket: còn ô đối chiếu ở G3.
+echo "QUA PHEP DO: khong xoa duoc $THU va $GIA (ca theo phien ban), khong doi phien ban, khong dat luat vong doi"
+echo "CHUA KIEM: xoa cac ten khac, chinh sach quyen va ACL cua bucket, Object Lock - doi chieu bang quyen khoa ghi tren Bizfly: dung hai quyen (G3)"
 ```
 
 ```bash
@@ -1716,15 +1731,24 @@ chmod 755 /usr/local/bin/hop-thu-kiem-khoa-ghi.sh
 sudo -u hopthu-sl env RCLONE_CONFIG=/etc/hop-thu/rclone.conf /usr/local/bin/hop-thu-kiem-khoa-ghi.sh
 ```
 
-Tệp lệnh này **không chứng minh được** khoá không còn quyền nào khác. Có quyền không dò được mà không đụng
-thật vào kho, ví dụ quyền đổi chính sách quyền của bucket. Điều kiện đủ là bảng quyền của khoá ghi trên trang
-Bizfly có **đúng hai quyền** ở G2. Đối chiếu bằng mắt, chụp màn hình lưu hồ sơ. Tệp lệnh chỉ bắt thêm
-những lỗi hay gặp.
+Tệp lệnh này **không chứng minh được** khoá không còn quyền nào khác. Có quyền không dò được mà không ghi
+đè cấu hình thật của kho, ví dụ quyền đổi chính sách quyền hay ACL của bucket — tệp lệnh cố ý không dò
+chúng, và dòng `CHUA KIEM` nhắc đúng điều đó. Điều kiện **đủ** là bảng quyền của khoá ghi trên trang Bizfly
+có **đúng hai quyền** ở G2. Vì vậy khoá ghi chỉ đạt khi đánh dấu được **cả hai** ô:
 
-Phải in `DAT`. `KHONG DAT` thì sửa quyền khoá ghi, hoặc làm theo phương án dự phòng ở G2. `CHUA KET LUAN`
+- [ ] `hop-thu-kiem-khoa-ghi.sh` in `QUA PHEP DO` (và dòng `CHUA KIEM` ngay dưới).
+- [ ] Đối chiếu bảng quyền khoá ghi trên trang Bizfly: **đúng hai quyền** `s3:PutObject`, `s3:AbortMultipartUpload`,
+      chỉ trên `hop-thu-sao-luu/*`, không thêm quyền nào, không thêm bucket nào; chính sách quyền (bucket policy)
+      và ACL của bucket không cấp thêm gì cho khoá này; chụp màn hình lưu hồ sơ.
+
+Không đối chiếu được (trang Bizfly không hiện bảng quyền, chính sách hay ACL của bucket, hoặc hiện kiểu khác) thì coi như **không đạt**:
+hỏi Bizfly, hoặc làm theo phương án dự phòng ở G2.
+
+`KHONG DAT` thì sửa quyền khoá ghi, hoặc làm theo phương án dự phòng ở G2. Thấy dòng `CANH BAO` thì kho đã
+làm theo một yêu cầu dò: mở trang Bizfly, đặt lại phiên bản và luật vòng đời đúng G2. `CHUA KET LUAN`
 thường là sai khoá hoặc sai vùng (region): kiểm `rclone.conf`, hỏi Bizfly tên vùng, chạy lại với
-`VUNG=<tên vùng>` đặt trước tệp lệnh. Bizfly trả lời theo kiểu khác S3 thì tệp lệnh không ra `DAT` —
-hỏi Bizfly, đừng sửa tệp lệnh cho ra `DAT`.
+`VUNG=<tên vùng>` đặt trước tệp lệnh. Bizfly trả lời theo kiểu khác S3 thì tệp lệnh không ra `QUA PHEP DO` —
+hỏi Bizfly, đừng sửa tệp lệnh cho qua.
 
 **Kiểm kho giữ phiên bản khi bị ghi đè.** Trên máy Viettel, ghi hai lần cùng một tên thử:
 
@@ -1801,10 +1825,15 @@ rclone lsl bizfly-doc:hop-thu-sao-luu | tail -3                                 
 Kiểm bản sao **bị ghi đè** — trên máy cơ quan, lệnh này phải **không in gì**:
 
 ```bash
-rclone lsf --s3-versions --include "hop-thu-2*-v2*" bizfly-doc:hop-thu-sao-luu
+comm -12 \
+  <(rclone lsf --s3-versions --include "hop-thu-2*-v2*" bizfly-doc:hop-thu-sao-luu \
+      | sed -E 's/-v[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-[0-9]{3}//' | sort -u) \
+  <(rclone lsf --include "hop-thu-2*" bizfly-doc:hop-thu-sao-luu | sort)
 ```
 
-Tệp lệnh G3 không bao giờ ghi đè: mỗi bản một tên theo phút. Vì vậy in ra dòng nào là bản sao đó đã bị ghi đè.
+Lệnh in những bản sao **vừa còn bản hiện tại vừa có phiên bản cũ**. Tệp lệnh G3 không bao giờ ghi đè: mỗi bản
+một tên theo phút. Vì vậy in ra dòng nào là bản sao đó đã bị ghi đè. Bản hết hạn theo luật vòng đời cũng để
+lại phiên bản cũ (kho có phiên bản chỉ đánh dấu xoá), nhưng không còn bản hiện tại, nên lệnh không in nó.
 Coi như máy Viettel đã bị chiếm: báo ngay, và lấy phiên bản cũ theo G6 trước khi nó hết hạn (30 ngày).
 
 Dùng phương án dự phòng ở G2 (máy khác kéo bản sao về) thì xem thêm thư mục ở máy đó có tệp của đêm qua.

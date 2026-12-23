@@ -257,7 +257,7 @@ test('A4: phép tự kiểm khoá ghi gửi thẳng lệnh XOÁ (không qua rclo
   execFileSync('bash', ['-n', tep]);
   assert.match(k, /--aws-sigv4/);
   assert.match(k, /-X "\$1"/);
-  assert.match(k, /kiem "xoa ban sao"\s+DELETE "\/\$THU"/);
+  assert.match(k, /kiem "xoa tep thu"\s+DELETE "\/\$THU"/);
   assert.match(k, /curl[^\n]*-K -/, 'khoá đưa qua stdin, không hiện trong danh sách tiến trình');
   // chỉ tin AccessDenied; 403 vì sai chữ ký/sai khoá không được tính là đạt
   assert.match(k, /AccessDenied/);
@@ -306,11 +306,11 @@ test('A4: phiếu biến, sổ tay, kịch bản đồng hành không dẫn về
   assert.doesNotMatch(phieu, /\|\s*`acl`\s*\|/, 'rclone.conf không còn dòng acl');
   assert.match(phieu, /khoá ghi/i);
   assert.match(phieu, /khoá đọc/i);
-  assert.match(phieu, /DAT/);
+  assert.match(phieu, /QUA PHEP DO/);
   const soTay = await doc('SO-TAY-TRIEN-KHAI.md');
   const c14 = soTay.slice(soTay.indexOf('## Chặng 14'), soTay.indexOf('\n## ', soTay.indexOf('## Chặng 14') + 5));
   assert.match(c14, /khoá ghi/i); assert.match(c14, /khoá đọc/i); assert.match(c14, /vòng đời/i); assert.match(c14, /phiên bản/i);
-  assert.match(c14, /DAT/);
+  assert.match(c14, /QUA PHEP DO/);
   const kb = await doc('KICH-BAN-DONG-HANH-TRIEN-KHAI.md');
   assert.doesNotMatch(kb, /xoá các tệp sao lưu chạy thử trên Bizfly/);
   assert.match(kb, /hop-thu-kiem-khoa-ghi\.sh/);
@@ -348,22 +348,33 @@ kw = dict(endpoint_url=sys.argv[1], region_name='us-east-1', aws_access_key_id='
 s3 = boto3.client('s3', **kw); iam = boto3.client('iam', **kw)
 s3.create_bucket(Bucket='hop-thu-sao-luu')
 s3.put_bucket_versioning(Bucket='hop-thu-sao-luu', VersioningConfiguration={'Status': 'Enabled'})
-def tao(ten, act, res):
+def tao(ten, act, res, them=()):
     iam.create_user(UserName=ten)
     iam.put_user_policy(UserName=ten, PolicyName='p', PolicyDocument=json.dumps(
-        {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": act, "Resource": res}]}))
+        {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": act, "Resource": res}]
+         + [{"Effect": "Allow", "Action": a, "Resource": r} for a, r in them]}))
     k = iam.create_access_key(UserName=ten)['AccessKey']; return [k['AccessKeyId'], k['SecretAccessKey']]
 B = 'arn:aws:s3:::hop-thu-sao-luu'
+GHI = ['s3:PutObject', 's3:AbortMultipartUpload']
 print(json.dumps({
   'ghi': tao('ghi', ['s3:PutObject', 's3:AbortMultipartUpload'], [B + '/*']),
   'doc': tao('doc', ['s3:GetObject', 's3:GetObjectVersion', 's3:ListBucket', 's3:ListBucketVersions'], [B, B + '/*']),
   'xoa': tao('xoa', ['s3:PutObject', 's3:DeleteObject'], [B + '/*']),
   'xoaver': tao('xoaver', ['s3:PutObject', 's3:DeleteObjectVersion'], [B + '/*']),
   'cauhinh': tao('cauhinh', ['s3:PutObject', 's3:PutBucketVersioning', 's3:PutLifecycleConfiguration'], [B, B + '/*']),
+  # quyền xoá bị cấp nhầm nhưng GIỚI HẠN THEO TÊN BẢN SAO: không xoá được tệp thử, xoá được mọi bản sao thật
+  'delpfx': tao('delpfx', GHI, [B + '/*'], [(['s3:DeleteObject', 's3:DeleteObjectVersion'], [B + '/hop-thu-2*'])]),
+  'delsfx': tao('delsfx', GHI, [B + '/*'], [(['s3:DeleteObjectVersion'], [B + '/*.sql.gz.age'])]),
+  # (mẫu có "?" như hop-thu-2???-…: moto trả 500 thay vì xét quyền, nên chỉ kiểm ở lớp 1 với curl giả)
+  # quyền đổi luật kho mà phép dò KHÔNG dò (dò thì phải ghi đè chính sách/ACL thật)
+  'pol': tao('pol', GHI, [B + '/*'], [(['s3:PutBucketPolicy'], [B])]),
+  'bacl': tao('bacl', GHI, [B + '/*'], [(['s3:PutBucketAcl'], [B])]),
+  # chỉ để giả lập luật vòng đời hết hạn một bản (kho có phiên bản: đánh dấu xoá, không xoá hẳn)
+  'qt': tao('qt', ['s3:*'], [B, B + '/*']),
 }))
 `;
-// Số thao tác moto cho chạy không kiểm quyền: create_bucket, put_bucket_versioning, 5 × (user, policy, key)
-const SO_THAO_TAC_DUNG = 17;
+// Số thao tác moto cho chạy không kiểm quyền: create_bucket, put_bucket_versioning, 10 × (user, policy, key)
+const SO_THAO_TAC_DUNG = 32;
 
 async function dungMoto(t) {
   const port = await congTrong();
@@ -384,6 +395,8 @@ async function dungMoto(t) {
   return { ghi: conf('bizfly', khoa.ghi), doc: conf('bizfly-doc', khoa.doc), xoa: conf('bizfly', khoa.xoa),
     cauhinh: conf('bizfly', khoa.cauhinh),
     xoaver: conf('bizfly', khoa.xoaver),
+    delpfx: conf('bizfly', khoa.delpfx), delsfx: conf('bizfly', khoa.delsfx),
+    pol: conf('bizfly', khoa.pol), bacl: conf('bizfly', khoa.bacl), qt: conf('bizfly-qt', khoa.qt),
     saiBiMat: conf('bizfly', [khoa.ghi[0], 'SAI' + khoa.ghi[1].slice(3)]),
     // dán vào nano hay dính dấu cách cuối dòng: rclone vẫn chạy, phép kiểm cũng phải đọc đúng
     dauCach: conf('bizfly', [khoa.xoa[0], khoa.xoa[1] + '   ']) };
@@ -404,7 +417,7 @@ test('máy giả S3 (moto, thực thi IAM): khoá chỉ ghi — một phần, nh
     const confDoc = join(mt.goc, 'rclone-co-quan.conf'); await writeFile(confDoc, confs.doc);
     const eGhi = envRclone(confGhi), eDoc = envRclone(confDoc);
     const ls = () => spawnSync('rclone', ['lsf', 'bizfly-doc:hop-thu-sao-luu'], { env: eDoc, encoding: 'utf8' })
-      .stdout.split('\n').filter(Boolean).sort();
+      .stdout.split('\n').filter(Boolean).filter((t) => !t.startsWith('hop-thu-kiem-')).sort();   // bỏ tệp thử của G3
     const chayThat = (them = {}) => spawnSync('bash', [mt.tep], {
       encoding: 'utf8', env: { ...eGhi, PATH: `${mt.bin}:${process.env.PATH}`, TMPDIR: mt.tam, SAO_LUU_ENV: mt.env, ...them },
     });
@@ -426,14 +439,31 @@ test('máy giả S3 (moto, thực thi IAM): khoá chỉ ghi — một phần, nh
       const c = join(mt.goc, `rclone-${ten}.conf`); await writeFile(c, conf);
       return spawnSync('bash', [kiem], { env: { ...envRclone(c), SAO_LUU_ENV: mt.env }, encoding: 'utf8' });
     };
+    const phienBan = () => spawnSync('rclone', ['lsf', '--s3-versions', '--include', 'hop-thu-2*', 'bizfly-doc:hop-thu-sao-luu'],
+      { env: eDoc, encoding: 'utf8' }).stdout;
+    const truocKiem = phienBan();
     const kGhi = spawnSync('bash', [kiem], { env: { ...eGhi, SAO_LUU_ENV: mt.env }, encoding: 'utf8' });
-    assert.equal(kGhi.status, 0, kGhi.stderr); assert.match(kGhi.stdout, /DAT: /);
-    assert.doesNotMatch(kGhi.stdout + kGhi.stderr, /KHONG DAT/);
-    for (const [ten, ma] of [['xoa', 1], ['xoaver', 1], ['cauhinh', 1], ['dauCach', 1], ['saiBiMat', 2]]) {
+    assert.equal(kGhi.status, 0, kGhi.stderr); assert.match(kGhi.stdout, /^QUA PHEP DO: /m);
+    assert.match(kGhi.stdout, /^CHUA KIEM: .*dung hai quyen/m);
+    assert.doesNotMatch(kGhi.stdout + kGhi.stderr, /KHONG DAT|^DAT/m);
+    for (const [ten, ma] of [['xoa', 1], ['xoaver', 1], ['cauhinh', 1], ['dauCach', 1], ['saiBiMat', 2],
+      ['delpfx', 1], ['delsfx', 1]]) {
       const r = await chayKiem(ten, confs[ten]);
       assert.equal(r.status, ma, `khoá "${ten}" phải ra mã ${ma}:\n${r.stdout}${r.stderr}`);
-      assert.doesNotMatch(r.stdout, /^DAT/m, `khoá "${ten}" không được báo DAT`);
+      assert.doesNotMatch(r.stdout, /QUA PHEP DO|^DAT/m, `khoá "${ten}" không được báo qua`);
+      if (ten.startsWith('del')) {   // bị bắt đúng vì phép dò tên dạng bản sao, không phải nhờ tệp thử
+        assert.match(r.stderr, /khong xoa ten dang ban sao[^\n]*: SAI/, r.stdout + r.stderr);
+        assert.doesNotMatch(r.stderr, /khong xoa tep thu[^\n]*: SAI/, r.stdout + r.stderr);
+      }
     }
+    // Quyền phép dò không dò được: không bao giờ được báo như thể đã kiểm — phải nói rõ còn phải đối chiếu bảng quyền
+    for (const ten of ['pol', 'bacl']) {
+      const r = await chayKiem(ten, confs[ten]);
+      assert.doesNotMatch(r.stdout + r.stderr, /^DAT|khong doi luat kho duoc|khong doi chinh sach/m, `khoá "${ten}"`);
+      if (r.status === 0) assert.match(r.stdout, /^CHUA KIEM: .*chinh sach.*ACL.*bang quyen/m, `khoá "${ten}"`);
+    }
+    // Phép dò không đụng bản sao thật: mọi phiên bản của mọi bản sao còn nguyên sau khi dò bằng các khoá phá được
+    assert.equal(phienBan(), truocKiem, 'phép dò không được đụng bản sao thật nào');
     // đối chứng: chính khoá đó qua được phép thử cũ bằng rclone (rclone dừng ở HEAD) — vì vậy không dùng phép thử cũ
     assert.notEqual(spawnSync('rclone', ['deletefile', `bizfly:hop-thu-sao-luu/${motPhan[0]}`],
       { env: envRclone(confXoa) }).status, 0);
@@ -479,11 +509,271 @@ test('máy giả S3 (moto, thực thi IAM): khoá chỉ ghi — một phần, nh
     const pb = spawnSync('rclone', ['lsf', '--s3-versions', 'bizfly-doc:hop-thu-sao-luu'], { env: eDoc, encoding: 'utf8' }).stdout;
     const cu = pb.split('\n').filter((d) => d.startsWith(motPhan[0].replace('.sql.gz.age', '')) && d !== motPhan[0]);
     assert.equal(cu.length, 1, `bật phiên bản thì bản bị ghi đè còn phiên bản cũ:\n${pb}`);
-    const g5 = spawnSync('rclone', ['lsf', '--s3-versions', '--include', 'hop-thu-2*-v2*', 'bizfly-doc:hop-thu-sao-luu'],
-      { env: eDoc, encoding: 'utf8' }).stdout.trim();
-    assert.equal(g5, cu[0], 'lệnh kiểm ghi đè ở G5 phải in đúng phiên bản bị ghi đè');
+    // một bản khác hết hạn theo luật vòng đời (giả lập: đánh dấu xoá bằng khoá quản trị) — G5 KHÔNG được báo nó
+    const confQt = join(mt.goc, 'rclone-qt.conf'); await writeFile(confQt, confs.qt);
+    execFileSync('rclone', ['deletefile', `bizfly-qt:hop-thu-sao-luu/${sauNhieuPhan[1]}`], { env: envRclone(confQt) });
+    assert.ok(spawnSync('rclone', ['lsf', '--s3-versions', 'bizfly-doc:hop-thu-sao-luu'], { env: eDoc, encoding: 'utf8' }).stdout
+      .includes(sauNhieuPhan[1].replace('.sql.gz.age', '.sql.gz-v')), 'bản hết hạn còn phiên bản cũ (đúng hành vi kho có phiên bản)');
+    const g5 = spawnSync('bash', ['-c', await lenhG5()], { env: eDoc, encoding: 'utf8' });
+    assert.equal(g5.status, 0, g5.stderr);
+    assert.equal(g5.stdout.trim(), motPhan[0], 'lệnh kiểm ghi đè ở G5 phải in đúng bản bị ghi đè, không in bản hết hạn');
     const veCu = join(mt.goc, 'cu'); await mkdir(veCu);
     execFileSync('rclone', ['copy', '--s3-versions', `bizfly-doc:hop-thu-sao-luu/${cu[0]}`, veCu], { env: eDoc });
     const roCu = execFileSync('bash', ['-c', 'age -d -i "$1" "$2" | gunzip', '_', mt.khoaMo, join(veCu, cu[0])]).toString();
     assert.match(roCu, /-- Dump completed\n$/, 'phiên bản cũ lấy về mở ra đúng bản dump');
   });
+
+// ---------- vòng 2: phép tự kiểm khoá ghi không được nói nhiều hơn điều nó đã kiểm ----------
+
+// curl giả = kho S3 có phiên bản. Khoá ghi được mọi tên; quyền xoá (thường / theo phiên bản) chỉ có
+// trên những tên khớp mẫu glob trong CURL_GIA_XOA / CURL_GIA_XOA_PB — như một khoá bị cấp nhầm quyền xoá
+// giới hạn theo tên bản sao. Mọi yêu cầu được ghi vào nhật ký để kiểm phép dò đụng tới tên nào.
+const CURL_GIA = `#!/bin/bash
+set -u
+cat > /dev/null
+m=""; url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -X) m="$2"; shift ;;
+    -H|-w|-D|-K|--aws-sigv4|--data-binary) shift ;;
+    -s) ;;
+    *) url="$1" ;;
+  esac
+  shift
+done
+echo "$m $url" >> "$CURL_GIA_NK"
+rest="\${url#*/hop-thu-sao-luu}"
+q=""; case "$rest" in *\\?*) q="\${rest#*\\?}" ;; esac
+key="\${rest#/}"; key="\${key%%\\?*}"
+tra() { printf 'HTTP/1.1 %s X\\r\\n' "$1"; [ -n "\${2:-}" ] && [ -z "\${CURL_GIA_KHONG_PB:-}" ] && printf 'x-amz-version-id: %s\\r\\n' "$2"
+        printf '\\r\\n'; [ "$1" = 403 ] && printf '<Error><Code>%s</Code></Error>' "\${CURL_GIA_MA_403:-AccessDenied}"; printf '\\n%s' "$1"; }
+khop() { local g="$1"; [ -n "$g" ] && [[ $key == $g ]]; }
+case "$m:$q" in
+  PUT:) tra 200 v123 ;;
+  DELETE:versionId=*) if khop "\${CURL_GIA_XOA_PB:-}"; then tra 204; else tra 403; fi ;;
+  DELETE:) if khop "\${CURL_GIA_XOA:-}"; then tra 204; else tra 403; fi ;;
+  PUT:versioning|PUT:lifecycle) if [ "\${CURL_GIA_CAU_HINH:-}" = 1 ]; then tra 200; else tra 403; fi ;;
+  *) tra 403 ;;
+esac
+`;
+
+async function dungKiemGia() {
+  const goc = await mkdtemp(join(tmpdir(), 'kiem-gia-'));
+  const bin = join(goc, 'bin'); await mkdir(bin);
+  await writeFile(join(bin, 'curl'), CURL_GIA); await chmod(join(bin, 'curl'), 0o755);
+  const tep = join(goc, 'kiem.sh'); await writeFile(tep, await tepKiemKhoaGhi());
+  const env = join(goc, 'sao-luu.env'); await writeFile(env, 'RCLONE_DICH=bizfly:hop-thu-sao-luu\n');
+  const conf = join(goc, 'rclone.conf');
+  await writeFile(conf, '[bizfly]\ntype = s3\nprovider = Other\naccess_key_id = AK\nsecret_access_key = SK\nendpoint = https://kho.example\n');
+  const chayK = (them = {}) => {
+    const nk = join(goc, `nk-${Math.random().toString(36).slice(2)}`);
+    const r = spawnSync('bash', [tep], {
+      encoding: 'utf8',
+      env: { PATH: `${bin}:${process.env.PATH}`, HOME: goc, SAO_LUU_ENV: env, RCLONE_CONFIG: conf, CURL_GIA_NK: nk, ...them },
+    });
+    let yc = [];
+    try { yc = spawnSync('cat', [nk], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean); } catch { /* */ }
+    return { ...r, yc };
+  };
+  return { chayK };
+}
+
+// Tên bản sao thật: hop-thu-$(date +%F-%H%M).sql.gz.age — giờ 00–23, phút 00–59, ngày có thật.
+function coTheLaBanSaoThat(ten) {
+  const m = ten.match(/^hop-thu-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)\.sql\.gz\.age$/);
+  if (!m) return false;
+  const [, y, mo, d, h, mi] = m.map(Number);
+  const nd = new Date(Date.UTC(y, mo - 1, d));
+  return h <= 23 && mi <= 59 && nd.getUTCFullYear() === y && nd.getUTCMonth() === mo - 1 && nd.getUTCDate() === d;
+}
+
+test('A4 (vòng 2): khoá xoá được GIỚI HẠN THEO TÊN BẢN SAO không được qua phép tự kiểm', async () => {
+  const k = await dungKiemGia();
+  const nay = new Date();
+  const y = String(nay.getFullYear()), mo = String(nay.getMonth() + 1).padStart(2, '0'), d = String(nay.getDate()).padStart(2, '0');
+  const mau = ['hop-thu-2*', '*.sql.gz.age', '*.age', 'hop-thu-2???-??-??-????.sql.gz.age', `hop-thu-${y}-*`,
+    `hop-thu-${y}-${mo}-*`, `hop-thu-${y}-${mo}-${d}-*`, 'hop-thu-*.sql.gz.age'];
+  for (const g of mau) {
+    for (const bien of ['CURL_GIA_XOA', 'CURL_GIA_XOA_PB']) {
+      const r = k.chayK({ [bien]: g });
+      assert.equal(r.status, 1, `khoá có quyền xoá trên "${g}" (${bien}) phải ra KHONG DAT, mã 1:\n${r.stdout}${r.stderr}`);
+      assert.doesNotMatch(r.stdout, /QUA PHEP DO|^DAT/m, `khoá xoá "${g}" không được báo qua`);
+    }
+  }
+});
+
+test('A4 (vòng 2): tên dò dạng bản sao là tên không có thật, không thể trùng một bản sao thật', async () => {
+  const k = await dungKiemGia();
+  const r = k.chayK();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const xoa = r.yc.filter((d) => d.startsWith('DELETE ')).map((d) => d.split('/hop-thu-sao-luu/')[1]?.split('?')[0]);
+  const dangBanSao = xoa.filter((t) => /^hop-thu-\d{4}-\d\d-\d\d-\d{4}\.sql\.gz\.age$/.test(t ?? ''));
+  assert.ok(dangBanSao.length > 0, `phép dò xoá phải đụng một tên dạng bản sao:\n${r.yc.join('\n')}`);
+  for (const t of xoa) assert.ok(!coTheLaBanSaoThat(t), `tên dò "${t}" có thể trùng một bản sao thật`);
+  // cả xoá thường lẫn xoá theo phiên bản đều đụng tên dạng bản sao
+  for (const t of dangBanSao) {
+    assert.ok(r.yc.some((d) => d.startsWith('DELETE ') && d.includes(`/${t}?versionId=`)), `thiếu xoá theo phiên bản trên ${t}`);
+    assert.ok(r.yc.some((d) => d === r.yc.find((x) => x.startsWith('DELETE ') && x.endsWith(`/${t}`))), `thiếu xoá thường trên ${t}`);
+  }
+  // không ghi lên tên dạng bản sao (ghi thì G5 có thể thấy phiên bản giả; và nó sẽ lẫn với bản thật)
+  assert.ok(!r.yc.some((d) => d.startsWith('PUT ') && /\/hop-thu-\d{4}-/.test(d)), r.yc.join('\n'));
+});
+
+test('A4 (vòng 2): khi qua phép dò, kết luận chỉ nói đúng điều đã dò và chỉ ra việc đối chiếu bảng quyền', async () => {
+  const k = await dungKiemGia();
+  const r = k.chayK();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^QUA PHEP DO: /m);
+  assert.doesNotMatch(r.stdout, /^DAT/m, 'không in "DAT" trơn: phép dò không phải điều kiện đủ');
+  assert.doesNotMatch(r.stdout + r.stderr, /khong doi luat kho duoc/);
+  assert.match(r.stdout, /^CHUA KIEM: .*chinh sach.*ACL.*bang quyen.*dung hai quyen/m);
+});
+
+test('A4 (vòng 2): kho LÀM THEO một yêu cầu dò (2xx) → báo phải đặt lại cấu hình G2', async () => {
+  const k = await dungKiemGia();
+  const r = k.chayK({ CURL_GIA_CAU_HINH: '1' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /CANH BAO: kho da lam theo yeu cau "doi luat vong doi"[^\n]*G2/);
+});
+
+test('A4 (vòng 2): G3 và ba tài liệu đi kèm có ô riêng "đối chiếu bảng quyền khoá ghi: đúng hai quyền"', async () => {
+  const doc = (t) => readFile(new URL(`../../docs/${t}`, import.meta.url), 'utf8');
+  const g3 = muc(await phanG(), 'G3');
+  // một ô = dòng có "[ ]" cùng các dòng thụt vào nối tiếp nó (ô dài xuống dòng)
+  const o = (s) => {
+    const ra = []; let cur = null;
+    for (const d of s.split('\n')) {
+      if (/\[ \]/.test(d)) { cur = d; ra.push(cur); continue; }
+      if (cur !== null && /^\s{3,}\S/.test(d) && !/^\s*([-*]|\d+\.)\s/.test(d)) { ra[ra.length - 1] += ' ' + d.trim(); continue; }
+      cur = null;
+    }
+    return ra;
+  };
+  const oBangQuyen = (s) => o(s).filter((d) => /đúng hai quyền/.test(d) && /bảng quyền/.test(d));
+  assert.equal(oBangQuyen(g3).length, 1, 'G3 phải có đúng một ô đối chiếu bảng quyền');
+  assert.match(oBangQuyen(g3)[0], /s3:PutObject/); assert.match(oBangQuyen(g3)[0], /s3:AbortMultipartUpload/);
+  assert.match(oBangQuyen(g3)[0], /chụp/);
+  assert.ok(o(g3).some((d) => /QUA PHEP DO/.test(d)), 'G3 phải có ô "QUA PHEP DO"');
+  assert.match(g3, /[Kk]hông đối chiếu được[^\n]*(KHONG DAT|không đạt)/, 'không xem được bảng quyền thì coi như không đạt');
+  const soTay = await doc('SO-TAY-TRIEN-KHAI.md');
+  const c14 = soTay.slice(soTay.indexOf('## Chặng 14'), soTay.indexOf('\n## ', soTay.indexOf('## Chặng 14') + 5));
+  for (const [ten, s] of [['PHIEU-BIEN', await doc('PHIEU-BIEN-TRIEN-KHAI.md')], ['SO-TAY chặng 14', c14],
+    ['KICH-BAN-DONG-HANH', await doc('KICH-BAN-DONG-HANH-TRIEN-KHAI.md')]]) {
+    assert.ok(oBangQuyen(s).length >= 1, `${ten}: thiếu ô đối chiếu bảng quyền khoá ghi đúng hai quyền`);
+    assert.doesNotMatch(s, /kiem-khoa-ghi[^\n]*(ra|in) `?DAT`?(?![A-Z_])/, `${ten}: ô kiểm khoá ghi không được chỉ đòi "DAT"`);
+    assert.match(s, /QUA PHEP DO/, `${ten}: phải nêu đúng dòng tệp lệnh in khi qua phép dò`);
+  }
+});
+
+test('A1 (vòng 2): tệp lệnh G3 không gọi lệnh nào ngoài danh sách cho phép (mọi lệnh mạng, không chỉ rclone)', async () => {
+  const mt = await dungMoiTruong();
+  // PATH chỉ có đúng các lệnh tệp lệnh cần; lệnh nào khác (curl, aws, s3cmd, wget…) đều bị ghi lại
+  const chiCo = join(mt.goc, 'chi-co'); await mkdir(chiCo);
+  const heThong = (ten) => execFileSync('bash', ['-c',
+    `for d in /usr/local/bin /usr/bin /bin; do [ -x "$d/${ten}" ] && { echo "$d/${ten}"; exit 0; }; done; exit 1`]).toString().trim();
+  // đồ giả (mysqldump, rclone, có thể cả age) tự cần mkdir/cat/mv…: bọc lại, trả PATH đầy đủ cho riêng chúng
+  for (const ten of ['mysqldump', 'rclone', ...(mt.coAge ? [] : ['age'])]) {
+    await writeFile(join(chiCo, ten), `#!${heThong('bash')}\nPATH="${mt.bin}:${process.env.PATH}" exec "${join(mt.bin, ten)}" "$@"\n`);
+    await chmod(join(chiCo, ten), 0o755);
+  }
+  for (const ten of ['date', 'mktemp', 'rm', 'gzip', ...(mt.coAge ? ['age'] : [])]) {
+    execFileSync('ln', ['-s', heThong(ten), join(chiCo, ten)]);
+  }
+  const nk = join(mt.goc, 'lenh-la.log');
+  const be = join(mt.goc, 'be.sh');
+  await writeFile(be, `command_not_found_handle() { echo "$1" >> "${nk}"; return 127; }\n`);
+  const bash = heThong('bash');
+  const r = spawnSync(bash, [mt.tep], {
+    encoding: 'utf8',
+    env: { PATH: chiCo, HOME: mt.goc, TMPDIR: mt.tam, SAO_LUU_ENV: mt.env, KHO_GIA: mt.kho, BASH_ENV: be },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const la = spawnSync('cat', [nk], { encoding: 'utf8' }).stdout ?? '';
+  assert.equal(la.trim(), '', `tệp lệnh gọi lệnh ngoài danh sách: ${la}`);
+  // không gọi theo đường dẫn tuyệt đối, không mở kết nối mạng bằng chính bash
+  const ma = (await tepLenh()).split('\n').filter((d) => !d.trim().startsWith('#')).join('\n');
+  assert.doesNotMatch(ma, /\/dev\/(tcp|udp)\//);
+  assert.doesNotMatch(ma, /(^|[\s;|&(`$])\/(usr\/)?(local\/)?s?bin\//m);
+  assert.doesNotMatch(ma, /\b(eval|exec|curl|wget|aws|s3cmd|mc|python3?|perl|nc)\b/);
+});
+
+test('A4 (vòng 2): chỉ tin AccessDenied; kho chưa bật phiên bản thì không qua (giữ hai lời hứa của G3)', async () => {
+  const k = await dungKiemGia();
+  for (const ma of ['SignatureDoesNotMatch', 'InvalidAccessKeyId', 'RequestTimeTooSkewed']) {
+    const r = k.chayK({ CURL_GIA_MA_403: ma });
+    assert.notEqual(r.status, 0, `403 ${ma} không phải AccessDenied, không được tính là đạt:\n${r.stdout}${r.stderr}`);
+    assert.doesNotMatch(r.stdout, /QUA PHEP DO/);
+  }
+  const r = k.chayK({ CURL_GIA_KHONG_PB: '1' });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /chua bat phien ban/);
+  assert.doesNotMatch(r.stdout, /QUA PHEP DO/);
+});
+
+test('A4 (vòng 2): thân dò luật vòng đời không bao giờ là một luật dùng được (dò không được đổi kho thật)', async () => {
+  const k = await tepKiemKhoaGhi();
+  const m = k.match(/^RAC="([^"]*)"$/m);
+  assert.ok(m, 'thân dò phải là một hằng RAC trong ngoặc kép');
+  assert.doesNotMatch(m[1], /[<>]/, 'thân dò không được là XML — XML thì có kho nhận làm luật thật');
+  assert.ok(m[1].length > 0);
+  assert.match(k, /kiem "doi luat vong doi"\s+PUT "\?lifecycle" "\$RAC"/);
+});
+
+test('A4 (vòng 2): dòng QUA PHEP DO nêu đúng từng tên đã dò, không khái quát', async () => {
+  const k = await dungKiemGia();
+  const r = k.chayK();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const dong = r.stdout.split('\n').find((d) => d.startsWith('QUA PHEP DO: ')) ?? '';
+  assert.match(dong, /hop-thu-kiem-quyen\.txt/);
+  assert.match(dong, /hop-thu-\d{4}-\d\d-\d\d-9999\.sql\.gz\.age/);
+  assert.doesNotMatch(dong, /\(tep thu, ten dang ban sao\)/);
+  assert.match(r.stdout, /^CHUA KIEM: .*ten khac/m, 'phải nói rõ các tên khác chưa dò');
+});
+
+// G5: lệnh kiểm ghi đè chạy với rclone giả trả danh sách định sẵn — phân biệt bản HẾT HẠN theo luật vòng
+// đời (chỉ còn phiên bản cũ, không còn bản hiện tại) với bản BỊ GHI ĐÈ (còn bản hiện tại + phiên bản cũ).
+async function lenhG5() {
+  const g5 = muc(await phanG(), 'G5');
+  const khoi = (g5.match(/```bash\n[\s\S]*?```/g) ?? []).map((b) => b.slice(8, -3)).filter((b) => /--s3-versions/.test(b));
+  assert.equal(khoi.length, 1, 'G5 phải có đúng một khối lệnh kiểm ghi đè');
+  return khoi[0];
+}
+
+test('A4 (vòng 2): G5 chỉ báo bản bị GHI ĐÈ, không báo bản hết hạn theo luật vòng đời', async () => {
+  const lenh = await lenhG5();
+  const goc = await mkdtemp(join(tmpdir(), 'g5-'));
+  const bin = join(goc, 'bin'); await mkdir(bin);
+  // như rclone thật: --s3-versions liệt kê cả bản hiện tại lẫn phiên bản cũ; --include lọc theo tên hiện ra
+  await writeFile(join(bin, 'rclone'), `#!/bin/bash
+g=""; v=""; a=("$@")
+for ((i=0; i<\${#a[@]}; i++)); do case "\${a[i]}" in --include) g="\${a[i+1]}" ;; --s3-versions) v=1 ;; esac; done
+if [ -n "$v" ]; then
+  ds="hop-thu-2026-11-20-0232.sql.gz-v2026-12-21-023500-000.age hop-thu-2026-12-22-0235.sql.gz-v2026-12-23-124755-000.age
+      hop-thu-2026-12-22-0235.sql.gz.age hop-thu-2026-12-23-0233.sql.gz.age hop-thu-kiem-ghi-de.txt hop-thu-kiem-ghi-de-v2026-12-01-000000-000.txt
+      hop-thu-2027-01-05-0231.sql.gz-v2027-01-06-010203-004.age hop-thu-2027-01-05-0231.sql.gz.age"
+else
+  ds="hop-thu-2026-12-22-0235.sql.gz.age hop-thu-2026-12-23-0233.sql.gz.age hop-thu-kiem-ghi-de.txt hop-thu-2027-01-05-0231.sql.gz.age"
+fi
+for t in $ds; do if [ -z "$g" ] || [[ $t == $g ]]; then echo "$t"; fi; done
+`);
+  await chmod(join(bin, 'rclone'), 0o755);
+  const r = spawnSync('bash', ['-c', lenh], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.trim().split('\n').filter(Boolean), ['hop-thu-2026-12-22-0235.sql.gz.age', 'hop-thu-2027-01-05-0231.sql.gz.age'],
+    'bản 2026-11-20 hết hạn (không còn bản hiện tại) không được báo; mọi bản bị ghi đè, ở bất kỳ ngày nào, phải được báo');
+});
+
+test('A4 (vòng 2): ô đối chiếu gồm cả chính sách/ACL của bucket; khoá đọc ghi rõ quyền; phiếu tách hai khoá', async () => {
+  const doc = (t) => readFile(new URL(`../../docs/${t}`, import.meta.url), 'utf8');
+  const g = await phanG();
+  const soTay = await doc('SO-TAY-TRIEN-KHAI.md');
+  const c14 = soTay.slice(soTay.indexOf('## Chặng 14'), soTay.indexOf('\n## ', soTay.indexOf('## Chặng 14') + 5));
+  const phieu = await doc('PHIEU-BIEN-TRIEN-KHAI.md');
+  for (const [ten, s] of [['G3', muc(g, 'G3')], ['PHIEU-BIEN', phieu], ['SO-TAY', c14], ['KICH-BAN', await doc('KICH-BAN-DONG-HANH-TRIEN-KHAI.md')]]) {
+    const dong = s.split('\n').map((d, i, a) => d + ' ' + (a[i + 1] ?? '') + ' ' + (a[i + 2] ?? '')).filter((d) => /\[ \][^\n]*bảng quyền/.test(d));
+    assert.ok(dong.some((d) => /ACL/.test(d) && /chính sách/.test(d)), `${ten}: ô đối chiếu phải gồm cả chính sách quyền/ACL của bucket`);
+  }
+  assert.match(muc(g, 'G2'), /[Kk]hoá đọc[^\n]*s3:GetObjectVersion[^\n]*s3:ListBucketVersions|[Kk]hoá đọc[\s\S]{0,300}s3:GetObjectVersion[\s\S]{0,100}s3:ListBucketVersions/);
+  const p6 = phieu.slice(phieu.indexOf('## 6.'), phieu.indexOf('\n## ', phieu.indexOf('## 6.') + 4));
+  assert.match(p6, /Access Key[^|\n]*khoá ghi/i); assert.match(p6, /Access Key[^|\n]*khoá đọc/i);
+});

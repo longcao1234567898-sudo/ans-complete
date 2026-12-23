@@ -379,7 +379,8 @@ tính cơ quan (tạo khoá mã hoá bản sao), 2 USB.
 - [ ] Nhật ký hai máy chủ **hết** dòng đỏ về MySQL.
 - [ ] `sao_luu` chỉ có quyền đọc + `SHOW_ROUTINE`, gắn `IP-MAY-CHU` (không phải `%`).
 - [ ] Chạy tay G3 in `OK hop-thu-….sql.gz.age`; `systemctl list-timers | grep sao-luu` có dòng.
-- [ ] `hop-thu-kiem-khoa-ghi.sh` in `DAT`; kiểm ghi đè ở G3 ra hai dòng.
+- [ ] `hop-thu-kiem-khoa-ghi.sh` in `QUA PHEP DO`; kiểm ghi đè ở G3 ra hai dòng.
+- [ ] Ảnh chụp bảng quyền khoá ghi trên Bizfly: **đúng hai quyền** `s3:PutObject`, `s3:AbortMultipartUpload`; chính sách quyền và ACL của bucket không cấp thêm gì (G3). Thiếu ảnh hoặc thừa quyền → dừng.
 - [ ] Đã xoá bản sao trên máy (`shred`, C3 bước 8).
 
 **Dừng lại nếu:** Kiểm 3 không bật được; Kiểm 1b ra chứng chỉ tự sinh (`…Auto_Generated`); xem
