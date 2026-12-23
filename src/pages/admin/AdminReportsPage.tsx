@@ -13,16 +13,18 @@ import {
 import { Download, Loader2, CalendarDays, AlertTriangle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { fetchReport, fetchReportDetails} from '../../services/adminService';
+import { ngayVN } from '../../utils/ngayVN';
 
 const COLORS = ['#1B5E20', '#F9A825', '#1976D2', '#C62828'];
 
+/* Ngày Việt Nam — máy chủ hiểu from/to là ngày VN (BUG-068) */
 function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  return ngayVN();
 }
 function monthAgoStr() {
   const d = new Date();
   d.setMonth(d.getMonth() - 1);
-  return d.toISOString().slice(0, 10);
+  return ngayVN(d);
 }
 
 export default function AdminReportsPage() {

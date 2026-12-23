@@ -13,13 +13,14 @@
  *   · CALL update_submission_status — thủ tục MySQL; ở đây chỉ đổi trạng thái.
  */
 import express from 'express';
+import { dichGioVN } from './dich-gio-vn-sqlite.js';   // BUG-068: biểu thức giờ Việt Nam
 
 const norm = (v) => (v instanceof Date ? v.toISOString().slice(0, 19).replace('T', ' ')
   : typeof v === 'boolean' ? Number(v) : v === undefined ? null : v);
 
 function sangSqlite(sql) {
   const dv = (d) => `${d.toLowerCase()}s`;
-  let s = sql.replace(/DATE_(ADD|SUB)\(NOW\(\),\s*INTERVAL\s+(\?|\d+)\s+(HOUR|DAY|YEAR)\)/gi,
+  let s = dichGioVN(sql).replace(/DATE_(ADD|SUB)\(NOW\(\),\s*INTERVAL\s+(\?|\d+)\s+(HOUR|DAY|YEAR)\)/gi,
     (_m, huong, n, d) => `datetime(NOW(), '${huong.toUpperCase() === 'ADD' ? '+' : '-'}' || ${n} || ' ${dv(d)}')`);
   s = s.replace(/DATE_ADD\(\?,\s*INTERVAL\s+(\d+)\s+DAY\)/gi, (_m, n) => `datetime(?, '+${n} days')`);
   s = s.replace(/NOW\(\)\s*([-+])\s*INTERVAL\s+(\?|\d+)\s+(HOUR|DAY|MINUTE)/gi,

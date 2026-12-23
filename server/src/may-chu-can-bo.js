@@ -33,6 +33,7 @@ import adminRouter from './routes/admin/index.js';
 import authRouter from './routes/auth.js';
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
+import { batKiemGioKho, chanKhiChuaKiemGio } from './lib/gio-vn.js';
 
 /* CORS: chỉ cho origin của TRANG CÁN BỘ, khai riêng qua biến ADMIN_CORS_ORIGIN
    — tách khỏi origin trang công khai. Trang cán bộ khi vào nội bộ sẽ có địa chỉ
@@ -49,6 +50,8 @@ app.use(chanTheoIp(layIpThat));
    Không đường nào ở máy chủ này cần gói lớn -> danh sách rỗng, mọi đường tối đa 1 MB. */
 ganDocThan(app, { duongGoiLon: [] });
 
+/* BUG-068: chưa kiểm xong giờ kho (kho lên sau máy chủ) -> 503, không phục vụ cán bộ */
+app.use(['/api/auth', '/api/cong-vao', '/api/admin'], chanKhiChuaKiemGio);
 app.use('/api/auth', authRouter);
 /* Cổng vào (ADR-003 việc 23) — vé xác minh cho đăng nhập cán bộ */
 app.use('/api/cong-vao', congVaoRouter);
@@ -76,6 +79,9 @@ async function start() {
   } catch (err) {
     console.error('❌ [cán bộ] KHÔNG kết nối được MySQL:', err.message);
   }
+  /* BUG-068: đồng hồ / múi giờ kho sai thì hạn xử lý, "quá hạn", thống kê theo ngày cán bộ
+     đọc đều sai -> TỪ CHỐI chạy (luật 1). Kho chưa lên: tự kiểm lại tới khi kho trả lời. */
+  await batKiemGioKho(pool, { ten: 'cán bộ', tuChoi: true });
   const dsIp = (process.env.ADMIN_ALLOWED_IPS || '').trim();
   console.log(dsIp
     ? `🔒 Giới hạn IP: BẬT (chỉ cho ${dsIp})`

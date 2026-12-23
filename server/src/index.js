@@ -21,6 +21,7 @@ import { batNapThongTinDonVi } from './lib/thong-tin-don-vi.js';
 import { loadBannedWords } from './lib/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { ganHanChoKho } from './lib/han-cho-kho.js';
+import { batKiemGioKho, chanKhiChuaKiemGio } from './lib/gio-vn.js';
 import authRouter from './routes/auth.js';
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
@@ -121,6 +122,9 @@ app.get('/api/health', xuLyHealth());
    hành đang chạy chung một máy chủ (chi phí). Chỉ /api/auth (đăng nhập cán bộ) và
    /api/admin; phần công dân phải mở cho mọi người. ADMIN_ALLOWED_IPS trống = không chặn. */
 app.use(chanTheoIpPhanCanBo(layIpThat));
+/* BUG-068: chưa kiểm xong giờ kho (kho lên sau máy chủ) -> phần cán bộ trả 503. Phần công
+   dân (gửi tin) không chặn — như máy chủ công khai, kênh nhận tin không tắt vì lỗi giờ. */
+app.use(['/api/auth', '/api/admin'], chanKhiChuaKiemGio);
 /* Đọc thân yêu cầu SAU giới hạn lượt chung và chặn IP phần cán bộ, TRƯỚC mọi route (BUG-048) */
 ganDocThan(app);
 
@@ -220,6 +224,9 @@ async function start() {
     console.error('❌ KHÔNG kết nối được MySQL:', err.message);
     console.error('   → Kiểm tra MySQL đã chạy chưa và thông tin trong server/.env');
   }
+  /* BUG-068: đồng hồ / múi giờ kho sai thì hạn xử lý và "quá hạn" sai — máy chủ này phục
+     vụ cả cán bộ nên TỪ CHỐI chạy (luật 1). Kho chưa lên: tự kiểm lại tới khi kho trả lời. */
+  await batKiemGioKho(pool, { ten: 'máy chủ gộp', tuChoi: true });
   app.listen(PORT, diaChiNghe(), () => {
   console.log(moTaCheDoEmail());
   console.log(moTaXacMinhSdt());

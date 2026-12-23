@@ -40,6 +40,10 @@ export async function dungKhoGia({ treMs = 0 } = {}) {
       /* Nhận mọi tài khoản; gói OK sau xác thực mang số thứ tự 2 (sau lời chào 0, trả lời 1) */
       authCallback: (_tt, xong) => { c.sequenceId = 2; xong(null); c.sequenceId = 0; },
     });
+    /* Máy chủ giả của mysql2 chuyển câu bắt đầu bằng SET sang sự kiện 'stmt_prepare' thay
+       vì 'query' — không bắt thì kho giả im lặng, kết nối treo. Kho thật trả OK cho SET
+       (src/db.js đặt time_zone cho mỗi kết nối mới — BUG-068), nên trả lời như mọi câu. */
+    c.on('stmt_prepare', (sql) => c.emit('query', sql));
     c.on('query', (sql) => {
       kho.soCau += 1;
       const traLoi = () => {

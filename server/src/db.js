@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
 import { boHanCho, TRAN_HANG_DOI_KHO } from './lib/han-cho-kho.js';
+import { MUI_GIO_PHIEN_KHO } from './lib/gio-vn.js';
 
 /* BUG-033: mysql2 với { ca } chỉ kiểm chữ ký CA, KHÔNG kiểm tên máy trên chứng chỉ.
    CA của nhà cung cấp ký cho MỌI khách -> kẻ đứng giữa cầm chứng chỉ của khách khác
@@ -36,7 +37,15 @@ export function buildSsl() {
      thăm dò sớm hơn. CHỈ là lớp phụ: nhịp và số lần thăm dò vẫn theo hệ điều hành
      (Linux mặc định 75 s × 9 lần ≈ 11 phút mới loại) — lớp chặn chính là hạn chờ ở
      lib/han-cho-kho.js, không trông vào keepalive. */
-export const pool = boHanCho(mysql.createPool({
+/* BUG-068: giá trị thời gian trong kho luôn là giờ UTC — xem lib/gio-vn.js (vì sao UTC chứ
+   không +07:00, và cách lấy ngày Việt Nam).
+   · timezone 'Z': mysql2 đổi Date <-> DATETIME theo UTC, không theo múi giờ của tiến trình
+     Node (mặc định 'local': hai máy chủ khác TZ là đọc ghi lệch nhau).
+   · Mỗi kết nối mới đặt time_zone của phiên về UTC TRƯỚC câu truy vấn đầu tiên (lệnh trên
+     một kết nối chạy theo thứ tự), để NOW(), CURRENT_TIMESTAMP cùng thang với giờ Node
+     ghi vào, dù kho mặc định múi giờ nào. Đặt không được -> huỷ kết nối, không để nó
+     phục vụ ở múi giờ sai. Lúc khởi động kiemGioKho() kiểm lại lớp này còn chạy. */
+const poolGoc = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER || 'root',
@@ -49,5 +58,14 @@ export const pool = boHanCho(mysql.createPool({
   enableKeepAlive: true,
   keepAliveInitialDelay: 10_000,
   charset: 'utf8mb4_unicode_ci',
+  timezone: 'Z',
   ssl: buildSsl(),
-}));
+});
+poolGoc.on('connection', (ketNoi) => {
+  ketNoi.query(`SET time_zone = '${MUI_GIO_PHIEN_KHO}'`, (loi) => {
+    if (!loi) return;
+    console.error('[kho] không đặt được múi giờ phiên kết nối — huỷ kết nối:', loi.code || loi.message);
+    ketNoi.destroy();
+  });
+});
+export const pool = boHanCho(poolGoc);

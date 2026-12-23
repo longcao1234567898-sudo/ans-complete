@@ -14,6 +14,7 @@
  * Node < 22 không có node:sqlite: `BO_QUA` mang lý do để test ghi rõ là bỏ qua.
  */
 import express from 'express';
+import { dichGioVN } from './gia-lap/dich-gio-vn-sqlite.js';   // BUG-068: biểu thức giờ Việt Nam
 
 const sqlite = await import('node:sqlite').catch(() => null);
 export const BO_QUA = sqlite ? false : 'cần node:sqlite (Node ≥ 22) để chạy câu SQL thật';
@@ -24,7 +25,7 @@ export const norm = (v) => (v instanceof Date ? v.toISOString().slice(0, 19).rep
 /** Dịch các cú pháp MySQL mà route dùng sang SQLite. Chỉ những gì cần. */
 export function sangSqlite(sql) {
   const dv = (d) => `${d.toLowerCase()}s`;
-  let s = sql.replace(/DATE_(ADD|SUB)\(NOW\(\),\s*INTERVAL\s+(\?|\d+)\s+(SECOND|MINUTE|HOUR|DAY|YEAR)\)/gi,
+  let s = dichGioVN(sql).replace(/DATE_(ADD|SUB)\(NOW\(\),\s*INTERVAL\s+(\?|\d+)\s+(SECOND|MINUTE|HOUR|DAY|YEAR)\)/gi,
     (_m, huong, n, d) => `datetime(NOW(), '${huong.toUpperCase() === 'ADD' ? '+' : '-'}' || ${n} || ' ${dv(d)}')`);
   s = s.replace(/NOW\(\)\s*([-+])\s*INTERVAL\s+(\?|\d+)\s+(SECOND|MINUTE|HOUR|DAY)/gi,
     (_m, dau, n, d) => `datetime(NOW(), '${dau}' || ${n} || ' ${dv(d)}')`);

@@ -19,6 +19,7 @@ import {
 } from '../../lib/danh-muc-nhat-ky.js';
 /* BUG-065: xuất / thống kê được chờ kho lâu hơn yêu cầu web thường (lib/han-cho-kho.js) */
 import { choKhoLau } from '../../lib/han-cho-kho.js';
+import { dauNgayVN, ngayVNChuoi, ngayVNSql } from '../../lib/gio-vn.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -36,7 +37,8 @@ function docNgay(chuoi) {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== chuoi ? null : d;
 }
 const ngaySau = (d) => new Date(d.getTime() + 86_400_000).toISOString().slice(0, 10);
-const ngayTruoc = (soNgay) => new Date(Date.now() - soNgay * 86_400_000).toISOString().slice(0, 10);
+/* BUG-068: "hôm nay" theo ngày Việt Nam, không theo ngày UTC của máy */
+const ngayTruoc = (soNgay) => ngayVNChuoi(Date.now() - soNgay * 86_400_000);
 
 /**
  * Đọc bộ lọc từ query. Mọi giá trị đi qua allow-list (luật 5): nhóm và mã
@@ -82,9 +84,10 @@ function docBoLoc(q, { batBuocKhoang = false } = {}) {
   if (batBuocKhoang && (den - tu) / 86_400_000 + 1 > NGAY_TOI_DA) {
     return { loi: `Chỉ xem được tối đa ${NGAY_TOI_DA} ngày một lần.` };
   }
-  /* So bằng chuỗi ngày, mốc cuối là ĐẦU ngày hôm sau — trọn ngày cuối */
-  if (tu) { where.push('l.created_at >= ?'); params.push(tu.toISOString().slice(0, 10)); boLoc.tu = tu.toISOString().slice(0, 10); }
-  if (den) { where.push('l.created_at < ?'); params.push(ngaySau(den)); boLoc.den = den.toISOString().slice(0, 10); }
+  /* Mốc cuối là ĐẦU ngày hôm sau — trọn ngày cuối. `tu`/`den` chỉ là nhãn ngày (Việt
+     Nam); cột lưu giờ UTC (BUG-068) -> so với 00:00 giờ Việt Nam của ngày đó */
+  if (tu) { where.push('l.created_at >= ?'); params.push(dauNgayVN(tu.toISOString().slice(0, 10))); boLoc.tu = tu.toISOString().slice(0, 10); }
+  if (den) { where.push('l.created_at < ?'); params.push(dauNgayVN(ngaySau(den))); boLoc.den = den.toISOString().slice(0, 10); }
 
   return { where, params, boLoc, tu, den };
 }
@@ -165,9 +168,9 @@ router.get('/thong-ke', choKhoLau, async (req, res) => {
   const whereSql = 'WHERE ' + loc.where.join(' AND ');
   try {
     const [theoNgay] = await pool.query(
-      `SELECT DATE(l.created_at) AS ngay, l.action, COUNT(*) AS so
+      `SELECT ${ngayVNSql('l.created_at')} AS ngay, l.action, COUNT(*) AS so
          FROM staff_activity_logs l ${whereSql}
-        GROUP BY DATE(l.created_at), l.action`,
+        GROUP BY ngay, l.action`,
       loc.params
     );
     const [theoNguoi] = await pool.query(
