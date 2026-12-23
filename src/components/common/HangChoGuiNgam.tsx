@@ -17,9 +17,10 @@ import { useNgonNgu } from '../../i18n/useNgonNgu';
 import Turnstile, { captchaEnabled } from './Turnstile';
 import LopPhu from './LopPhu';
 import OXacMinhNguoiMay, { useCoVe } from '../FeedbackForm/OXacMinhNguoiMay';
+import GiaiThuThachDuPhong from './GiaiThuThachDuPhong';
 import XacMinhSoDienThoai from '../FeedbackForm/XacMinhSoDienThoai';
 import {
-  coHangCho, dangGuiHangCho, dsKetQua, dsTinCho, guiTinCho, SU_KIEN_HANG_CHO, xoaKetQua, xoaTinCho, soCuaTinCho, ganVeSdt,
+  coHangCho, dangGuiHangCho, dsKetQua, dsTinCho, guiTinCho, SU_KIEN_HANG_CHO, xoaKetQua, xoaTinCho, soCuaTinCho, ganVeSdt, boXmtTuChoi,
   type KetQuaGuiNgam, type TinChoTomTat,
 } from '../../services/hangChoGui';
 import { saveTrackingCode } from '../../hooks/useTrackingHistory';
@@ -83,6 +84,31 @@ function XacMinhLaiSo({ id, onXong }: { id: string; onXong: () => void }) {
       </div>
       {loi && <p role="alert" className="mt-1 text-xs text-rose-700 dark:text-rose-300">{loi}</p>}
     </div>
+  );
+}
+
+/**
+ * BUG-066 vòng 2: ô xác minh thêm của một tin chờ. Ô Turnstile ở đây TỰ cấp mã và tự gửi tin,
+ * nên khi máy chủ đã từ chối mã (tuChoi — máy chủ không tới được Cloudflare) thì không dựng ô
+ * Turnstile nữa mà hiện đường dự phòng; ô Turnstile hỏng trên trình duyệt cũng hiện đường dự
+ * phòng (A4). Máy chủ quyết định có cấp thử thách: không có sự cố thì 409 -> onKhongCan.
+ * Thành phần dự phòng không bị gỡ theo dangGui (gỡ ra là huỷ phép giải đang chạy).
+ */
+function XacMinhThemTinCho({ tuChoi, loi, dangGui, onToken, onKhongCan }: {
+  tuChoi: boolean; loi?: string; dangGui: boolean; onToken: (ma: string) => void; onKhongCan: () => void;
+}) {
+  const { t } = useNgonNgu();
+  const [oLoi, setOLoi] = useState(false);
+  return (
+    <>
+      {tuChoi
+        ? <p className="mt-1 text-xs text-amber-900 dark:text-amber-200">{t('dp.mayChuChuaKiem')}</p>
+        : <div className="mt-2 flex justify-center"><Turnstile onToken={(tk) => { if (tk) onToken(tk); }} onLoi={() => setOLoi(true)} /></div>}
+      {tuChoi && loi && <p role="alert" className="mt-1 text-xs text-rose-700 dark:text-rose-300">{loi}</p>}
+      {(tuChoi || oLoi) && (
+        <GiaiThuThachDuPhong onXong={onToken} khoa={dangGui} onKhongCan={() => { setOLoi(false); onKhongCan(); }} />
+      )}
+    </>
   );
 }
 
@@ -171,7 +197,15 @@ export default function HangChoGuiNgam() {
               {x.trangThai === 'can_xac_minh_them' && (
                 <>
                   <p className="text-xs text-amber-900 dark:text-amber-200">{t('hcg.canXacMinh')}</p>
-                  {captchaEnabled && <div className="mt-2 flex justify-center"><Turnstile onToken={(tk) => { if (tk) void gui(tk, true); }} /></div>}
+                  {captchaEnabled && (
+                    <XacMinhThemTinCho
+                      tuChoi={x.xmtTuChoi === true}
+                      loi={x.loi}
+                      dangGui={dangGui}
+                      onToken={(tk) => { void gui(tk, true); }}
+                      onKhongCan={() => { void boXmtTuChoi(x.id); }}
+                    />
+                  )}
                 </>
               )}
               {x.trangThai === 'can_xac_minh_sdt' && <XacMinhLaiSo id={x.id} onXong={() => { void docLai(); }} />}

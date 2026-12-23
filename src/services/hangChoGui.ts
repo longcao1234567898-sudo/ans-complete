@@ -108,6 +108,9 @@ interface BanGhiTin {
   henLuc?: number;
   /** henLuc do lỗi MẠNG (không phải máy chủ bảo đợi) — có mạng trở lại thì thử ngay */
   henMang?: boolean;
+  /** BUG-066 vòng 2: máy chủ vừa từ chối mã xác minh thêm của tin này (XAC_MINH_THEM_KHONG_QUA)
+      -> thanh báo hiện đường dự phòng thay cho ô Turnstile tự cấp mã (tự cấp là tự nộp lặp) */
+  xmtTuChoi?: boolean;
   iv: Uint8Array;
   duLieu: ArrayBuffer;
 }
@@ -115,7 +118,7 @@ interface BanGhiTin {
 /** Phần mã hoá của một tin chờ */
 interface NoiDungTin { url?: string; than: Record<string, unknown>; phien?: string; maMo?: string }
 
-export interface TinChoTomTat { id: string; taoLuc: number; trangThai: TrangThaiTin; loi?: string; maMo?: string }
+export interface TinChoTomTat { id: string; taoLuc: number; trangThai: TrangThaiTin; loi?: string; maMo?: string; xmtTuChoi?: boolean }
 
 interface KetQuaDayDu {
   trackingCode: string;
@@ -363,9 +366,9 @@ export async function dsTinCho(): Promise<TinChoTomTat[]> {
   try {
     await donQuaHan();
     const ds = await lam<BanGhiTin[]>(KHO_TIN, 'readonly', (k) => k.getAll() as IDBRequest<BanGhiTin[]>);
-    const cua = await Promise.all(ds.map(async ({ id, taoLuc, trangThai, loi, iv, duLieu }) => {
+    const cua = await Promise.all(ds.map(async ({ id, taoLuc, trangThai, loi, xmtTuChoi, iv, duLieu }) => {
       const nd = await giaiMa<NoiDungTin>({ iv, duLieu }).catch(() => null);
-      return nd?.phien === PHIEN_TRANG ? { id, taoLuc, trangThai, loi, maMo: nd.maMo } : null;
+      return nd?.phien === PHIEN_TRANG ? { id, taoLuc, trangThai, loi, maMo: nd.maMo, xmtTuChoi: xmtTuChoi === true } : null;
     }));
     return cua.filter((x): x is NonNullable<typeof x> => x !== null).sort((a, b) => a.taoLuc - b.taoLuc);
   } catch {
@@ -580,6 +583,13 @@ async function guiMot(ban: BanGhiTin, xacMinhThem?: string): Promise<void> {
   }
   if (res.status === 403 && code === 'CAN_XAC_MINH') return doiTrangThai(ban.id, 'can_xac_minh');
   if (res.status === 429 && code === 'CAN_XAC_MINH_THEM') return doiTrangThai(ban.id, 'can_xac_minh_them');
+  /* BUG-066 vòng 2: đã kèm mã xác minh thêm mà máy chủ không nhận (kịch bản: máy chủ không tới
+     được Cloudflare). Trước đây rơi vào nhánh 429 chung -> hẹn thử lại -> lại bị đòi xác minh
+     thêm -> ô Turnstile tự cấp mã tự nộp, lặp tới THU_TOI_DA rồi dừng hẳn. Nay chờ bà con xác
+     minh bằng đường dự phòng; máy chủ vẫn quyết định có cấp thử thách hay không */
+  if (res.status === 429 && code === 'XAC_MINH_THEM_KHONG_QUA' && xacMinhThem) {
+    return capNhatTin(ban.id, { trangThai: 'can_xac_minh_them', xmtTuChoi: true, loi: loiMayChu || undefined });
+  }
   /* ND-115: máy chủ chặn TRƯỚC khi lưu (chưa có đơn) — đợi bà con xác minh lại số, không tự thử */
   if (res.status === 403 && code === 'CAN_XAC_MINH_SDT') return doiTrangThai(ban.id, 'can_xac_minh_sdt');
   /* Thử lại sau: đang gửi (lần khác cùng mã — máy chủ đã có bản ghi), giới hạn tạm
@@ -589,6 +599,12 @@ async function guiMot(ban: BanGhiTin, xacMinhThem?: string): Promise<void> {
   }
   /* Còn lại là từ chối hẳn (400, 409 LAN_GUI_KHAC...): báo lý do, không gửi nữa */
   return doiTrangThai(ban.id, 'loi', loiMayChu || `Máy chủ từ chối (mã ${res.status}).`);
+}
+
+/** Máy chủ báo không cần dự phòng (409 KHONG_CAN_DU_PHONG): bỏ cờ, thanh báo dựng lại ô Turnstile thường */
+export async function boXmtTuChoi(id: string): Promise<void> {
+  try { await capNhatTin(id, { xmtTuChoi: false, loi: undefined }); } catch { /* kho trục trặc: lượt sau */ }
+  baoDoi();
 }
 
 let dangChay = false;

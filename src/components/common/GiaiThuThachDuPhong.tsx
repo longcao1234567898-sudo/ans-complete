@@ -16,6 +16,12 @@
  *
  * `onXong(ma)`: ma = "du-phong:<lời giải>:<thử thách>" — nơi gọi chuyền tiếp như một
  * mã Turnstile (lấy vé, hoặc xác minh thêm).
+ * `onKhongCan()`: máy chủ báo Cloudflare vẫn trả lời (409) — nơi gọi dựng lại ô Turnstile
+ * thường. `khoa`: nơi gọi đang nộp một mã — chỉ khoá nút bấm, KHÔNG dừng phép giải đang chạy.
+ *
+ * Vòng 2: nơi gọi giữ thành phần này cố định trên màn hình suốt lúc giải (không gỡ ra
+ * theo trạng thái "đang gửi"), vì gỡ ra là cleanup huỷ Worker — trên điện thoại cũ
+ * người dân có thể không bao giờ giải xong.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Cpu, Loader2, RotateCcw } from 'lucide-react';
@@ -26,7 +32,13 @@ type TrangThai = 'cho' | 'dang_xin' | 'dang_giai' | 'khong_can' | 'loi';
 
 interface TinWorker { xong: boolean; loiGiai?: string; soLanThu: number; ms: number }
 
-export default function GiaiThuThachDuPhong({ onXong }: { onXong: (ma: string) => void }) {
+interface Props {
+  onXong: (ma: string) => void;
+  onKhongCan?: () => void;
+  khoa?: boolean;
+}
+
+export default function GiaiThuThachDuPhong({ onXong, onKhongCan, khoa = false }: Props) {
   const { t } = useNgonNgu();
   const [tt, setTt] = useState<TrangThai>('cho');
   const [tienDo, setTienDo] = useState(0);
@@ -34,12 +46,14 @@ export default function GiaiThuThachDuPhong({ onXong }: { onXong: (ma: string) =
   const worker = useRef<Worker | null>(null);
   const onXongRef = useRef(onXong);
   useEffect(() => { onXongRef.current = onXong; }, [onXong]);
+  const onKhongCanRef = useRef(onKhongCan);
+  useEffect(() => { onKhongCanRef.current = onKhongCan; }, [onKhongCan]);
 
   /* Rời trang giữa chừng: dừng worker, không để máy chạy nóng vô ích */
   useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
 
   async function batDau() {
-    if (tt === 'dang_xin' || tt === 'dang_giai') return;
+    if (khoa || tt === 'dang_xin' || tt === 'dang_giai') return;
     setTt('dang_xin');
     setTienDo(0);
     setGiay(0);
@@ -47,7 +61,12 @@ export default function GiaiThuThachDuPhong({ onXong }: { onXong: (ma: string) =
     try {
       thu = await xinThuThachDuPhong();
     } catch (e) {
-      setTt((e as { code?: string })?.code === 'KHONG_CAN_DU_PHONG' ? 'khong_can' : 'loi');
+      if ((e as { code?: string })?.code === 'KHONG_CAN_DU_PHONG') {
+        setTt('khong_can');
+        onKhongCanRef.current?.();
+      } else {
+        setTt('loi');
+      }
       return;
     }
     setTt('dang_giai');
@@ -108,8 +127,9 @@ export default function GiaiThuThachDuPhong({ onXong }: { onXong: (ma: string) =
       {tt === 'loi' && <p role="alert" className="mb-2 text-xs font-medium text-rose-600">{t('dp.loi')}</p>}
       <button
         type="button"
+        disabled={khoa}
         onClick={() => { void batDau(); }}
-        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-primary-300 bg-white px-4 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50 dark:border-slate-600 dark:bg-slate-900 dark:text-primary-300"
+        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-primary-300 bg-white px-4 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-900 dark:text-primary-300"
       >
         {tt === 'loi' ? <RotateCcw className="h-4 w-4" /> : <Cpu className="h-4 w-4" />}
         {tt === 'loi' ? t('dp.lamLai') : t('dp.nut')}

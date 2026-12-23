@@ -211,6 +211,14 @@ export default function SendFeedbackPage() {
   /* Vé "không phải người máy" (lấy ở bước chọn nhóm) hết hạn lúc bấm gửi — P90: không
      còn màn hình chặn cả web để hiện lại, nên xác minh lại ngay trên đơn rồi gửi tiếp */
   const [canVeMoi, setCanVeMoi] = useState(false);
+  /* BUG-066 vòng 2: máy chủ vừa từ chối mã Turnstile ở ô xác minh thêm / ô lấy vé mới (kịch bản
+     gốc: máy chủ không tới được Cloudflare, trình duyệt vẫn lấy được mã). Mở lại ô ở chế độ dự
+     phòng thay vì chỉ báo "chờ vài phút" — bấm gửi lại thì vòng lặp y hệt. Máy chủ vẫn quyết
+     định: phép dò của nó không thấy sự cố thì không cấp thử thách (409) và ô về chế độ thường */
+  const [xmtTuChoi, setXmtTuChoi] = useState(false);
+  const [loiXmt, setLoiXmt] = useState('');
+  const [veTuChoi, setVeTuChoi] = useState(false);
+  const [loiVe, setLoiVe] = useState('');
   /* Trọng tài P90: từ lúc tích ô tới lúc đơn đã gửi đi, ô GIỮ NGUYÊN và nút Gửi bị
      khoá — trước đây ô đóng ngay, bấm Gửi tay trong lúc chờ là hai lần gửi (lần
      sau bị chặn trùng, lần trước mất mã tra cứu + PIN). Đóng ô hay rời trang trong
@@ -282,6 +290,14 @@ export default function SendFeedbackPage() {
         const code = (err as { code?: string })?.code;
         if (code === 'DA_XEP_HANG') { clearDraft(); setDaXepHang((err as { maMo?: string }).maMo || ''); return; }
         if (code === 'CAN_XAC_MINH_THEM' && !xacMinhThem) { setCanXacMinhThem(true); return; }
+        /* Đã kèm mã mà máy chủ không nhận -> mở lại ô ở chế độ dự phòng (không có ô Turnstile tự
+           cấp mã, nên không tự lặp gửi: bà con phải bấm nút) */
+        if (code === 'XAC_MINH_THEM_KHONG_QUA' && xacMinhThem) {
+          setXmtTuChoi(true);
+          setLoiXmt(err instanceof Error ? err.message : '');
+          setCanXacMinhThem(true);
+          return;
+        }
         if (code === 'CAN_XAC_MINH' && !daLayVeMoi) { setCanVeMoi(true); return; }
         /* P134: đang bắt buộc xác minh số mà vé hết hạn (30 phút) / đổi số -> bỏ vé cũ,
            về lại bước liên hệ để xác minh lại; nội dung đã điền giữ nguyên */
@@ -305,6 +321,9 @@ export default function SendFeedbackPage() {
     clearDraft();
     setSubmission(null);
     setDaXepHang(null);
+    /* Đơn mới: bỏ cờ "máy chủ từ chối" của đơn trước (BUG-066 vòng 2) — hết sự cố thì ô
+       xác minh mở lại ở chế độ thường, không bắt bấm thêm một lần */
+    setXmtTuChoi(false); setLoiXmt(''); setVeTuChoi(false); setLoiVe('');
     setStep(1);
   };
 
@@ -454,18 +473,25 @@ export default function SendFeedbackPage() {
     {/* Ngoài Card: lớp phủ cố định không bị khung cha (transform) giữ lại */}
     {canXacMinhThem && (
       <XacMinhThem
-        onToken={(tk) => { setCanXacMinhThem(false); guiDon(tk); }}
-        onDong={() => setCanXacMinhThem(false)}
+        mayChuTuChoi={xmtTuChoi}
+        loi={loiXmt}
+        onKhongCanDuPhong={() => { setXmtTuChoi(false); setLoiXmt(''); }}
+        onToken={(tk) => { setCanXacMinhThem(false); setLoiXmt(''); guiDon(tk); }}
+        onDong={() => { setCanXacMinhThem(false); setLoiXmt(''); }}
       />
     )}
     {canVeMoi && (
       <XacMinhThem
         loai="het_ve"
         dangXuLy={dangLayVe}
+        mayChuTuChoi={veTuChoi}
+        loi={loiVe}
+        onKhongCanDuPhong={() => { setVeTuChoi(false); setLoiVe(''); }}
         onToken={async (tk) => {
           if (dangLayVe) return;
           huyLayVe.current = false;
           setDangLayVe(true);
+          setLoiVe('');
           try {
             await layVeMoi(tk);
             if (huyLayVe.current || !conMo.current) return;
@@ -474,13 +500,15 @@ export default function SendFeedbackPage() {
             guiDon(undefined, true);
           } catch (e) {
             if (huyLayVe.current || !conMo.current) return;
-            setCanVeMoi(false);
-            toast.error(e instanceof Error ? e.message : LOI_GUI_THAT_BAI, { duration: 10_000 });
+            /* BUG-066 vòng 2: giữ ô mở ở chế độ dự phòng, báo lý do ngay trong ô. Trước đây ô
+               đóng lại kèm lời báo — trong sự cố, bấm gửi lại là lặp y hệt */
+            setVeTuChoi(true);
+            setLoiVe(e instanceof Error ? e.message : LOI_GUI_THAT_BAI);
           } finally {
             if (conMo.current) setDangLayVe(false);
           }
         }}
-        onDong={() => { huyLayVe.current = true; setCanVeMoi(false); setDangLayVe(false); }}
+        onDong={() => { huyLayVe.current = true; setCanVeMoi(false); setDangLayVe(false); setLoiVe(''); }}
       />
     )}
     </>
