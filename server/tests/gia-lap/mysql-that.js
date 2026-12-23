@@ -36,9 +36,11 @@ async function congTrong() {
  * @param {object} [o]
  * @param {boolean} [o.binlog]  BUG-069: bật binlog như kho thuê (Viettel vDBS, Aiven…) — lúc đó
  *   tạo trigger/hàm bằng tài khoản không SUPER gặp ERROR 1419 nếu log_bin_trust_function_creators=OFF
+ * @param {string[]} [o.thamSoThem]  BUG-072: tham số mysqld chỉ đặt được lúc khởi động
+ *   (vd --innodb-rollback-on-timeout=ON — kho tự rollback CẢ giao dịch khi chờ khoá quá hạn)
  * @returns {Promise<null | { cong: number, ketNoi: () => Promise<any>, dong: () => Promise<void> }>}
  */
-export async function dungMysqlThat({ binlog = false } = {}) {
+export async function dungMysqlThat({ binlog = false, thamSoThem = [] } = {}) {
   const bin = timMysqld();
   if (!bin) return null;
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'mysql-bug068-'));
@@ -54,6 +56,7 @@ export async function dungMysqlThat({ binlog = false } = {}) {
     '--mysqlx=OFF', ...(binlog ? ['--log-bin=binlog', '--server-id=1'] : ['--skip-log-bin']), '--performance-schema=OFF', '--innodb-buffer-pool-size=32M',
     /* Mặc định UTC, không theo múi giờ của máy chạy test (B4); từng kịch bản tự đặt time_zone */
     '--default-time-zone=+00:00',
+    ...thamSoThem,
   ], { stdio: 'ignore' });
 
   const ketNoi = () => mysql.createConnection({ host: '127.0.0.1', port: cong, user: 'root', multipleStatements: true });

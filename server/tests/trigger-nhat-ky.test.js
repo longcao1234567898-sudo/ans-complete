@@ -320,6 +320,8 @@ function khoGia(loiTheoMau = []) {
         cau.push(sql);
         const m = loiTheoMau.find(([re]) => re.test(sql));
         if (m) throw Object.assign(new Error(m[1].message || 'loi'), m[1]);
+        /* BUG-072: phép dò đọc lại autocommit sau khi tắt — trả lời như kho thật đã tắt */
+        if (/^SELECT @@session\.autocommit\b/i.test(sql)) return [[{ ac: 0 }]];
         return [{ affectedRows: 1 }];
       };
       try { return await viec(q); } finally { daTra += 1; }
@@ -338,7 +340,9 @@ test('BUG-069 (kho giả): đủ bốn chặn -> ok; chạy trong giao dịch v�
   assert.equal(kq.ok, true, JSON.stringify(kq));
   assert.ok(p.cau.some((s) => /^(START TRANSACTION|BEGIN)/i.test(s)), p.cau.join('\n'));
   assert.match(p.cau.at(-1), /^ROLLBACK/i, 'câu cuối phải là ROLLBACK');
-  assert.ok(!p.cau.some((s) => /COMMIT/i.test(s)), 'không bao giờ COMMIT');
+  /* \b: "autocommit" (BUG-072) không phải câu COMMIT; mọi câu có từ COMMIT riêng vẫn bị bắt */
+  assert.ok(!p.cau.some((s) => /\bCOMMIT\b/i.test(s)), 'không bao giờ COMMIT');
+  assert.match(p.cau[0], /^SET SESSION autocommit = 0$/, 'BUG-072: câu đầu tiên phải tắt autocommit, trước mọi câu ghi');
 });
 
 test('BUG-069 (kho giả): lỗi khác "SIGNAL" (vd cú pháp, mất bảng) không được tính là đã chặn', async () => {
