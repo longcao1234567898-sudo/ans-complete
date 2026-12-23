@@ -323,12 +323,14 @@ Làm theo thứ tự:
 
 Làm theo **tài liệu kỹ thuật, Phần G**, từ G2 tới G6:
 
-1. Bizfly: tạo bucket **riêng tư**, chọn **thành phố khác** với máy Viettel; tạo khoá truy cập.
+1. Bizfly: tạo bucket **riêng tư**, chọn **thành phố khác** với máy Viettel; bật **phiên bản** và **luật
+   vòng đời**; tạo **hai** khoá — **khoá ghi** cho máy Viettel, **khoá đọc** cho máy cơ quan (G2 bước 1).
 2. Tạo **tài khoản chỉ đọc** cho sao lưu (G2 bước 2 — `IP-MAY-CHU` là địa chỉ **riêng** ở chặng 1,
    giống tài khoản ứng dụng).
 3. **Trên máy tính cơ quan** (không phải máy Viettel): tạo cặp khoá mã hoá; **khoá mở chép ra 2 USB,
    cất cùng ba khoá**.
-4. Trên máy Viettel: các tệp cấu hình, tệp lệnh, chạy thử bằng tay (G3) → thấy `OK hop-thu-...`.
+4. Trên máy Viettel: các tệp cấu hình, tệp lệnh, chạy thử bằng tay (G3) → thấy `OK hop-thu-...`;
+   tệp lệnh kiểm khoá ghi ra `DAT`; kiểm ghi đè ra hai dòng (G3).
    Trong tệp `sao-luu.cnf`: `host` = `DIA-CHI-KHO`; chặng 6 kiểm 1 ra **Không** mã hoá thì **xoá hai
    dòng** `ssl-ca=` và `ssl-mode=`.
 5. Bật chạy tự động (G4).

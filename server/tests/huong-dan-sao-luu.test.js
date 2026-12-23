@@ -3,10 +3,12 @@
  *
  * Người cài chép NGUYÊN khối lệnh trong tài liệu. Những điều dưới đây đã chạy thử
  * thật (MySQL 8.0, 2026-10-20) và phải còn nguyên mỗi khi ai sửa tài liệu:
- *   · Chữ trần không chạm đĩa: dump -> nén -> mã hoá -> tải lên trong MỘT đường ống,
- *     có pipefail để hỏng ở khâu nào cũng biết.
- *   · Tải lên dưới tên tạm, chỉ đổi tên khi thành công — đã thử sai mật khẩu: không
- *     để lại tệp cụt trông như bản sao lưu.
+ *   · Chữ trần không chạm đĩa: dump -> nén -> mã hoá trong MỘT đường ống, có pipefail để
+ *     hỏng ở khâu nào cũng biết; chỉ bản đã mã hoá được ghi tạm rồi mới tải lên (BUG-070).
+ *   · Không để lại tệp cụt trông như bản sao lưu — đã thử sai mật khẩu. Từ BUG-070 làm
+ *     bằng cách mã hoá TRỌN VẸN vào tệp tạm trên máy rồi mới tải (kho S3 chỉ tạo đối tượng
+ *     khi nhận đủ), thay cho "tên tạm rồi đổi tên" — cách cũ cần quyền xoá trên kho.
+ *     Kiểm bằng cách chạy thật: tests/sao-luu-khoa-chi-ghi.test.js.
  *   · Tài khoản sao lưu PHẢI có SHOW_ROUTINE — thiếu thì mysqldump lặng lẽ bỏ hết
  *     thủ tục mà vẫn báo thành công (đã gặp: 4 thủ tục -> 0).
  *   · Diễn tập khôi phục so cả số thủ tục, không chỉ số bảng.
@@ -38,21 +40,20 @@ test('tệp lệnh sao lưu đúng cú pháp bash', async () => {
   execFileSync('bash', ['-n', tep]);
 });
 
-test('một đường ống dump -> nén -> mã hoá -> tải lên, có pipefail, không tệp trung gian', async () => {
+test('một đường ống dump -> nén -> mã hoá, có pipefail, không tệp chữ trần trung gian', async () => {
   const s = await tepLenh();
   assert.match(s, /set -euo pipefail/);
-  assert.match(s, /mysqldump[\s\S]*?\|\s*gzip[^|]*\|\s*age -r "\$AGE_RECIPIENT"\s*\|\s*rclone rcat/);
+  // BUG-070: đường ống dừng ở age > tệp tạm (đã mã hoá); tải lên là bước riêng
+  assert.match(s, /mysqldump[\s\S]*?\|\s*gzip[^|]*\|\s*age -r "\$AGE_RECIPIENT"\s*>\s*"\$TAM"/);
   assert.doesNotMatch(s, /mysqldump[^|]*>\s*\S/, 'không ghi bản sao chữ trần ra tệp');
   assert.match(s, /--defaults-extra-file=/, 'mật khẩu CSDL nằm trong tệp, không trên dòng lệnh');
   assert.doesNotMatch(s, /\s-p\S|--password=/);
 });
 
-test('tải lên dưới tên tạm, hỏng thì xoá, chỉ đổi tên khi thành công', async () => {
+test('tải lên chỉ sau khi mã hoá trọn vẹn, không cần quyền xoá trên kho (BUG-070)', async () => {
   const s = await tepLenh();
-  assert.match(s, /rclone rcat "\$RCLONE_DICH\/\$TEN\.dang-tai"/);
-  assert.match(s, /rclone deletefile "\$RCLONE_DICH\/\$TEN\.dang-tai"/);
-  assert.match(s, /rclone moveto "\$RCLONE_DICH\/\$TEN\.dang-tai" "\$RCLONE_DICH\/\$TEN"/);
-  assert.match(s, /--include "hop-thu-\*\.sql\.gz\.age"/, 'chỉ xoá bản sao cũ, không đụng tệp khác trong kho');
+  assert.match(s, /rclone copyto --no-check-dest --s3-no-check-bucket --s3-no-head "\$TAM" "\$RCLONE_DICH\/\$TEN"/);
+  assert.doesNotMatch(s, /dang-tai|rclone (rcat|moveto|deletefile|delete)\b/);
 });
 
 test('tài khoản sao lưu chỉ đọc, có SHOW_ROUTINE; diễn tập khôi phục so cả thủ tục', async () => {

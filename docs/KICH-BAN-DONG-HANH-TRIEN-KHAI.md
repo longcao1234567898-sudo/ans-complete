@@ -379,6 +379,7 @@ tính cơ quan (tạo khoá mã hoá bản sao), 2 USB.
 - [ ] Nhật ký hai máy chủ **hết** dòng đỏ về MySQL.
 - [ ] `sao_luu` chỉ có quyền đọc + `SHOW_ROUTINE`, gắn `IP-MAY-CHU` (không phải `%`).
 - [ ] Chạy tay G3 in `OK hop-thu-….sql.gz.age`; `systemctl list-timers | grep sao-luu` có dòng.
+- [ ] `hop-thu-kiem-khoa-ghi.sh` in `DAT`; kiểm ghi đè ở G3 ra hai dòng.
 - [ ] Đã xoá bản sao trên máy (`shred`, C3 bước 8).
 
 **Dừng lại nếu:** Kiểm 3 không bật được; Kiểm 1b ra chứng chỉ tự sinh (`…Auto_Generated`); xem
@@ -394,7 +395,10 @@ systemctl disable --now hop-thu-sao-luu.timer      # kho sắp trống — để
 mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS -e "DROP DATABASE hop_thu_an_ninh_so"
 ```
 
-Rồi xoá các tệp sao lưu chạy thử trên Bizfly (bucket, khoá giữ nguyên). Tài khoản
+Bản sao chạy thử trên Bizfly: khoá trên máy Viettel không xoá được — đúng thiết kế (G2). Để luật vòng
+đời tự xoá sau 30 ngày (đó là bản mã hoá, khoá mở ở USB). Cần xoá sớm hơn thì xoá từ máy cơ quan bằng
+khoá quản trị (G2, phương án không có luật vòng đời), nhớ xoá cả các phiên bản cũ; có Object Lock thì
+không ai xoá được trước hạn. Bucket, khoá giữ nguyên. Tài khoản
 `hop_thu_ung_dung`, `sao_luu` và tệp `.env` giữ nguyên — ngày bật dùng tiếp.
 
 ---
