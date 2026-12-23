@@ -144,12 +144,15 @@ test('cùng số, gửi lần 2 KHÔNG kèm mã: chặn cứng theo số trướ
   assert.equal(soLanHoiCloudflare, 0);
 });
 
-test('trần cứng theo mạng: đã có 20 tin trong giờ thì xác minh thêm cũng không mở', { skip: BO_QUA }, async () => {
+/* BUG-071 (hướng người vận hành chọn): trần theo mạng không còn chặn hẳn — dưới CGNAT nó chặn
+   người thật. Chạm trần thì vẫn đòi xác minh thêm; chặn hẳn chỉ ở trần lũ
+   (tests/tran-mang-xac-minh-them.test.js). Hai test dưới đây trước kia khẳng định "chặn hẳn". */
+test('trần theo mạng (BUG-071): đã có 20 tin trong giờ thì vẫn đòi xác minh thêm, qua được thì gửi được', { skip: BO_QUA }, async () => {
   const ip = ipMoi();
   chenTinCu(ip, 20);
+  assert.equal((await gui(ip, donCoTen(0))).body?.code, 'CAN_XAC_MINH_THEM');
   const r = await gui(ip, donCoTen(0), { xacMinhThem: capMa() });
-  assert.equal(r.status, 429);
-  assert.notEqual(r.body?.code, 'CAN_XAC_MINH_THEM');
+  assert.equal(r.status, 201, JSON.stringify(r.body));
 });
 
 test('dưới trần (6 tin trong giờ, quá ngưỡng 5): xác minh thêm thì gửi được', { skip: BO_QUA }, async () => {
@@ -167,12 +170,11 @@ test('ẩn danh: quá 2 tin/ngày trên mạng chung thì xác minh thêm (ngư�
   assert.equal((await gui(ip, donAnDanh(0), { xacMinhThem: capMa() })).status, 201);
 });
 
-test('ẩn danh: trần cứng 6 tin/ngày trên một mạng', { skip: BO_QUA }, async () => {
+test('ẩn danh (BUG-071): 6 tin/ngày trên một mạng không còn chặn hẳn — xác minh thêm thì gửi được', { skip: BO_QUA }, async () => {
   const ip = ipMoi();
   chenTinCu(ip, 6, { anDanh: true });
   const r = await gui(ip, donAnDanh(1), { xacMinhThem: capMa() });
-  assert.equal(r.status, 429);
-  assert.notEqual(r.body?.code, 'CAN_XAC_MINH_THEM');
+  assert.equal(r.status, 201, JSON.stringify(r.body));
 });
 
 test('gửi bình thường (chưa vượt ngưỡng) không phải xác minh thêm, không hỏi Cloudflare', { skip: BO_QUA }, async () => {
@@ -207,11 +209,12 @@ test('chưa bật Turnstile: vẫn đếm GỘP "cùng mạng hoặc cùng số"
   assert.equal(r.status, 429, `3 tin cùng mạng + 3 tin cùng số là 6 > 5: ${JSON.stringify(r.body)}`);
 });
 
-test('trần cứng: lời báo nói đúng trần (20 tin/giờ), không dẫn sai về ngưỡng mềm', { skip: BO_QUA }, async () => {
+test('trần (BUG-071): ở 20 tin/giờ lời báo dẫn tới bước xác minh thêm và nhắc 113', { skip: BO_QUA }, async () => {
   const ip = ipMoi();
   chenTinCu(ip, 20);
-  const r = await gui(ip, donCoTen(0), { xacMinhThem: capMa() });
-  assert.match(r.body?.error ?? '', /20/);
+  const r = await gui(ip, donCoTen(0));
+  assert.match(r.body?.error ?? '', /xác minh/);
+  assert.match(r.body?.error ?? '', /113/);
 });
 
 test('gọi Cloudflare TRƯỚC khi giữ chỗ — không khoá cả mạng chung trong lúc chờ Cloudflare (tới 8 giây)', async () => {

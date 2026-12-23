@@ -130,6 +130,7 @@ export const NHOM_NHAT_KY = Object.freeze([
     ten: 'Cảnh báo của hệ thống',
     hanhDong: {
       canh_bao_dot_bien: 'Cảnh báo số đơn đột biến theo địa bàn',
+      cham_tran_mang: 'Mạng chung chạm trần gửi tin — số lượt trong ngày (BUG-071)',
     },
   },
   {

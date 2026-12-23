@@ -55,7 +55,7 @@ export const HAN_THU_THACH_GIAY = 10 * 60;
 export const HAN_VE_DU_PHONG_PHUT = 30;          // vé thường: 6 giờ (lib/cong-vao.js)
 export const VE_MOI_MANG_GIO = 6;                // đường thường: 30 lượt xác minh / 15 phút / mạng
 export const LUOT_MOI_VE = 3;
-export const LUOT_MOI_MANG_GIO = 10;             // đường thường: trần cứng 20 tin / giờ / mạng
+export const LUOT_MOI_MANG_GIO = 10;             // đường thường: trần lũ 120 tin / giờ / mạng (BUG-071)
 const DO_DAI_LOI_GIAI_TOI_DA = 16;
 const DO_DAI_THU_THACH_TOI_DA = 1024;
 
