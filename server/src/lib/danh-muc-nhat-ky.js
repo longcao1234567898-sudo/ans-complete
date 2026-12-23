@@ -62,6 +62,7 @@ export const NHOM_NHAT_KY = Object.freeze([
       mark_spam: 'Đánh dấu tin rác',
       chat_message: 'Nhắn tin cho người báo',
       kiosk_submit: 'Nhập hộ tại trụ sở',
+      kiosk_bat_dau: 'Nhập hộ tại trụ sở — bắt đầu lưu',
       ack_incident_group: 'Đánh dấu đã xem nhóm sự kiện',
       erase_identity: 'Xoá danh tính theo yêu cầu của người dân',
       trich_chu_tep: 'Yêu cầu trích chữ tệp đính kèm (OCR)',

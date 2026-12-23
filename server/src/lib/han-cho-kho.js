@@ -44,8 +44,8 @@
  *     lại mà yêu cầu web vẫn 503 tới 10 phút (trọng tài phiên FIX BUG-065 dựng được).
  *   · Cắt ở phía máy ứng dụng không dừng được câu đang chạy trong kho: kho chậm vì
  *     khoá thì câu đó vẫn chạy tới khi xong hoặc innodb_lock_wait_timeout. Câu INSERT
- *     bị cắt có thể ĐÃ ghi — lần gửi lại cùng mã lần gửi được nhận ra (lib/lan-gui.js),
- *     không thành đơn thứ hai. Không gửi KILL QUERY: cần thêm một kết nối đúng lúc kho
+ *     bị cắt có thể ĐÃ ghi — lần gửi lại cùng mã lần gửi được nhận ra (lib/lan-gui.js;
+ *     ki-ốt cán bộ: routes/admin/kiosk.js, BUG-067), không thành đơn thứ hai. Không gửi KILL QUERY: cần thêm một kết nối đúng lúc kho
  *     đang có chuyện, và thêm một lối để câu lệnh quản trị chạy từ máy ứng dụng.
  *   · Không thêm biến môi trường: con số sai dạng trong .env không thể làm hạn chờ
  *     lặng lẽ thành 0 hay vô hạn (luật 1). Muốn đổi thì sửa hằng số ở đây, có review.
@@ -105,14 +105,14 @@ const nguCanh = new AsyncLocalStorage();
  */
 export function hanChoKho() {
   return function hanChoKhoMiddleware(_req, res, next) {
-    const so = { lau: false, xong: false, dangCho: 0, moc: 0, daCho: 0, khoLoi: false };
+    const so = { lau: false, xong: false, dangCho: 0, moc: 0, daCho: 0, khoLoi: false, cauRieng: false };
     /* Đã trả lời xong thì việc còn chạy tiếp (ghi nhật ký, dọn dẹp) thuộc về nền.
        CHỈ 'finish', không 'close': người gọi tự ngắt kết nối giữa chừng mà được chuyển
        sang hạn nền thì gửi rồi ngắt ngay là cách giữ kết nối kho lâu gấp nhiều lần. */
     res.on('finish', () => { so.xong = true; });
     const jsonGoc = res.json;
     res.json = function json(than) {
-      if (so.khoLoi && res.statusCode >= 500) {
+      if (so.khoLoi && res.statusCode >= 500 && !so.cauRieng) {
         res.statusCode = 503;
         res.set('Retry-After', GIAY_THU_LAI);
         return jsonGoc.call(this, { error: CAU_KHO_TAM_NGUNG, code: MA_KHO_TAM_NGUNG });
@@ -130,13 +130,21 @@ export function choKhoLau(_req, _res, next) {
   next();
 }
 
-/** errorHandler dùng: trả 503 cố định cho lỗi kho tạm ngưng */
-export function traLoiKhoTamNgung(res) {
+/**
+ * Trả 503 cho lỗi kho tạm ngưng. Không đối số: câu cố định cho người dân (errorHandler dùng).
+ * `rieng` = { error, code, ... } CỐ ĐỊNH do route đặt (không ghép err.message): cho đường mà
+ * "thử lại sau" là lời khuyên SAI — ki-ốt cán bộ (BUG-067): câu ghi bị cắt có thể ĐÃ ghi,
+ * nhập lại thành đơn mới là ra đơn thứ hai. Câu riêng không bị bộ đổi 5xx ở trên đè lại.
+ */
+export function traLoiKhoTamNgung(res, rieng = null) {
   res.status(503);
   res.set?.('Retry-After', GIAY_THU_LAI);
   const so = nguCanh.getStore();
-  if (so) so.khoLoi = true;
-  return res.json({ error: CAU_KHO_TAM_NGUNG, code: MA_KHO_TAM_NGUNG });
+  if (so) {
+    so.khoLoi = true;
+    if (rieng) so.cauRieng = true;
+  }
+  return res.json(rieng || { error: CAU_KHO_TAM_NGUNG, code: MA_KHO_TAM_NGUNG });
 }
 
 /* Express 4 bỏ mặc promise bị từ chối của route async: lỗi không tới errorHandler, tiến
