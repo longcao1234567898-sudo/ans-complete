@@ -99,6 +99,11 @@ mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v41.sql           #    B
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v42.sql           #    Lãnh đạo đổi kênh gửi mã xác minh số (Zalo / SMS) và trần tin/ngày (P136), số trực ban, giờ làm việc, đường dẫn Zalo / Facebook / web (P150, ADR-011) trên trang cán bộ — bảng cau_hinh; chạy lúc nào cũng được, chưa chạy thì gửi mã theo biến môi trường và trang người dân dùng thông tin gốc như cũ
 mysql -u root -p hop_thu_an_ninh_so < database/nang_cap_v43.sql           #    Danh bạ cảnh sát khu vực từng khu phố do lãnh đạo nhập, hiện ở trang Giới thiệu (P151, ADR-011) — bảng canh_sat_khu_vuc; chạy lúc nào cũng được, chưa chạy thì trang Giới thiệu không hiện mục này; cần quyền REFERENCES
 ```
+**Kiểm trigger sau khi import (BUG-069):** kho bật binlog mà tài khoản chạy tệp không có `SUPER` thì
+câu tạo trigger báo `ERROR 1419` và tệp dừng ở đó — bật `log_bin_trust_function_creators = 1` trước
+([HUONG-DAN-TRIEN-KHAI.md](docs/HUONG-DAN-TRIEN-KHAI.md) C2 Kiểm 3). Câu kiểm ở C3 bước 6a phải ra 4
+trigger nhật ký; thiếu thì máy chủ cán bộ từ chối chạy — chạy `database/tao_lai_trigger_nhat_ky.sql`.
+
 **Máy chạy thật (cài mới):** tệp nền có sẵn 4 hồ sơ mẫu `DEMO01`–`DEMO04` (tên giả) cho máy thử. Cài xong thì xoá:
 `mysql -u root -p hop_thu_an_ninh_so < database/xoa_ho_so_mau.sql` — chỉ xoá đúng hồ sơ mẫu, không đụng hồ sơ thật (ND-085).
 

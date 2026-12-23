@@ -59,6 +59,8 @@ before(async () => {
     CREATE TABLE staff_activity_logs (id BIGINT PRIMARY KEY AUTO_INCREMENT, staff_id INT NOT NULL,
       action VARCHAR(50) NOT NULL, target_type VARCHAR(50), target_id BIGINT, details JSON,
       ip_address VARCHAR(45), created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE ghi_chu_noi_bo (id BIGINT PRIMARY KEY AUTO_INCREMENT, submission_id BIGINT NOT NULL,
+      staff_id INT NOT NULL, noi_dung TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
     INSERT INTO staff VALUES (1, 'lanhdao', 'Lãnh đạo thử', 'admin', TRUE);
     INSERT INTO categories (id, code, name) VALUES (1, 'an_ninh', 'An ninh');
   `);
@@ -217,8 +219,22 @@ const DIEM_KHOI_DONG = [
 ];
 const DONG_DO_GIO = (s) => s.split('\n').some((d) => d.includes('🔴') && /(đồng hồ|múi giờ)/i.test(d));
 
+/* BUG-069: máy chủ cán bộ từ chối chạy nếu kho thiếu bốn trigger nhật ký chỉ ghi thêm. Kho
+   tối giản của tệp này không giữ trigger thường trực (test A3 ở trên xoá staff_activity_logs
+   giữa các kịch bản) — gắn đúng bốn câu của database/ ngay trước mỗi lần khởi động. */
+async function datTriggerNhatKy() {
+  for (const tep of ['nang_cap_v27.sql', 'nang_cap_v28.sql']) {
+    const sql = fs.readFileSync(path.join(THU_MUC_SERVER, '..', 'database', tep), 'utf8');
+    for (const m of sql.matchAll(/CREATE TRIGGER (trg_(?:nhat_ky|ghi_chu)_khong_(?:sua|xoa))\b[^;]*;/g)) {
+      await chayLenh(`DROP TRIGGER IF EXISTS ${m[1]}`);
+      await chayLenh(m[0]);
+    }
+  }
+}
+
 /** Chạy một điểm khởi động; trả { thoat, ra } khi tiến trình tự thoát hoặc sau khi đã nghe cổng + chờ thêm */
-function khoiDong(tep, tz, them = {}, { choThemMs = 2500, hanMs = 30_000 } = {}) {
+async function khoiDong(tep, tz, them = {}, { choThemMs = 2500, hanMs = 30_000 } = {}) {
+  await datTriggerNhatKy();
   return new Promise((ok) => {
     const p = spawn(process.execPath, ['--import', HOOK, tep], {
       cwd: THU_MUC_SERVER,

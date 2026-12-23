@@ -22,6 +22,7 @@ import { loadBannedWords } from './lib/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { ganHanChoKho } from './lib/han-cho-kho.js';
 import { batKiemGioKho, chanKhiChuaKiemGio } from './lib/gio-vn.js';
+import { batKiemTriggerNhatKy, chanKhiChuaKiemTrigger } from './lib/trigger-nhat-ky.js';
 import authRouter from './routes/auth.js';
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
@@ -125,6 +126,8 @@ app.use(chanTheoIpPhanCanBo(layIpThat));
 /* BUG-068: chưa kiểm xong giờ kho (kho lên sau máy chủ) -> phần cán bộ trả 503. Phần công
    dân (gửi tin) không chặn — như máy chủ công khai, kênh nhận tin không tắt vì lỗi giờ. */
 app.use(['/api/auth', '/api/admin'], chanKhiChuaKiemGio);
+/* BUG-069: chưa kiểm xong trigger nhật ký chỉ ghi thêm -> phần cán bộ trả 503 */
+app.use(['/api/auth', '/api/admin'], chanKhiChuaKiemTrigger);
 /* Đọc thân yêu cầu SAU giới hạn lượt chung và chặn IP phần cán bộ, TRƯỚC mọi route (BUG-048) */
 ganDocThan(app);
 
@@ -227,6 +230,9 @@ async function start() {
   /* BUG-068: đồng hồ / múi giờ kho sai thì hạn xử lý và "quá hạn" sai — máy chủ này phục
      vụ cả cán bộ nên TỪ CHỐI chạy (luật 1). Kho chưa lên: tự kiểm lại tới khi kho trả lời. */
   await batKiemGioKho(pool, { ten: 'máy chủ gộp', tuChoi: true });
+  /* BUG-069: trigger nhật ký chỉ ghi thêm (ADR-003) thiếu hoặc không còn chặn -> máy chủ này
+     phục vụ cả cán bộ nên TỪ CHỐI chạy (luật 1). Kho chưa lên: tự kiểm lại tới khi trả lời. */
+  await batKiemTriggerNhatKy(pool, { ten: 'máy chủ gộp', tuChoi: true });
   app.listen(PORT, diaChiNghe(), () => {
   console.log(moTaCheDoEmail());
   console.log(moTaXacMinhSdt());

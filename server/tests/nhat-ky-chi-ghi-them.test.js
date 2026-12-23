@@ -47,7 +47,19 @@ test('quét: không mã nào trong máy chủ sửa, xoá hay làm rỗng nhật
       if (d.isDirectory()) { await duyet(u); continue; }
       if (!d.name.endsWith('.js')) continue;
       const nguon = await readFile(u, 'utf8');
-      if (/(UPDATE|DELETE\s+FROM|TRUNCATE(\s+TABLE)?)\s+staff_activity_logs/i.test(nguon)) sai.push(u.pathname.split('/src/')[1]);
+      const tep = u.pathname.split('/src/')[1];
+      /* Ngoại lệ DUY NHẤT (BUG-069): phép kiểm trigger lúc khởi động THỬ sửa / xoá dòng nó vừa
+         ghi trong một giao dịch luôn ROLLBACK, để xem kho có chặn không. Chỉ được nhắm đúng dòng
+         thử (WHERE id = ?), không COMMIT, và đi qua kết nối riêng có hạn chờ (pool.chayRieng). */
+      if (tep === 'lib/trigger-nhat-ky.js') {
+        const cau = nguon.match(/(UPDATE|DELETE\s+FROM|TRUNCATE(\s+TABLE)?)\s+staff_activity_logs[^"]*/gi) || [];
+        assert.ok(cau.length > 0 && cau.every((c) => /WHERE id = \?$/.test(c)), `${tep}: ${cau.join(' | ')}`);
+        assert.doesNotMatch(nguon, /['"`]\s*COMMIT/i, 'không bao giờ gửi câu COMMIT');
+        assert.match(nguon, /q\('ROLLBACK'\)/);
+        assert.match(nguon, /pool\.chayRieng\(/);
+        continue;
+      }
+      if (/(UPDATE|DELETE\s+FROM|TRUNCATE(\s+TABLE)?)\s+staff_activity_logs/i.test(nguon)) sai.push(tep);
     }
   };
   await duyet(new URL('../src/', import.meta.url));

@@ -177,7 +177,9 @@ test('B7: truy vấn bị cắt -> kết nối bị HUỶ (kho hoàn tác giao d
   for (const tep of fs.readdirSync(new URL('../src/', import.meta.url), { recursive: true })) {
     /* Chỗ DUY NHẤT được lấy kết nối riêng là chính lớp hạn chờ */
     if (!String(tep).endsWith('.js') || String(tep) === 'lib/han-cho-kho.js') continue;
-    assert.doesNotMatch(doc(tep), /beginTransaction|START TRANSACTION|\.getConnection\(/, tep);
+    assert.doesNotMatch(doc(tep), /beginTransaction|\.getConnection\(/, tep);
+    /* Giao dịch nhiều câu chỉ được chạy qua pool.chayRieng (BUG-069) — có hạn chờ từng câu */
+    if (/START TRANSACTION/.test(doc(tep))) assert.match(doc(tep), /pool\.chayRieng\(/, tep);
   }
 });
 

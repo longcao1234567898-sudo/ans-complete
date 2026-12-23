@@ -32,8 +32,13 @@ async function congTrong() {
   });
 }
 
-/** @returns {Promise<null | { cong: number, ketNoi: () => Promise<any>, dong: () => Promise<void> }>} */
-export async function dungMysqlThat() {
+/**
+ * @param {object} [o]
+ * @param {boolean} [o.binlog]  BUG-069: bật binlog như kho thuê (Viettel vDBS, Aiven…) — lúc đó
+ *   tạo trigger/hàm bằng tài khoản không SUPER gặp ERROR 1419 nếu log_bin_trust_function_creators=OFF
+ * @returns {Promise<null | { cong: number, ketNoi: () => Promise<any>, dong: () => Promise<void> }>}
+ */
+export async function dungMysqlThat({ binlog = false } = {}) {
   const bin = timMysqld();
   if (!bin) return null;
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'mysql-bug068-'));
@@ -46,7 +51,7 @@ export async function dungMysqlThat() {
   const tienTrinh = spawn(bin, [
     ...chung, `--port=${cong}`, '--bind-address=127.0.0.1', `--socket=${path.join(thuMuc, 's.sock')}`,
     `--pid-file=${path.join(thuMuc, 'm.pid')}`, `--log-error=${path.join(thuMuc, 'loi.log')}`,
-    '--mysqlx=OFF', '--skip-log-bin', '--performance-schema=OFF', '--innodb-buffer-pool-size=32M',
+    '--mysqlx=OFF', ...(binlog ? ['--log-bin=binlog', '--server-id=1'] : ['--skip-log-bin']), '--performance-schema=OFF', '--innodb-buffer-pool-size=32M',
     /* Mặc định UTC, không theo múi giờ của máy chạy test (B4); từng kịch bản tự đặt time_zone */
     '--default-time-zone=+00:00',
   ], { stdio: 'ignore' });
