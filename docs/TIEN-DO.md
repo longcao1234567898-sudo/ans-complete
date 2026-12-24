@@ -176,6 +176,7 @@ và [`/ket-thuc-phien`](../.claude/commands/ket-thuc-phien.md). Quy trình: [QUY
 | P189 | 2026-12-24 | `FIX` | BUG-082 | **CHỜ RETEST** | `ea25341` | commit cùng dòng này | Nhánh `claude/fix-bug-082` (dựng trên `claude/retest-bug-073`). Chi tiết chỉ ở `buglogs/` (luật 10). Ghi ND-166, ND-167. **Chưa retest độc lập** — mở phiên mới `/phien-retest BUG-082`. |
 | P190 | 2026-12-24 | `RETEST` | BUG-082: kiểm chứng độc lập (mức Mạnh) bản vá `ea25341` (nhánh `claude/fix-bug-082`) | **XONG** | — | commit cùng dòng này | **Kết luận:** BUG-082 `Fixed`. Đề xuất hai mã BUG mới (từ ND-166, ND-167; có từ trước, không do bản vá sinh ra) — chờ phiên điều phối cấp. Đề nghị gộp PR của bản vá cùng đợt PR #21. Chi tiết chỉ ở `buglogs/` (luật 10). Nhánh `claude/retest-bug-082`. |
 | P196 | 2026-12-24 | `FIX` | BUG-083 | **CHỜ RETEST** | `288bbb5` | commit cùng dòng này | Nhánh `claude/fix-bug-083` (dựng trên `claude/retest-bug-082`, PR #22; gộp sau #22). Chi tiết chỉ ở `buglogs/` (luật 10). Ghi ND-175. **Chưa retest độc lập** — mở phiên mới `/phien-retest BUG-083`. |
+| P197 | 2026-12-24 | `RETEST` | BUG-083: kiểm chứng độc lập (mức Mạnh) bản vá `288bbb5` (nhánh `claude/fix-bug-083`) | **XONG** | — | commit cùng dòng này | **Kết luận:** BUG-083 `Fixed`. Có việc theo sau (thêm test canh; thứ tự triển khai) — chi tiết chỉ ở `buglogs/` (luật 10). Không đề xuất BUG mới. |
 <!--
 Dòng mẫu để copy:
 | P01 | 2026-09-11 | KHAO-SAT | Kiểm kê 48 endpoint, điền hết dấu ? trong bảng phân quyền | ĐANG CHẠY | abc1234 | | |
