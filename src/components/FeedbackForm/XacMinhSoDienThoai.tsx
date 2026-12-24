@@ -28,6 +28,7 @@ import { CheckCircle2, Loader2, Send, Smartphone } from 'lucide-react';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import type { KhoaChu } from '../../i18n/chu';
 import { guiMaSdt, trangThaiXacMinhSdt, xacNhanMaSdt } from '../../services/feedbackService';
+import { khoaCauNguoiGui, tinhNutXacMinh } from '../../utils/nutXacMinhSdt';
 
 interface Props {
   soDienThoai: string;
@@ -117,6 +118,14 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     );
   }
 
+  /* BUG-074: lời hứa trang đã hiện = đang hiện, HOẶC đã hiện trước đó trong tab. Tin chờ
+     (ADR-008) có thể tạo ở lượt mở trang trước — không biết khi đó trang hứa gì -> coi như ĐÃ
+     HỨA (cùng quy tắc máy chủ áp cho yêu cầu thiếu trường) */
+  const huaDaHien = !!trongTinCho || daHuaTrungTinh || !!tt.tenGuiTrungTinh;
+  /* Nút nào đi kênh nào, nút nào mang cảnh báo, câu đầu ô nói gì — utils/nutXacMinhSdt.ts */
+  const { canXacNhan, kenhMacDinh, kenhDuPhong, kenhGuiLai, nutDauCanXacNhan, coSms, smsCanXacNhan, guiLaiCanXacNhan, huaTrungTinh } =
+    tinhNutXacMinh(tt, { kenhDaGui, duPhong, huaDaHien });
+
   /* Luôn gửi ĐÚNG kênh trang đang hiện (/security-review P135+P136): máy chủ không tự đổi sang
      kênh khác với điều đã nói cho bà con (vd "người gửi là Verify"). Lãnh đạo vừa đổi kênh thì
      máy chủ trả KENH_CHUA_MO -> hỏi lại trạng thái, bà con bấm gửi lại */
@@ -174,30 +183,6 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     }
   }
 
-  /* BUG-074: lời hứa trang đã hiện = đang hiện, HOẶC đã hiện trước đó trong tab. Tin chờ
-     (ADR-008) có thể tạo ở lượt mở trang trước — không biết khi đó trang hứa gì -> coi như ĐÃ
-     HỨA (cùng quy tắc máy chủ áp cho yêu cầu thiếu trường) */
-  const huaDaHien = !!trongTinCho || daHuaTrungTinh || !!tt.tenGuiTrungTinh;
-  /* BUG-064: xét TỪNG kênh theo máy chủ báo, không suy từ kênh đầu */
-  function canXacNhan(k: string) {
-    return huaDaHien && (tt?.kenhHienTen ?? []).includes(k);
-  }
-  /* BUG-073: máy chủ có kênh trung tính -> kênh hiện tên chỉ là dự phòng: nút đầu và "Gửi lại"
-     đi kênh trung tính; nút kênh hiện tên chỉ hiện sau khi máy chủ báo kênh trung tính lỗi */
-  const chiDuPhong = !!tt.hienTenChiDuPhong;
-  const laHienTen = (k: string) => (tt.kenhHienTen ?? []).includes(k);
-  const kenhMacDinh = (chiDuPhong && tt.kenh.find((k) => !laHienTen(k))) || tt.kenh[0];
-  const kenhDuPhong = chiDuPhong && duPhong ? tt.kenh.find(laHienTen) : undefined;
-  const kenhGuiLai = chiDuPhong && kenhDaGui && laHienTen(kenhDaGui) ? kenhMacDinh : kenhDaGui;
-  /* BUG-074: kênh mặc định cũng có thể vừa đổi sang kênh hiện tên -> cảnh báo ngay tại nút đầu */
-  const nutDauCanXacNhan = canXacNhan(kenhMacDinh);
-  const coSms = tt.kenh.includes('sms') && kenhDaGui !== 'sms' && !(chiDuPhong && laHienTen('sms'));
-  const smsCanXacNhan = canXacNhan('sms');
-  const guiLaiCanXacNhan = !!kenhGuiLai && canXacNhan(kenhGuiLai);
-  /* Câu "người gửi Verify" chỉ đúng khi mã đi qua kênh trung tính — đã gửi qua kênh hiện
-     tên thì quay về câu cảnh báo tên đơn vị */
-  const huaTrungTinh = !!tt.tenGuiTrungTinh && !guiLaiCanXacNhan && !nutDauCanXacNhan;
-
   /* BUG-073: nút gửi qua kênh hiện tên — chỉ sau khi kênh trung tính báo lỗi, luôn kèm cảnh báo
      của BUG-064 ngay tại nút, gửi kèm xác nhận */
   function nutDuPhong() {
@@ -232,7 +217,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           {/* Nội dung tin trung tính, nhưng TÊN NGƯỜI GỬI (Zalo OA, tên thương hiệu SMS)
               là của đơn vị — hiện trên màn hình khoá. Người dân phải biết trước (trọng tài P89).
               Bắt buộc thì không còn "bỏ qua bước này" — chỉ đường ẩn danh / 113 */}
-          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(huaTrungTinh ? 'xms.tenNguoiGuiVerify' : trongTinCho ? 'xms.tenNguoiGuiTinCho' : tt.batBuoc ? 'xms.tenNguoiGuiBatBuoc' : 'xms.tenNguoiGui')}</p>
+          <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{t(khoaCauNguoiGui({ huaTrungTinh }, { trongTinCho, batBuoc: tt.batBuoc }))}</p>
         </div>
       </div>
 

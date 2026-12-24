@@ -186,7 +186,10 @@ const goc = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const doc = (p) => fs.readFileSync(path.join(goc, p), 'utf8');
 
 test('A1/A5/A6: giao diện — nút qua kênh hiện tên mang cảnh báo, gửi kèm xác nhận; gửi lại cũng vậy; tin chờ dùng chung ô', () => {
-  const o = doc('src/components/FeedbackForm/XacMinhSoDienThoai.tsx');
+  /* BUG-082: phần tính nút/lời hứa đã tách sang utils/nutXacMinhSdt.ts — đọc cả hai tệp. Các dòng
+     dưới chỉ khoá tên; hành vi (gửi lại đi kênh nào, có cảnh báo không, ô hứa gì sau tin dự phòng)
+     do xac-minh-sdt-loi-hua-sau-du-phong.test.js kiểm theo chuỗi bấm thật */
+  const o = doc('src/components/FeedbackForm/XacMinhSoDienThoai.tsx') + doc('src/utils/nutXacMinhSdt.ts');
   assert.match(o, /kenhHienTen/, 'ô xác minh không đọc kenhHienTen của máy chủ');
   assert.match(o, /xms\.canhBaoHienTen/, 'không có cảnh báo tại nút');
   assert.match(o, /CAN_XAC_NHAN_HIEN_TEN/, 'không xử lý mã lỗi máy chủ đòi xác nhận');
