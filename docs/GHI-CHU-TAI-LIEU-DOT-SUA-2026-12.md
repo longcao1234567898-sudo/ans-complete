@@ -14,12 +14,13 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 | #8 | BUG-063 | — | |
 | #12 | BUG-066 | #8 | còn treo một phép đo trên điện thoại Android cũ thật (mục 4) |
 | #14 | BUG-071 | #12 | |
-| #9 | BUG-064 | — | |
+| #9 | BUG-064 | — | triển khai cùng đợt với #19 |
 | #10 | BUG-065 | — | bản vá sinh BUG-067 |
 | #16 | BUG-067 | #10 | |
 | #11 | BUG-068 | #10 | |
 | #13 | BUG-069 | #11 | bản vá sinh BUG-072 |
 | #17 | BUG-072 | #13 | bản vá sinh BUG-078 (Low, chưa vá) |
+| #19 | BUG-074 | #9 | triển khai **cùng đợt** với #9; tab mở từ trước khi triển khai phải tải lại trang |
 | #18 | BUG-076 | #13 | phải chạy `database/nang_cap_v44.sql` (mục B9g); chờ người vận hành xác nhận đánh đổi; bản vá sinh BUG-080 (Low, chưa vá) |
 | #15 | BUG-070 | — | chưa kiểm trên Bizfly thật (mục 3) |
 
@@ -38,7 +39,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
   - B9g (chạy `nang_cap_v44.sql`, xoá vĩnh viễn giữ ghi chú) — BUG-076 (#18).
 - `docs/PHIEU-BIEN-TRIEN-KHAI.md`, `docs/SO-TAY-TRIEN-KHAI.md` (chặng 14), `docs/KICH-BAN-DONG-HANH-TRIEN-KHAI.md` —
   BUG-070 (#15).
-- `docs/NO-KY-THUAT.md`: ND-140, ND-141, ND-142 (#11); ND-143 và sửa ND-041 (#13); ND-151, ND-152, ND-153 (#18). Nhánh nào
+- `docs/NO-KY-THUAT.md`: ND-140, ND-141, ND-142 (#11); ND-143 và sửa ND-041 (#13); ND-151, ND-152, ND-153 (#18); ND-154 (#19). Nhánh nào
   dùng trùng số thì đánh lại khi gộp.
 - `docs/adr/003-hai-cap-vai-tro-va-luong-sang-loc.md`: hai dòng về xoá vĩnh viễn và tin tố giác bị đánh rác — BUG-076 (#18).
 
@@ -58,6 +59,8 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
   `TINH-NANG` riêng.
 - **BUG-069 (#13), BUG-068 (#11):** sổ tay vận hành: các trường hợp máy chủ cán bộ từ chối khởi động (kho không chặn sửa
   hoặc xoá nhật ký; giờ kho sai), cách đọc dòng báo đỏ và cách sửa; đánh đổi của BUG-069 với ND-041.
+- **BUG-074 (#19), cùng BUG-064 (#9):** hướng dẫn triển khai và sổ tay: thứ tự triển khai (#9 và #19 cùng đợt), khoảng
+  chuyển đổi (tab mở từ trước phải tải lại trang mới xin được mã), bên gọi thẳng API gửi mã phải mang trường mới.
 - **BUG-076 (#18):** sổ tay vận hành và hướng dẫn cán bộ: xoá vĩnh viễn nay chỉ xoá nội dung và danh tính, giữ khung hồ sơ,
   ghi chú nội bộ, lịch sử; tin tố giác trong thùng rác chờ lãnh đạo; hành động nhật ký mới `trash_auto_purge`; thao tác
   "Tin rác" báo lỗi nếu không ghi được nhật ký. Cân nhắc chính sách giữ khung hồ sơ (người vận hành quyết).
@@ -79,7 +82,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 
 ## 4. Đợt vá tiếp theo (24/12, đang làm)
 
-Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18); BUG-078, BUG-079, BUG-080
+Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18, BUG-074 đã có PR #19); BUG-078, BUG-079, BUG-080
 chờ người vận hành quyết. Các lỗi này
 còn mở nên ở đây chỉ ghi mã (luật 10). Khi từng bản vá qua RETEST: thêm dòng PR vào bảng mục 1 và ghi tài liệu cần viết vào
 mục 2.2.
