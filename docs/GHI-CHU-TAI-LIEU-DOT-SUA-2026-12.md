@@ -20,6 +20,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 | #11 | BUG-068 | #10 | |
 | #13 | BUG-069 | #11 | bản vá sinh BUG-072 |
 | #17 | BUG-072 | #13 | bản vá sinh BUG-078 (Low, chưa vá) |
+| #18 | BUG-076 | #13 | phải chạy `database/nang_cap_v44.sql` (mục B9g); chờ người vận hành xác nhận đánh đổi; bản vá sinh BUG-080 (Low, chưa vá) |
 | #15 | BUG-070 | — | chưa kiểm trên Bizfly thật (mục 3) |
 
 - Mọi PR cùng thêm dòng vào cuối bảng `docs/TIEN-DO.md`, nên PR gộp sau sẽ xung đột ở tệp đó: giữ mọi dòng, xếp theo mã
@@ -33,11 +34,13 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 - `docs/HUONG-DAN-TRIEN-KHAI.md`:
   - B8, C1–C3, thêm C3b — BUG-068 (#11);
   - C1–C4 và `README.md` mục 3, kèm tệp mới `database/tao_lai_trigger_nhat_ky.sql` — BUG-069 (#13);
-  - Phần G (G1–G7) — BUG-070 (#15).
+  - Phần G (G1–G7) — BUG-070 (#15);
+  - B9g (chạy `nang_cap_v44.sql`, xoá vĩnh viễn giữ ghi chú) — BUG-076 (#18).
 - `docs/PHIEU-BIEN-TRIEN-KHAI.md`, `docs/SO-TAY-TRIEN-KHAI.md` (chặng 14), `docs/KICH-BAN-DONG-HANH-TRIEN-KHAI.md` —
   BUG-070 (#15).
-- `docs/NO-KY-THUAT.md`: ND-140, ND-141, ND-142 (#11); ND-143 và sửa ND-041 (#13). Nhánh nào dùng trùng số thì đánh lại
-  khi gộp.
+- `docs/NO-KY-THUAT.md`: ND-140, ND-141, ND-142 (#11); ND-143 và sửa ND-041 (#13); ND-151, ND-152, ND-153 (#18). Nhánh nào
+  dùng trùng số thì đánh lại khi gộp.
+- `docs/adr/003-hai-cap-vai-tro-va-luong-sang-loc.md`: hai dòng về xoá vĩnh viễn và tin tố giác bị đánh rác — BUG-076 (#18).
 
 ### 2.2 Chưa có tài liệu — cần viết
 - **BUG-063 (#8):** ý nghĩa mới của `ADMIN_ALLOWED_IPS` với việc đăng nhập của cán bộ (phần biến môi trường của hướng dẫn
@@ -55,6 +58,9 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
   `TINH-NANG` riêng.
 - **BUG-069 (#13), BUG-068 (#11):** sổ tay vận hành: các trường hợp máy chủ cán bộ từ chối khởi động (kho không chặn sửa
   hoặc xoá nhật ký; giờ kho sai), cách đọc dòng báo đỏ và cách sửa; đánh đổi của BUG-069 với ND-041.
+- **BUG-076 (#18):** sổ tay vận hành và hướng dẫn cán bộ: xoá vĩnh viễn nay chỉ xoá nội dung và danh tính, giữ khung hồ sơ,
+  ghi chú nội bộ, lịch sử; tin tố giác trong thùng rác chờ lãnh đạo; hành động nhật ký mới `trash_auto_purge`; thao tác
+  "Tin rác" báo lỗi nếu không ghi được nhật ký. Cân nhắc chính sách giữ khung hồ sơ (người vận hành quyết).
 - **BUG-072 (#17):** bổ sung vào mục máy chủ cán bộ từ chối khởi động (cùng chỗ với BUG-069): phép kiểm trigger lúc khởi
   động nay tắt autocommit trên kết nối kiểm và đọc lại để chắc; nếu kho hoặc một proxy đứng trước kho không cho tắt, máy
   chủ cán bộ và máy chủ gộp không khởi động, máy chủ công khai báo đỏ. Không thêm tệp SQL, biến môi trường hay bước cài đặt.
@@ -73,7 +79,8 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 
 ## 4. Đợt vá tiếp theo (24/12, đang làm)
 
-Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077; BUG-078 chờ người vận hành quyết. Các lỗi này
+Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18); BUG-078, BUG-079, BUG-080
+chờ người vận hành quyết. Các lỗi này
 còn mở nên ở đây chỉ ghi mã (luật 10). Khi từng bản vá qua RETEST: thêm dòng PR vào bảng mục 1 và ghi tài liệu cần viết vào
 mục 2.2.
 
