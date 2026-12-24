@@ -14,6 +14,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 | #8 | BUG-063 | — | |
 | #12 | BUG-066 | #8 | còn treo một phép đo trên điện thoại Android cũ thật (mục 4) |
 | #14 | BUG-071 | #12 | |
+| #20 | BUG-075 | #14 | triển khai cùng đợt với #10 |
 | #9 | BUG-064 | — | triển khai cùng đợt với #19 |
 | #10 | BUG-065 | — | bản vá sinh BUG-067 |
 | #16 | BUG-067 | #10 | |
@@ -24,8 +25,9 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 | #18 | BUG-076 | #13 | phải chạy `database/nang_cap_v44.sql` (mục B9g); chờ người vận hành xác nhận đánh đổi; bản vá sinh BUG-080 (Low, chưa vá) |
 | #15 | BUG-070 | — | chưa kiểm trên Bizfly thật (mục 3) |
 
-- Mọi PR cùng thêm dòng vào cuối bảng `docs/TIEN-DO.md`, nên PR gộp sau sẽ xung đột ở tệp đó: giữ mọi dòng, xếp theo mã
-  phiên. Ngoài tệp đó, gộp nháp từng cặp nhánh đều tự gộp được.
+- Mọi PR cùng thêm dòng vào cuối bảng `docs/TIEN-DO.md`, và nhiều PR cùng thêm mục vào cuối `docs/NO-KY-THUAT.md`, nên PR
+  gộp sau sẽ xung đột ở hai tệp đó: giữ mọi dòng, xếp theo mã phiên / số ND. Ngoài hai tệp đó, gộp nháp từng cặp nhánh đều
+  tự gộp được.
 - Gộp xong: chạy lại toàn bộ test, chạy `git check-ignore -v buglogs/BUG-LOG.md` (luật 11), rồi thêm một mục cho đợt này
   vào `docs/CHANGELOG-BAO-MAT.md`.
 
@@ -67,6 +69,8 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 - **BUG-072 (#17):** bổ sung vào mục máy chủ cán bộ từ chối khởi động (cùng chỗ với BUG-069): phép kiểm trigger lúc khởi
   động nay tắt autocommit trên kết nối kiểm và đọc lại để chắc; nếu kho hoặc một proxy đứng trước kho không cho tắt, máy
   chủ cán bộ và máy chủ gộp không khởi động, máy chủ công khai báo đỏ. Không thêm tệp SQL, biến môi trường hay bước cài đặt.
+- **BUG-075 (#20):** hướng dẫn cán bộ: nút "Đăng xuất" có thể báo *chưa đăng xuất được ở máy chủ* và giữ nguyên phiên. Thấy
+  cảnh báo này thì đừng rời máy dùng chung; chờ ít phút rồi bấm lại cho tới khi về trang đăng nhập.
 
 ## 3. Câu hỏi cần hỏi nhà cung cấp để chốt tài liệu
 - **Viettel (máy CS1, kho vDBS):**
@@ -82,7 +86,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 
 ## 4. Đợt vá tiếp theo (24/12, đang làm)
 
-Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18, BUG-074 đã có PR #19); BUG-078, BUG-079, BUG-080
+Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18, BUG-074 đã có PR #19, BUG-075 đã có PR #20); BUG-078, BUG-079, BUG-080
 chờ người vận hành quyết. Các lỗi này
 còn mở nên ở đây chỉ ghi mã (luật 10). Khi từng bản vá qua RETEST: thêm dòng PR vào bảng mục 1 và ghi tài liệu cần viết vào
 mục 2.2.
