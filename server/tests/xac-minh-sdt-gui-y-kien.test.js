@@ -57,7 +57,7 @@ const phieuCu = () => jwt.sign({ purpose: 'mo_form', iat: Math.floor(Date.now() 
 
 /** Đi hết đường xác minh như người dân -> vé của số này */
 async function layVeSdt(soDienThoai) {
-  const g = await goi('/xac-minh-sdt/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID() });
+  const g = await goi('/xac-minh-sdt/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false });
   assert.equal(g.status, 200, JSON.stringify(g.body));
   const x = await goi('/xac-minh-sdt/xac-nhan', { soDienThoai, ma: maDaGui.get(soDienThoai), phien: g.body.phien });
   assert.equal(x.status, 200, JSON.stringify(x.body));

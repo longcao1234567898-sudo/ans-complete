@@ -12,6 +12,10 @@
  * BUG-064: đã hứa người gửi trung tính ("Verify") thì nút nào gửi qua kênh hiện tên
  * đơn vị (máy chủ báo `kenhHienTen`) phải mang cảnh báo ngay tại nút và gửi kèm xác
  * nhận — máy chủ từ chối nếu thiếu (lớp chặn thật ở máy chủ, ở đây chỉ là nói trước).
+ * BUG-074: lời hứa "Verify" đã hiện thì NHỚ trong suốt lúc ô còn mở — trạng thái tải lại (cấu
+ * hình vừa đổi sang kênh hiện tên) không được âm thầm xoá lời hứa; nút nào giờ hiện tên đơn vị
+ * thì mang cảnh báo tại nút và gửi kèm xác nhận. Mỗi lượt gửi kèm lời hứa đã hiện (huaTrungTinh)
+ * để máy chủ hỏi lại khi cấu hình đổi giữa chừng.
  * Mọi giới hạn (3 mã/giờ cho mỗi máy, mỗi số) do máy chủ kiểm; đếm ngược 60 giây
  * ở đây chỉ để bà con khỏi bấm phí lượt (luật 2).
  */
@@ -37,6 +41,21 @@ interface Props {
   trongTinCho?: boolean;
 }
 
+/* BUG-074: lời hứa "người gửi là Verify" đã hiện thì nhớ cho CẢ TAB, không chỉ trong state của ô —
+   bật/tắt ẩn danh hay đổi bước rồi quay lại là ô bị gỡ rồi gắn lại, bộ đệm truy vấn có thể đã dọn,
+   ô mới đọc cấu hình mới và quên điều bà con đã đọc (trọng tài P181). Biến cấp mô-đun để trình
+   duyệt chặn sessionStorage vẫn nhớ trong lượt mở trang. Chỉ lưu một cờ, không có số hay nội dung. */
+const KHOA_DA_HUA = 'htans_da_hua_nguoi_gui_trung_tinh';
+let daHuaTrongTrang = false;
+function docDaHua(): boolean {
+  if (daHuaTrongTrang) return true;
+  try { return sessionStorage.getItem(KHOA_DA_HUA) === '1'; } catch { return false; }
+}
+function ghiDaHua() {
+  daHuaTrongTrang = true;
+  try { sessionStorage.setItem(KHOA_DA_HUA, '1'); } catch { /* trình duyệt chặn lưu trữ: còn biến mô-đun */ }
+}
+
 /* speedsms (P135) cũng là tin nhắn SMS với bà con — chỉ khác nhà cung cấp */
 const TEN_KENH: Record<string, KhoaChu> = { zalo: 'xms.kenhZalo', sms: 'xms.kenhSms', speedsms: 'xms.kenhSms', thu: 'xms.kenhThu' };
 
@@ -52,6 +71,11 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const [demNguoc, setDemNguoc] = useState(0);
+  /* BUG-074: đã hiện lời hứa "người gửi là Verify" một lần thì giữ — không đặt lại khi đổi số */
+  const [daHuaTrungTinh, setDaHuaTrungTinh] = useState(docDaHua);
+  useEffect(() => {
+    if (tt?.tenGuiTrungTinh) { ghiDaHua(); setDaHuaTrungTinh(true); }
+  }, [tt?.tenGuiTrungTinh]);
 
   /* Đổi số -> mã đã gửi là của số cũ, bắt đầu lại (ContactInfo đã huỷ vé) */
   useEffect(() => {
@@ -98,7 +122,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     setDang(true); setLoi('');
     try {
       /* Chỉ nút đang hiện cảnh báo tại chỗ (canXacNhan) mới gửi cờ xác nhận */
-      const r = await guiMaSdt(soDienThoai, k, phieuMoForm, canXacNhan(k));
+      const r = await guiMaSdt(soDienThoai, k, phieuMoForm, canXacNhan(k), huaDaHien);
       setKenhDaGui(r.kenh);
       setPhien(r.phien);
       setMaThu(r.maThu ?? '');
@@ -135,16 +159,22 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     }
   }
 
+  /* BUG-074: lời hứa trang đã hiện = đang hiện, HOẶC đã hiện trước đó trong tab. Tin chờ
+     (ADR-008) có thể tạo ở lượt mở trang trước — không biết khi đó trang hứa gì -> coi như ĐÃ
+     HỨA (cùng quy tắc máy chủ áp cho yêu cầu thiếu trường) */
+  const huaDaHien = !!trongTinCho || daHuaTrungTinh || !!tt.tenGuiTrungTinh;
   /* BUG-064: xét TỪNG kênh theo máy chủ báo, không suy từ kênh đầu */
   function canXacNhan(k: string) {
-    return !!tt?.tenGuiTrungTinh && (tt?.kenhHienTen ?? []).includes(k);
+    return huaDaHien && (tt?.kenhHienTen ?? []).includes(k);
   }
+  /* BUG-074: kênh mặc định cũng có thể vừa đổi sang kênh hiện tên -> cảnh báo ngay tại nút đầu */
+  const nutDauCanXacNhan = canXacNhan(tt.kenh[0]);
   const coSms = tt.kenh.includes('sms') && kenhDaGui !== 'sms';
   const smsCanXacNhan = canXacNhan('sms');
   const guiLaiCanXacNhan = !!kenhDaGui && canXacNhan(kenhDaGui);
   /* Câu "người gửi Verify" chỉ đúng khi mã đi qua kênh trung tính — đã gửi qua kênh hiện
      tên thì quay về câu cảnh báo tên đơn vị */
-  const huaTrungTinh = !!tt.tenGuiTrungTinh && !guiLaiCanXacNhan;
+  const huaTrungTinh = !!tt.tenGuiTrungTinh && !guiLaiCanXacNhan && !nutDauCanXacNhan;
 
   return (
     <div className="rounded-2xl border-2 border-primary-200 bg-primary-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
@@ -174,6 +204,8 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       )}
 
       {!kenhDaGui ? (
+        <>
+        {nutDauCanXacNhan && <div className="mb-2"><CanhBaoHienTen chu={t('xms.canhBaoHienTen')} /></div>}
         <button
           type="button"
           onClick={() => gui()}
@@ -181,8 +213,9 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {dang ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          {t('xms.guiQua')} {tenKenh(tt.kenh[0])}
+          {nutDauCanXacNhan ? t('xms.guiHienTen') : <>{t('xms.guiQua')} {tenKenh(tt.kenh[0])}</>}
         </button>
+        </>
       ) : (
         <div className="space-y-3">
           <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">

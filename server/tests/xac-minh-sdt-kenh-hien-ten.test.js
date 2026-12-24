@@ -136,8 +136,9 @@ test('A4: lãnh đạo chọn "sms" -> chỉ còn sms, không hứa "Verify", b�
   assert.deepEqual(tt.kenh, ['sms']);
   assert.equal(tt.tenGuiTrungTinh, undefined);
   assert.deepEqual(tt.kenhHienTen, ['sms']);
-  /* Không có lời hứa trung tính: trang đã cảnh báo chung "tin từ tài khoản đơn vị" ngay từ đầu */
-  assert.equal((await guiMa(sdtMoi(), { kenh: 'sms' })).status, 200);
+  /* Không có lời hứa trung tính: trang đã cảnh báo chung "tin từ tài khoản đơn vị" ngay từ đầu.
+     BUG-074: giao diện báo lời hứa nó đã hiện (huaTrungTinh:false); thiếu trường = đã hứa -> 409 */
+  assert.equal((await guiMa(sdtMoi(), { kenh: 'sms', huaTrungTinh: false })).status, 200);
 });
 
 test('A4: lãnh đạo chọn "speedsms" -> hứa "Verify", sms không còn mở (kể cả kèm xác nhận)', { skip: BO_QUA }, async () => {
@@ -196,8 +197,9 @@ test('B1: luồng mặc định — lần gửi đầu qua speedsms trung tính,
 
 test('B1: không hứa "Verify" (zalo,sms) — luồng cũ không thêm bước nào', { skip: BO_QUA }, async () => {
   process.env.KENH_XAC_MINH_SDT = 'zalo,sms';
-  assert.equal((await guiMa(sdtMoi(), { kenh: 'zalo' })).status, 200);
-  assert.equal((await guiMa(sdtMoi(), { kenh: 'sms' })).status, 200);
+  /* BUG-074: giao diện hiện hành gửi kèm lời hứa đã hiện (ở đây: chưa hứa trung tính) */
+  assert.equal((await guiMa(sdtMoi(), { kenh: 'zalo', huaTrungTinh: false })).status, 200);
+  assert.equal((await guiMa(sdtMoi(), { kenh: 'sms', huaTrungTinh: false })).status, 200);
 });
 
 test('B2: SpeedSMS từ chối thì KHÔNG tự rơi sang sms — kể cả khi yêu cầu kèm xác nhận', { skip: BO_QUA }, async () => {

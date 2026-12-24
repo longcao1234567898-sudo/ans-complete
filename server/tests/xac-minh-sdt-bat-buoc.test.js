@@ -71,7 +71,7 @@ async function goi(duong, body, { method = 'POST', ip = ipMoi() } = {}) {
 const phieuCu = () => jwt.sign({ purpose: 'mo_form', iat: Math.floor(Date.now() / 1000) - 60 }, TEST_JWT_SECRET, { expiresIn: '2h', jwtid: crypto.randomUUID() });
 
 async function layVeSdt(soDienThoai) {
-  const g = await goi('/xac-minh-sdt/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID() });
+  const g = await goi('/xac-minh-sdt/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false });
   assert.equal(g.status, 200, JSON.stringify(g.body));
   const x = await goi('/xac-minh-sdt/xac-nhan', { soDienThoai, ma: maDaGui.get(soDienThoai), phien: g.body.phien });
   assert.equal(x.status, 200, JSON.stringify(x.body));
@@ -177,12 +177,12 @@ test('bật: lời báo bước gửi mã KHÔNG còn mời "gửi không cần 
   const khongMoi = (b) => !/gửi ý kiến không cần xác minh|vẫn gửi ý kiến bình thường/i.test(b?.error || '');
   /* Nhà cung cấp từ chối (hết tiền, số sai...) */
   zaloTuChoi = true;
-  const tuChoi = await goi('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(0).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID() });
+  const tuChoi = await goi('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(0).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false });
   assert.equal(tuChoi.status, 502, JSON.stringify(tuChoi.body));
   assert.ok(khongMoi(tuChoi.body), tuChoi.body.error);
   /* Kênh tắt */
   delete process.env.KENH_XAC_MINH_SDT;
-  const tat = await goi('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(1).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID() });
+  const tat = await goi('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(1).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false });
   assert.equal(tat.status, 503);
   assert.ok(khongMoi(tat.body), tat.body.error);
   assert.match(tat.body.error, /113/);
@@ -191,7 +191,7 @@ test('bật: lời báo bước gửi mã KHÔNG còn mời "gửi không cần 
 test('tắt: lời báo cũ giữ nguyên (vẫn mời gửi không cần xác minh)', { skip: BO_QUA }, async () => {
   process.env.XAC_MINH_SDT_BAT_BUOC = '0';
   delete process.env.KENH_XAC_MINH_SDT;
-  const tat = await goi('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(1).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID() });
+  const tat = await goi('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(1).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false });
   assert.equal(tat.status, 503);
   assert.match(tat.body.error, /vẫn gửi ý kiến bình thường/);
 });
