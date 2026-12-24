@@ -34,6 +34,10 @@ USE hop_thu_an_ninh_so;
 --
 -- ⚠️ THỨ TỰ XOÁ QUAN TRỌNG: bảng con trước, bảng cha sau. Xoá ngược thứ tự thì
 --    khoá ngoại chặn lại và câu lệnh hỏng giữa chừng, để lại dữ liệu dở dang.
+--
+-- ⚠️ Từ nang_cap_v44.sql (BUG-076) ghi chú nội bộ chỉ ghi thêm và khoá hồ sơ của nó
+--    (RESTRICT): database đã có ghi chú nội bộ thì DELETE FROM submissions bên dưới báo
+--    lỗi 1451 và tệp dừng ở đó. Tệp này chỉ dành cho database MỚI CÀI, chưa xử lý hồ sơ nào.
 
 DELETE FROM report_messages;
 DELETE FROM status_history;

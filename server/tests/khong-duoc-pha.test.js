@@ -213,6 +213,10 @@ describe('G8 — 100% truy vấn dùng parameterized query, không nối chuỗi
               /* reports.js — bật/tắt mệnh đề lọc theo số ngày. Bản thân SỐ NGÀY
                  vẫn đi qua dấu ? ở mảng params, chuỗi này chỉ là hằng SQL. */
               || bieuThuc === 'loc'
+              /* trash.js (BUG-076) — bỏ khung hồ sơ đã xoá vĩnh viễn khỏi thùng rác: chọn
+                 giữa hằng 'AND … xoa_han_luc IS NULL' và '' theo việc kho đã có cột chưa
+                 (nang_cap_v44.sql). Không có dữ liệu người dùng nào lọt vào câu lệnh. */
+              || bieuThuc === 'boKhung'
               /* incident-groups.js — chọn giữa HAI hằng SQL viết sẵn, dựa trên
                  một biến boolean (req.query.chuaXem === '1'). Không có dữ liệu
                  người dùng nào lọt vào câu lệnh. */

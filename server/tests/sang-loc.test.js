@@ -170,7 +170,9 @@ test('Tin giả với tin TỐ GIÁC: giữ trong thùng rác chờ lãnh đạo
   ctl.troiQua(8 * 24 * 60);
   assert.equal((await goi(TRUONG, 'GET', '/trash')).status, 200);   // mở thùng rác -> tự dọn
   assert.ok(hang(11), 'tố giác bị đánh tin giả đã tự xoá trước khi lãnh đạo xem');
-  assert.equal(hang(10), undefined, 'tin thường quá 7 ngày vẫn phải tự xoá');
+  /* BUG-076: "tự xoá" là xoá nội dung + danh tính, giữ khung hồ sơ và ghi chú nội bộ */
+  assert.ok(hang(10)?.xoa_han_luc, 'tin thường quá 7 ngày vẫn phải tự xoá');
+  assert.equal(hang(10).original_content, '', 'tin thường quá 7 ngày: nội dung phải bị xoá');
 });
 
 test('Ngoài thẩm quyền: sang phần chỉ lãnh đạo; cán bộ mất quyền đọc; bỏ giao cho cán bộ', { skip: BO_QUA }, async () => {

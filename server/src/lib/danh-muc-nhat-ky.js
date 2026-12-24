@@ -89,6 +89,7 @@ export const NHOM_NHAT_KY = Object.freeze([
     hanhDong: {
       trash_restore: 'Khôi phục từ thùng rác',
       trash_purge: 'Xoá vĩnh viễn một hồ sơ',
+      trash_auto_purge: 'Tự xoá vĩnh viễn hồ sơ quá 7 ngày trong thùng rác',
       trash_empty: 'Dọn sạch thùng rác',
     },
   },

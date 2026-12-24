@@ -240,11 +240,15 @@ const soDongKhoa = () => db.prepare(`SELECT COUNT(*) AS n FROM blacklists WHERE 
 const LA_GIO = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/;
 const TRUONG_DEM_LUI = new Set(['con_lai_phut', 'days_left', 'daysLeft']);
 /* Mã tra cứu và PIN sinh ngẫu nhiên mỗi lần gửi — không phụ thuộc máy */
-const TRUONG_NGAU_NHIEN = /tracking|trackingcode|chatpin|ma_tra_cuu/i;
+const TRUONG_NGAU_NHIEN = /tracking|trackingcode|chatpin|ma_tra_cuu|maTraCuu/i;
 function chuanHoa(anh) {
   const nhan = new Map();
   const di = (v, k) => {
     if (k && TRUONG_NGAU_NHIEN.test(k) && typeof v === 'string') return '<MA>';
+    /* Chi tiết nhật ký là chuỗi JSON — mã tra cứu trong đó cũng ngẫu nhiên (BUG-076: mark_spam ghi mã tra cứu) */
+    if (k === 'details' && typeof v === 'string') {
+      try { return JSON.stringify(di(JSON.parse(v))); } catch { return v; }
+    }
     if (Array.isArray(v)) return v.map((x) => di(x));
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([kk, vv]) => [kk, di(vv, kk)]));
     if (TRUONG_DEM_LUI.has(k)) return typeof v === 'number' ? Math.round(v / 60) : v;
