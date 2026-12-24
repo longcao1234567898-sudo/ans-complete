@@ -1,0 +1,84 @@
+# Ghi chú cho đợt làm tài liệu — đợt sửa lỗi 21–24/12/2026
+
+> **Ghi chú tạm** cho một phiên `TAI-LIEU` sau này: gom từng mục vào đúng tài liệu, rồi xoá tệp này.
+> Luật 10: tệp công khai, **chỉ nhắc mã lỗi**. Mô tả lỗi, cách khai thác và kết quả retest nằm ở `buglogs/` trên máy
+> người vận hành, không chép vào đây.
+> Không chép số liệu cố định (số test, số endpoint) — chạy lệnh để biết (CLAUDE.md).
+
+## 1. Các PR của đợt sửa
+
+Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một phiên RETEST độc lập.
+
+| PR | Mã | Gộp sau | Ghi chú |
+|---|---|---|---|
+| #8 | BUG-063 | — | |
+| #12 | BUG-066 | #8 | còn treo một phép đo trên điện thoại Android cũ thật (mục 4) |
+| #14 | BUG-071 | #12 | |
+| #9 | BUG-064 | — | |
+| #10 | BUG-065 | — | bản vá sinh BUG-067 |
+| #16 | BUG-067 | #10 | |
+| #11 | BUG-068 | #10 | |
+| #13 | BUG-069 | #11 | bản vá sinh BUG-072 |
+| #17 | BUG-072 | #13 | bản vá sinh BUG-078 (Low, chưa vá) |
+| #15 | BUG-070 | — | chưa kiểm trên Bizfly thật (mục 3) |
+
+- Mọi PR cùng thêm dòng vào cuối bảng `docs/TIEN-DO.md`, nên PR gộp sau sẽ xung đột ở tệp đó: giữ mọi dòng, xếp theo mã
+  phiên. Ngoài tệp đó, gộp nháp từng cặp nhánh đều tự gộp được.
+- Gộp xong: chạy lại toàn bộ test, chạy `git check-ignore -v buglogs/BUG-LOG.md` (luật 11), rồi thêm một mục cho đợt này
+  vào `docs/CHANGELOG-BAO-MAT.md`.
+
+## 2. Tài liệu cần làm sau khi gộp
+
+### 2.1 Đã sửa ngay trong PR — chỉ cần rà lại cho liền mạch
+- `docs/HUONG-DAN-TRIEN-KHAI.md`:
+  - B8, C1–C3, thêm C3b — BUG-068 (#11);
+  - C1–C4 và `README.md` mục 3, kèm tệp mới `database/tao_lai_trigger_nhat_ky.sql` — BUG-069 (#13);
+  - Phần G (G1–G7) — BUG-070 (#15).
+- `docs/PHIEU-BIEN-TRIEN-KHAI.md`, `docs/SO-TAY-TRIEN-KHAI.md` (chặng 14), `docs/KICH-BAN-DONG-HANH-TRIEN-KHAI.md` —
+  BUG-070 (#15).
+- `docs/NO-KY-THUAT.md`: ND-140, ND-141, ND-142 (#11); ND-143 và sửa ND-041 (#13). Nhánh nào dùng trùng số thì đánh lại
+  khi gộp.
+
+### 2.2 Chưa có tài liệu — cần viết
+- **BUG-063 (#8):** ý nghĩa mới của `ADMIN_ALLOWED_IPS` với việc đăng nhập của cán bộ (phần biến môi trường của hướng dẫn
+  triển khai, sổ tay vận hành). Nhắc tách mạng wifi khách khỏi các địa chỉ trong `ADMIN_ALLOWED_IPS`.
+- **BUG-066 (#12):** cổng xác minh dự phòng cho người dân: khi nào nó chạy, người dân thấy gì, hạn mức, người vận hành
+  theo dõi gì.
+- **BUG-064 (#9):** các kênh gửi mã xác minh số điện thoại và cảnh báo tại nút gửi (trang người dân, trang gửi mã của
+  lãnh đạo).
+- **BUG-065 (#10):** hạn chờ kho dữ liệu cho mỗi yêu cầu và ý nghĩa mới của mã 503 ("có thể là đã ghi"); cân nhắc hạ
+  `proxy_read_timeout` trong khối Nginx của hướng dẫn triển khai.
+- **BUG-067 (#16):** hướng dẫn cán bộ dùng ki-ốt: nút "Gửi lại đơn này", "Bỏ đơn đang chờ", và hành động nhật ký mới
+  `kiosk_bat_dau` (khác `kiosk_submit`: chưa chắc đơn đã lưu).
+- **BUG-071 (#14):** giới hạn theo mạng: xác minh thêm thay cho chặn hẳn; trần chặn hẳn (mã `MANG_QUA_TAI`); bộ đếm lượt
+  chạm trần trong nhật ký hệ thống và cách dùng nó để chỉnh trần theo địa bàn. Chưa có màn hình xem bộ đếm — việc
+  `TINH-NANG` riêng.
+- **BUG-069 (#13), BUG-068 (#11):** sổ tay vận hành: các trường hợp máy chủ cán bộ từ chối khởi động (kho không chặn sửa
+  hoặc xoá nhật ký; giờ kho sai), cách đọc dòng báo đỏ và cách sửa; đánh đổi của BUG-069 với ND-041.
+- **BUG-072 (#17):** bổ sung vào mục máy chủ cán bộ từ chối khởi động (cùng chỗ với BUG-069): phép kiểm trigger lúc khởi
+  động nay tắt autocommit trên kết nối kiểm và đọc lại để chắc; nếu kho hoặc một proxy đứng trước kho không cho tắt, máy
+  chủ cán bộ và máy chủ gộp không khởi động, máy chủ công khai báo đỏ. Không thêm tệp SQL, biến môi trường hay bước cài đặt.
+
+## 3. Câu hỏi cần hỏi nhà cung cấp để chốt tài liệu
+- **Viettel (máy CS1, kho vDBS):**
+  - múi giờ mặc định của kho vDBS, có đặt được `time_zone` không;
+  - tài khoản quản trị kho có quyền `SUPER` không, có bật được `log_bin_trust_function_creators` không; dung lượng binlog;
+  - máy CS1 có ra Internet tới dịch vụ chống máy tự động (Cloudflare) ổn định không, có tường lửa chiều ra không;
+  - số địa chỉ IP công cộng 4G nhà mạng dùng cho địa bàn (để chỉnh giới hạn theo mạng);
+  - độ trễ mạng giữa CS1 và vDBS;
+  - kết nối tới vDBS có đi qua proxy (ProxySQL, MaxScale…) không — proxy nuốt câu `SET SESSION autocommit` thì máy chủ cán
+    bộ từ chối khởi động (BUG-072).
+- **Bizfly Simple Storage:** danh sách câu hỏi đã nằm ở mục G2 của hướng dẫn triển khai (PR #15). Khi có trả lời, chạy lại
+  G3, tệp lệnh tự kiểm khoá ghi, G5 và G6 trên Bizfly thật.
+
+## 4. Đợt vá tiếp theo (24/12, đang làm)
+
+Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077; BUG-078 chờ người vận hành quyết. Các lỗi này
+còn mở nên ở đây chỉ ghi mã (luật 10). Khi từng bản vá qua RETEST: thêm dòng PR vào bảng mục 1 và ghi tài liệu cần viết vào
+mục 2.2.
+
+## 5. Việc còn treo (không chặn việc gộp)
+- BUG-066: đo thời gian giải thử thách dự phòng trên một điện thoại Android cũ thật.
+- BUG-070: kiểm trên Bizfly thật (mục 3).
+- Các việc ngoài phạm vi phát hiện trong đợt và năm lỗi Low chưa lên lịch đã ghi ở sổ nội bộ (`buglogs/`), chờ cấp mã
+  hoặc ghi nợ — không chép vào đây (luật 10).

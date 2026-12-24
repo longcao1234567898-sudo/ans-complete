@@ -45,6 +45,7 @@ docs/
 ├── NO-KY-THUAT.md               Nợ đã biết nhưng cố ý chưa sửa      ← cập nhật liên tục
 ├── CHANGELOG-BAO-MAT.md         Các đợt vá bảo mật ĐÃ xong
 ├── BAO-CAO-KIEM-TAI-P141.md     Đo tải 80.000 người/ngày trên bản sao chạy thật (P141)
+├── GHI-CHU-TAI-LIEU-DOT-SUA-2026-12.md  Ghi chú tạm cho phiên TAI-LIEU: đợt vá 21–24/12 (xoá khi đã gom)
 │
 └── kiem-thu-bao-mat/            Đợt kiểm thử bảo mật đang chạy
     ├── README.md                ← bản đồ riêng + tình trạng thật
