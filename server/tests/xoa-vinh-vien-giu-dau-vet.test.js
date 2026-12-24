@@ -45,6 +45,15 @@ function chayTepSql(ten) {
   return String(r.stderr).split('\n').filter((d) => /^ERROR/.test(d)).map((d) => `${ten}: ${d}`);
 }
 
+/** Như chayTepSql nhưng chọn tài khoản chạy và trả cả đầu ra (BUG-080) */
+function chayTepSqlKetQua(ten, nguoiChay, { them = [], truocTep = '', doiTep = (x) => x } = {}) {
+  const mk = { quan_tri: MK_QT, hop_thu_ung_dung: MK_UD }[nguoiChay];
+  const r = spawnSync('mysql', ['-h127.0.0.1', `-P${kho.cong}`, `-u${nguoiChay}`, `-p${mk}`,
+    '--default-character-set=utf8mb4', ...them, TEN_KHO],
+  { input: truocTep + doiTep(fs.readFileSync(path.join(THU_MUC_DB, ten), 'utf8')), encoding: 'utf8' });
+  return { loi: String(r.stderr).split('\n').filter((d) => /^ERROR/.test(d)), ra: String(r.stdout) };
+}
+
 async function congTrong() {
   return new Promise((ok, loi) => {
     const s = net.createServer();
@@ -471,10 +480,193 @@ test('BUG-076 B5: khung giữ lại không mang nội dung lớn (tệp, nội d
 
 test('BUG-076 tệp xoá hồ sơ mẫu (xoa_ho_so_mau.sql) vẫn chạy được sau v44', async (t) => {
   if (boQua(t)) return;
-  /* Chạy sau test khác cũng được: hồ sơ mẫu DEMO01–04 có lịch sử trạng thái (RESTRICT) */
-  assert.deepEqual(chayTepSql('xoa_ho_so_mau.sql'), []);
-  const [r] = await root(`SELECT COUNT(*) AS n FROM submissions WHERE tracking_code IN ('DEMO01','DEMO02','DEMO03','DEMO04')`);
-  assert.equal(Number(r.n), 0);
+  /*
+   * BUG-080: hồ sơ mẫu đã có ghi chú nội bộ (chỉ ghi thêm, RESTRICT) thì để nguyên CẢ hồ sơ đó
+   * (lịch sử lẫn dòng hồ sơ); các hồ sơ mẫu khác vẫn xoá được; chạy lại không hỏng, không đổi
+   * gì thêm; hồ sơ thật (kể cả trùng mã DEMO) không bao giờ bị đụng. Một câu DELETE là nguyên tử:
+   * một hồ sơ mẫu có ghi chú mà lọt vào câu xoá hồ sơ thì cả câu hỏng 1451 — không hồ sơ mẫu nào
+   * bị xoá, trong khi câu trước đã xoá lịch sử của các hồ sơ mẫu khác.
+   */
+  const MA = ['DEMO01', 'DEMO02', 'DEMO03', 'DEMO04'];
+  const hoSoMau = new Set();    // id các hồ sơ mẫu do kịch bản này biết (V5 + tự dựng)
+  for (const r of await root(`SELECT id FROM submissions WHERE tracking_code IN (?)`, [MA])) hoSoMau.add(Number(r.id));
+
+  /* Ảnh chụp mọi hồ sơ KHÔNG phải mẫu: dòng hồ sơ + số dòng lịch sử, ghi chú, tin trao đổi, ảnh */
+  const anhChupHoSoThat = async () => JSON.stringify(await root(
+    `SELECT s.id, s.tracking_code, s.sender_name, s.original_content,
+            (SELECT COUNT(*) FROM status_history h WHERE h.submission_id = s.id) AS ls,
+            (SELECT COUNT(*) FROM ghi_chu_noi_bo g WHERE g.submission_id = s.id) AS gc,
+            (SELECT COUNT(*) FROM report_messages m WHERE m.submission_id = s.id) AS tn,
+            (SELECT COUNT(*) FROM submission_images i WHERE i.submission_id = s.id) AS anh
+       FROM submissions s WHERE s.id NOT IN (?) ORDER BY s.id`, [[0, ...hoSoMau]]));
+  /* Trạng thái hồ sơ mẫu: mã -> [số dòng lịch sử, số ghi chú] (chỉ những hồ sơ còn) */
+  const hoSoMauCon = async () => Object.fromEntries((await root(
+    `SELECT s.tracking_code AS ma,
+            (SELECT COUNT(*) FROM status_history h WHERE h.submission_id = s.id) AS ls,
+            (SELECT COUNT(*) FROM ghi_chu_noi_bo g WHERE g.submission_id = s.id) AS gc
+       FROM submissions s WHERE s.id IN (?) ORDER BY s.tracking_code`, [[0, ...hoSoMau]]))
+    .map((r) => [r.ma, [Number(r.ls), Number(r.gc)]]));
+  const ghiChu = (id) => root(`INSERT INTO ghi_chu_noi_bo (submission_id, staff_id, noi_dung) VALUES (?, ?, 'Ghi chu tren ho so mau')`, [id, canBo.cb1.id]);
+  /* Dựng lại một hồ sơ mẫu như V5 (tên giả chữ thường, có một dòng lịch sử) */
+  const datHoSoMau = async (ma, coGhiChu) => {
+    const r = await root(`INSERT INTO submissions (tracking_code, original_content, category_id, sender_name, sender_phone, status)
+                          VALUES (?, 'noi dung mau', 3, 'Nguyễn Văn Demo', '0909123456', 'received')`, [ma]);
+    hoSoMau.add(r.insertId);   // trigger của kho tự ghi một dòng lịch sử 'received'
+    if (coGhiChu) await ghiChu(r.insertId);
+    return r.insertId;
+  };
+  /* Hồ sơ thật trùng mã mẫu (mã đã trống sau khi xoá mẫu): danh tính mã hoá / ẩn danh */
+  const datHoSoThat = async (ma, ten) => {
+    const r = await root(`INSERT INTO submissions (tracking_code, original_content, category_id, sender_name, is_anonymous, status)
+                          VALUES (?, 'NOI DUNG THAT', 1, ?, ?, 'processing')`, [ma, ten, ten ? 0 : 1]);
+    await root(`INSERT INTO status_history (submission_id, old_status, new_status, note) VALUES (?, 'received', 'processing', 'that')`, [r.insertId]);
+    return r.insertId;
+  };
+  /** Đọc cột so_ho_so_mau_da_xoa trong đầu ra dạng bảng (tab) của mysql */
+  const soDaXoa = (ra) => {
+    const dong = ra.trim().split('\n').map((d) => d.split('\t'));
+    const i = dong.findIndex((d) => d.includes('so_ho_so_mau_da_xoa'));
+    assert.ok(i >= 0 && dong[i + 1], ra);
+    return Number(dong[i + 1][dong[i].indexOf('so_ho_so_mau_da_xoa')]);
+  };
+  /** Chạy tệp, kiểm không ERROR, hồ sơ thật nguyên vẹn; trả số hồ sơ mẫu tệp báo đã xoá */
+  const chay = async (nguoiChay) => {
+    const truoc = await anhChupHoSoThat();
+    const kq = chayTepSqlKetQua('xoa_ho_so_mau.sql', nguoiChay);
+    assert.deepEqual(kq.loi, [], `chạy bằng ${nguoiChay}`);
+    assert.equal(await anhChupHoSoThat(), truoc, 'hồ sơ thật không bao giờ bị đụng');
+    return soDaXoa(kq.ra);
+  };
+
+  /* Ca 1 — không hồ sơ mẫu nào có ghi chú (V5 nguyên trạng, kể cả khi test khác đã chạy trước) */
+  assert.deepEqual(Object.keys(await hoSoMauCon()), MA);
+  assert.equal(await chay('quan_tri'), 4);
+  assert.deepEqual(await hoSoMauCon(), {});
+  /* Chạy lại lần hai: không lỗi, không đổi gì */
+  assert.equal(await chay('quan_tri'), 0);
+
+  /*
+   * Ca chen (trọng tài P191): cán bộ thao tác trên hồ sơ mẫu ĐÚNG lúc tệp đang chạy giữa câu xoá
+   * lịch sử và câu xoá hồ sơ. Kéo dài khoảng giữa bằng SLEEP để ca chen chắc chắn rơi vào đó (khoảng
+   * này có thật, SLEEP chỉ nới nó ra). Bất biến: không hồ sơ mẫu nào CÒN mà mất lịch sử, tệp không lỗi.
+   */
+  const chayChen = async (ma, chen) => {
+    const id = await datHoSoMau(ma, false);
+    const lsTruoc = (await hoSoMauCon())[ma][0];
+    const tep = fs.readFileSync(path.join(THU_MUC_DB, 'xoa_ho_so_mau.sql'), 'utf8')
+      .replace(/(DELETE\s+h\s+FROM\s+status_history[\s\S]*?;)/i, '$1\nSELECT SLEEP(2);');
+    assert.match(tep, /SLEEP\(2\)/);
+    const truoc = await anhChupHoSoThat();
+    const tienTrinh = spawn('mysql', ['-h127.0.0.1', `-P${kho.cong}`, '-uquan_tri', `-p${MK_QT}`,
+      '--default-character-set=utf8mb4', TEN_KHO]);
+    let ra = '', loi = '';
+    tienTrinh.stdout.on('data', (b) => { ra += b; });
+    tienTrinh.stderr.on('data', (b) => { loi += b; });
+    const xong = new Promise((ok) => tienTrinh.on('close', ok));
+    tienTrinh.stdin.end(tep);
+    await new Promise((ok) => setTimeout(ok, 800));          // tệp đang ở SLEEP: lịch sử đã qua câu xoá
+    const c = await ungDung();
+    const ketQuaChen = await chen(c, id).then(() => 'được', (e) => `bị từ chối ${e.errno}`).finally(() => c.end());
+    await xong;
+    assert.deepEqual(loi.split('\n').filter((d) => /^ERROR/.test(d)), [], `chen ${ma} (${ketQuaChen})`);
+    assert.match(ra, /so_ho_so_mau_da_xoa/);
+    assert.equal(await anhChupHoSoThat(), truoc, 'hồ sơ thật không bao giờ bị đụng');
+    const sau = (await hoSoMauCon())[ma];
+    if (sau) assert.ok(sau[0] >= lsTruoc, `hồ sơ mẫu ${ma} còn mà mất lịch sử (${sau[0]} < ${lsTruoc}), chen ${ketQuaChen}`);
+  };
+  /* 5a: ghi chú chen vào */
+  await chayChen('DEMO03', (c, id) => c.query(`INSERT INTO ghi_chu_noi_bo (submission_id, staff_id, noi_dung) VALUES (?, ?, 'Ghi chu chen')`, [id, canBo.cb1.id]));
+  /* 5b: đổi trạng thái chen vào (máy chủ ghi kèm một dòng lịch sử) */
+  await chayChen('DEMO04', async (c, id) => {
+    await c.query(`UPDATE submissions SET status = 'processing' WHERE id = ?`, [id]);
+    await c.query(`INSERT INTO status_history (submission_id, old_status, new_status, note, changed_by) VALUES (?, 'received', 'processing', 'chen', ?)`, [id, canBo.cb1.id]);
+  });
+  assert.deepEqual(await hoSoMauCon(), {}, 'khoá giữ hồ sơ mẫu tới khi xoá xong: thao tác chen phải chờ rồi hụt');
+
+  /*
+   * Ca lỗi giữa chừng (trọng tài P191 vòng 2): câu xoá hồ sơ hỏng SAU khi câu xoá lịch sử đã chạy
+   * (ở đây: chờ khoá quá hạn 1205 vì một giao dịch khác đang giữ tin trao đổi của hồ sơ mẫu), mà
+   * người chạy dùng `mysql --force` (hay `source` trong cửa sổ mysql) nên tệp không thoát ở lỗi.
+   * Bất biến: không hồ sơ mẫu nào còn mà mất lịch sử; tệp không báo đã xoá khi chưa xoá.
+   */
+  /*
+   * Hai biến thể: (a) 1205 chỉ huỷ CÂU hỏng, giao dịch còn; (b) trọng tài P191 vòng 3: deadlock 1213
+   * huỷ CẢ giao dịch — với --force các câu sau chạy tiếp; nếu chúng chạy autocommit thì câu xoá lịch
+   * sử được ghi luôn và ROLLBACK cuối tệp không còn gì để huỷ. Mô phỏng tất định (b) bằng một câu
+   * ROLLBACK chèn ngay sau câu khoá hồ sơ mẫu (đúng tác dụng của 1213 lên giao dịch). (c) trọng tài
+   * P191 vòng 4: `source` trong cửa sổ mysql mất kết nối khi câu khoá đang chờ -> mysql tự nối lại và
+   * chạy lại CHÍNH câu khoá trên phiên mới (autocommit bật, không giao dịch, biến @ trống). Mô phỏng
+   * bằng `SET autocommit = 1;` chèn ngay trước câu khoá.
+   */
+  for (const kieu of ['loi-cau', 'huy-ca-giao-dich', 'phien-moi']) {
+    const huyCaGiaoDich = kieu !== 'loi-cau';
+    const id = await datHoSoMau('DEMO03', false);
+    await root(`INSERT INTO report_messages (submission_id, sender_type, message) VALUES (?, 'reporter', 'tin mau')`, [id]);
+    const lsTruoc = (await hoSoMauCon()).DEMO03[0];
+    const giu = await ungDung();
+    try {
+      await giu.query('START TRANSACTION');
+      await giu.query('UPDATE report_messages SET message = message WHERE submission_id = ?', [id]);
+      const truoc = await anhChupHoSoThat();
+      const kq = chayTepSqlKetQua('xoa_ho_so_mau.sql', 'quan_tri', {
+        them: ['--force'], truocTep: 'SET SESSION innodb_lock_wait_timeout = 1;\n',
+        doiTep: (x) => {
+          if (kieu === 'loi-cau') return x;
+          const y = kieu === 'huy-ca-giao-dich'
+            ? x.replace(/(FOR\s+UPDATE\s*;)/i, '$1\nROLLBACK;')
+            : x.replace(/(\nSELECT\s+COUNT\(\*\)[^;]*FOR\s+UPDATE\s*;)/i, '\nSET autocommit = 1;$1');
+          assert.notEqual(y, x, `phải chèn được câu mô phỏng ${kieu}`);
+          return y;
+        },
+      });
+      assert.ok(kq.loi.some((d) => /ERROR 1205/.test(d)) || huyCaGiaoDich, `phải chạm lỗi chờ khoá: ${kq.loi}`);
+      assert.equal(await anhChupHoSoThat(), truoc, 'hồ sơ thật không bao giờ bị đụng');
+      const con = (await hoSoMauCon()).DEMO03;
+      if (con) {
+        assert.equal(con[0], lsTruoc, `hồ sơ mẫu còn thì phải còn đủ lịch sử (lỗi giữa chừng phải huỷ cả giao dịch; kiểu: ${kieu})`);
+        assert.equal(soDaXoa(kq.ra), 0, `chưa xoá được gì thì không được báo đã xoá: ${kq.ra}`);
+      }
+    } finally { await giu.query('ROLLBACK'); await giu.end(); }
+    const conLai = (await hoSoMauCon()).DEMO03 ? 1 : 0;
+    assert.equal(await chay('quan_tri'), conLai, 'hết khoá, chạy lại là xoá xong');
+    assert.deepEqual(await hoSoMauCon(), {});
+  }
+
+  /*
+   * Ca báo kết quả trên phiên mới (trọng tài P191 vòng 5): `source` mất kết nối ngay sau khi chốt ->
+   * mysql nối lại, chạy câu báo kết quả trên phiên mới (biến @ trống). Không biết đã chốt hay chưa
+   * thì không được báo "đã huỷ, không xoá gì" hay "xong" — phải nói rõ là không rõ.
+   */
+  {
+    const tep = fs.readFileSync(path.join(THU_MUC_DB, 'xoa_ho_so_mau.sql'), 'utf8').replace(/--.*$/gm, '');
+    const cauBao = tep.match(/SELECT\s[^;]*\bAS\s+so_ho_so_mau_da_xoa\b[^;]*;/i);
+    assert.ok(cauBao, 'phải có câu báo kết quả');
+    const [r] = await root(cauBao[0]);    // phiên mới: mọi biến @ đều NULL
+    assert.equal(r.so_ho_so_mau_da_xoa, null, `phiên mới không được báo một con số: ${JSON.stringify(r)}`);
+    assert.doesNotMatch(String(r.ket_qua), /KHONG XOA GI|^xong$/i, `phiên mới: ${JSON.stringify(r)}`);
+    assert.match(String(r.ket_qua), /KHONG RO/i);
+  }
+
+  /* Ca 2 — kịch bản tái hiện của BUG-080: DEMO01 có ghi chú, DEMO02 không; DEMO03 là hồ sơ THẬT
+     (danh tính mã hoá) trùng mã mẫu, DEMO04 là hồ sơ thật ẩn danh trùng mã mẫu */
+  await datHoSoMau('DEMO01', true);
+  await datHoSoMau('DEMO02', false);
+  await datHoSoThat('DEMO03', 'enc:NguyenVanDemo');
+  await datHoSoThat('DEMO04', null);
+  assert.deepEqual(await hoSoMauCon(), { DEMO01: [1, 1], DEMO02: [1, 0] });
+  assert.equal(await chay('quan_tri'), 1);
+  assert.deepEqual(await hoSoMauCon(), { DEMO01: [1, 1] }, 'hồ sơ mẫu có ghi chú để nguyên cả lịch sử; hồ sơ mẫu khác xoá');
+  /* Chạy lại lần hai — bằng tài khoản ứng dụng quyền tối thiểu của HUONG-DAN-TRIEN-KHAI B7
+     (SELECT, INSERT, UPDATE, DELETE, EXECUTE): tệp không cần quyền gì hơn README (root) đã cấp */
+  assert.equal(await chay('hop_thu_ung_dung'), 0);
+  assert.deepEqual(await hoSoMauCon(), { DEMO01: [1, 1] });
+
+  /* Ca 3 — mọi hồ sơ mẫu đều có ghi chú: không xoá gì, không mất lịch sử, không lỗi */
+  await datHoSoMau('DEMO02', true);
+  assert.deepEqual(await hoSoMauCon(), { DEMO01: [1, 1], DEMO02: [1, 1] });
+  assert.equal(await chay('quan_tri'), 0);
+  assert.equal(await chay('quan_tri'), 0);
+  assert.deepEqual(await hoSoMauCon(), { DEMO01: [1, 1], DEMO02: [1, 1] });
 });
 
 test('BUG-076 trọng tài N1: khôi phục chạy chen với xoá vĩnh viễn -> khung đã xoá KHÔNG sống lại', async (t) => {
