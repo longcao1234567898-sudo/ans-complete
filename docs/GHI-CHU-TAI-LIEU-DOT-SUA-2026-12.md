@@ -22,6 +22,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 | #13 | BUG-069 | #11 | bản vá sinh BUG-072 |
 | #17 | BUG-072 | #13 | bản vá sinh BUG-078 (Low, chưa vá) |
 | #19 | BUG-074 | #9 | triển khai **cùng đợt** với #9; tab mở từ trước khi triển khai phải tải lại trang |
+| #21 | BUG-073 | #19 | chờ người vận hành xác nhận đánh đổi; bản vá sinh BUG-082 (Low, chưa vá) |
 | #18 | BUG-076 | #13 | phải chạy `database/nang_cap_v44.sql` (mục B9g); chờ người vận hành xác nhận đánh đổi; bản vá sinh BUG-080 (Low, chưa vá) |
 | #15 | BUG-070 | — | chưa kiểm trên Bizfly thật (mục 3) |
 
@@ -69,6 +70,10 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 - **BUG-072 (#17):** bổ sung vào mục máy chủ cán bộ từ chối khởi động (cùng chỗ với BUG-069): phép kiểm trigger lúc khởi
   động nay tắt autocommit trên kết nối kiểm và đọc lại để chắc; nếu kho hoặc một proxy đứng trước kho không cho tắt, máy
   chủ cán bộ và máy chủ gộp không khởi động, máy chủ công khai báo đỏ. Không thêm tệp SQL, biến môi trường hay bước cài đặt.
+- **BUG-073 (#21):** hướng dẫn triển khai và sổ tay: khi máy chủ có SpeedSMS "Verify", kênh gửi mã hiện tên đơn vị chỉ còn
+  là dự phòng (người dân thấy nút đó sau khi tin "Verify" tới số của họ không gửi được); lãnh đạo không chọn kênh hiện tên ở
+  trang cán bộ khi máy chủ có SpeedSMS (máy chủ không gửi mã nào); hai mã lỗi mới cho bên gọi thẳng API. Rà lại đoạn về trang
+  cán bộ ở B9c cho khớp mã (chi tiết ở sổ nội bộ).
 - **BUG-075 (#20):** hướng dẫn cán bộ: nút "Đăng xuất" có thể báo *chưa đăng xuất được ở máy chủ* và giữ nguyên phiên. Thấy
   cảnh báo này thì đừng rời máy dùng chung; chờ ít phút rồi bấm lại cho tới khi về trang đăng nhập.
 
@@ -86,8 +91,8 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 
 ## 4. Đợt vá tiếp theo (24/12, đang làm)
 
-Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18, BUG-074 đã có PR #19, BUG-075 đã có PR #20); BUG-078, BUG-079, BUG-080
-chờ người vận hành quyết. Các lỗi này
+Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18, BUG-074 đã có PR #19, BUG-075 đã có PR #20, BUG-073 đã có PR #21); BUG-078, BUG-079,
+BUG-080, BUG-082 chờ người vận hành quyết. Các lỗi này
 còn mở nên ở đây chỉ ghi mã (luật 10). Khi từng bản vá qua RETEST: thêm dòng PR vào bảng mục 1 và ghi tài liệu cần viết vào
 mục 2.2.
 
