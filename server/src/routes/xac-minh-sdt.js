@@ -18,6 +18,9 @@
  *        chỉ gửi khi cờ này === true (giao diện đã cảnh báo tại nút)
  *        huaTrungTinh: BUG-074 — trang đã hiện lời hứa "người gửi Verify" hay chưa. Chỉ
  *        đúng giá trị false mới là "chưa hứa"; thiếu / sai kiểu = đã hứa (an toàn)
+ *        BUG-073: máy chủ có kênh trung tính thì kênh hiện tên đơn vị CHỈ là dự phòng — gửi tới
+ *        một số khi kênh trung tính vừa gửi tới chính số đó (cùng phiếu) và nhà cung cấp báo lỗi
+ *        (502 code KENH_TRUNG_TINH_LOI); ngoài ra 403 HIEN_TEN_CHI_DU_PHONG, cờ nào cũng vậy
  *        kenh: người dân tự chọn ("Không nhận được Zalo? Gửi qua SMS") — chỉ nhận
  *        kênh ĐANG MỞ trong KENH_XAC_MINH_SDT; SMS chưa mở thì không gửi được SMS
  *        -> { phien }: mã phiên gắn với ĐÚNG lần gửi này — bước xác nhận bắt buộc có
@@ -70,6 +73,9 @@ const MUC_DICH_PHIEN = 'sdt_phien_ma';
    (trên 2^53 thì phía đọc từ chối sẵn); phía đọc Number('000…42') = 42 */
 const DO_DAI_SO_PHIEN = 16;
 const TRAN_MAC_DINH = 500;
+/* BUG-073 — xem chotDuPhongHienTen. Không có biến môi trường nào nới hay tắt hai hằng này (luật 1) */
+export const DU_PHONG_SONG_GIAY = 30 * 60;
+export const TRAN_DU_PHONG_NGAY = 50;
 
 /** Trần tin/ngày. Sai dạng (chữ, 0, số âm) thì TẮT — không đoán, không bỏ trần. */
 export function tranNgay(env = process.env) {
@@ -213,6 +219,15 @@ export function moTaXacMinhSdt(env = process.env) {
     dong.push('🔴 XAC_MINH_SDT_BAT_BUOC đang bật mà kênh gửi mã TẮT -> máy chủ TỪ CHỐI tin có tên (tố giác ẩn danh '
       + 'vẫn nhận). Muốn cho qua: đặt XAC_MINH_SDT_BAT_BUOC=0 rồi khởi động lại.');
   }
+  /* BUG-073: không có kênh trung tính để kênh hiện tên chỉ làm dự phòng -> ai nhập số nào vào form
+     cũng làm tin mang tên đơn vị hiện trên máy số đó. Đơn vị được chọn cấu hình này (vẫn chạy) nhưng
+     phải thấy rủi ro mỗi lần khởi động */
+  const dsMayChu = cauHinhKenh(env).danhSach;
+  if (tt.bat && dsMayChu.length > 0 && !coKenhTrungTinh(env)) {
+    dong.push(`🔴 Chỉ khai kênh hiện tên đơn vị (${dsMayChu.join(', ')}) — tin mã xác minh mang tên đơn vị sẽ hiện trên máy `
+      + 'của BẤT KỲ số nào được nhập vào form, kể cả số của người không hề vào trang. Thêm kênh speedsms (người gửi '
+      + '"Verify", để trống SPEEDSMS_SENDER) để kênh hiện tên chỉ còn là dự phòng. Xem HUONG-DAN-TRIEN-KHAI B9c.');
+  }
   if (giaTriLa) {
     dong.push(`🟠 XAC_MINH_SDT_BAT_BUOC="${String(env.XAC_MINH_SDT_BAT_BUOC).trim()}" là giá trị lạ — coi như BẬT. `
       + 'Dùng 1 (bật) hoặc 0 (tắt).');
@@ -268,6 +283,63 @@ const LOI_CAN_XAC_NHAN_HIEN_TEN = {
   code: 'CAN_XAC_NHAN_HIEN_TEN',
 };
 
+/* ==========================================================================
+   BUG-073 — KÊNH HIỆN TÊN ĐƠN VỊ CHỈ LÀ DỰ PHÒNG (người vận hành chọn 2026-12-24, SEC-DEC-073)
+
+   Số nhận mã do người gọi tự khai, nên kênh hiện tên đơn vị (Zalo OA, SMS brandname) là cách cho
+   bất kỳ ai làm hiện tin "công an" trên máy của người khác. Cờ xacNhanHienTen (BUG-064) là lời
+   đồng ý của người dùng, ai gọi thẳng API cũng tự khai được — không phải lớp chặn người ngoài.
+
+   Quy tắc: máy chủ (KENH_XAC_MINH_SDT) có kênh trung tính thì kênh hiện tên CHỈ gửi tới một số khi
+   kênh trung tính VỪA gửi tới chính số đó, với chính phiếu mở form đó, và nhà cung cấp BÁO LỖI RÕ
+   ({ ok: false } — "chắc chắn chưa gửi"). Hết giờ chờ / đứt mạng KHÔNG tính: mập mờ, tin "Verify"
+   có thể đã tới, và kênh đó vốn không cho gửi thêm tin (kenh-gui-ma.js).
+   · Nhớ ở dem_gioi_han (bảng đếm sẵn có, hai máy công khai dùng chung), khoá = băm riêng của
+     số + phiếu, sống DU_PHONG_SONG_GIAY. Mỗi lần báo lỗi cho MỘT tin dự phòng; tiêu bằng một câu
+     UPDATE có điều kiện (atomic, luật 6) — hai yêu cầu song song chỉ một tiêu được.
+   · Xét theo danh sách của MÁY CHỦ, không theo lựa chọn của lãnh đạo: tài khoản cán bộ bị chiếm
+     chọn Zalo OA cũng không mở được đường gửi tin hiện tên (khi đó chỉ còn dự phòng, mà dự phòng
+     cần kênh trung tính chạy trước — tức không gửi mã; báo rõ ở nhật ký).
+   · Trần riêng TRAN_DU_PHONG_NGAY tin dự phòng/ngày cả hệ thống: lúc SpeedSMS hỏng (hết tiền) ai
+     cũng tự gây được "báo lỗi", trần này giới hạn số tin hiện tên kẻ xấu lấy được trong lúc đó.
+   · Máy chủ chỉ có kênh hiện tên: đơn vị chấp nhận rủi ro, máy chủ báo đỏ lúc khởi động
+     (moTaXacMinhSdt), luồng như trước.
+   ========================================================================== */
+/** Danh sách kênh MÁY CHỦ cho phép có kênh trung tính không (không xét lựa chọn của lãnh đạo) */
+export function coKenhTrungTinh(env = process.env) {
+  return cauHinhKenh(env).danhSach.some((k) => !kenhHienTenDonVi(k, env));
+}
+
+const khoaDuPhong = (so, phieu) => `du-phong:${bamRieng('du-phong', `${so}|${phieu}`).slice(0, 40)}`;
+
+/** Kênh trung tính vừa báo lỗi cho số + phiếu này: mở MỘT tin dự phòng (ghi đè lượt cũ) */
+async function ghiTrungTinhBaoLoi(khoa) {
+  await pool.query(
+    `INSERT INTO dem_gioi_han (khoa, so, het_han) VALUES (?, 0, NOW() + INTERVAL ? SECOND)
+     ON DUPLICATE KEY UPDATE so = 0, het_han = VALUES(het_han)`,
+    [khoa, DU_PHONG_SONG_GIAY]
+  );
+}
+
+/** Còn lượt dự phòng chưa dùng không — chỉ ĐỌC, để từ chối trước mọi bộ đếm */
+async function conDuPhong(khoa) {
+  const [rows] = await pool.query('SELECT so FROM dem_gioi_han WHERE khoa = ? AND so < 1 AND het_han > NOW()', [khoa]);
+  return rows.length > 0;
+}
+
+/** Tiêu lượt dự phòng — một câu UPDATE có điều kiện, chỉ một yêu cầu đổi được so 0 -> 1 */
+async function tieuDuPhong(khoa) {
+  const [kq] = await pool.query('UPDATE dem_gioi_han SET so = so + 1 WHERE khoa = ? AND so < 1 AND het_han > NOW()', [khoa]);
+  return kq.affectedRows === 1;
+}
+
+const LOI_CHI_DU_PHONG = {
+  error: 'Cách gửi này hiện tên đơn vị công an, chỉ dùng khi tin nhắn người gửi "Verify" vừa không gửi được tới số này. '
+    + 'Bà con bấm "Gửi mã" thường trước.',
+  code: 'HIEN_TEN_CHI_DU_PHONG',
+};
+const daBaoLanhDaoChonHienTen = { roi: false };
+
 router.get('/trang-thai', (_req, res) => {
   const tt = trangThai();
   const danhSach = tt.bat ? tt.danhSach : [];
@@ -278,6 +350,8 @@ router.get('/trang-thai', (_req, res) => {
     /* BUG-064: giao diện cảnh báo tại đúng nút của kênh hiện tên đơn vị */
     kenhHienTen: danhSach.filter((k) => kenhHienTenDonVi(k)),
     ...(trungTinh ? { tenGuiTrungTinh: true } : {}),
+    /* BUG-073: kênh hiện tên chỉ mở sau khi kênh trung tính báo lỗi — giao diện không mời trước */
+    ...(tt.bat && coKenhTrungTinh() ? { hienTenChiDuPhong: true } : {}),
   });
 });
 
@@ -329,8 +403,31 @@ router.post('/gui-ma', async (req, res) => {
   if (canHoiLaiHienTen(tt, danhSachGui, body)) {
     return res.status(409).json(LOI_CAN_XAC_NHAN_HIEN_TEN);
   }
+  /* BUG-073: máy chủ có kênh trung tính -> kênh hiện tên chỉ là dự phòng. Đặt SAU chốt đồng ý
+     (BUG-064/074 giữ nguyên: thiếu đồng ý vẫn 409) và TRƯỚC mọi bộ đếm */
+  const chiDuPhong = coKenhTrungTinh();
+  let khoaDp = null;
+  if (chiDuPhong && danhSachGui.some((k) => kenhHienTenDonVi(k))) {
+    if (body.kenh === undefined || body.kenh === null) {
+      /* Không tự chọn kênh: chỉ thử kênh trung tính, không bao giờ rơi sang kênh hiện tên */
+      danhSachGui = danhSachGui.filter((k) => !kenhHienTenDonVi(k));
+      if (danhSachGui.length === 0) {
+        if (!daBaoLanhDaoChonHienTen.roi) {
+          daBaoLanhDaoChonHienTen.roi = true;
+          console.error('🔴 [gửi mã] trang cán bộ đang chọn kênh hiện tên đơn vị trong khi máy chủ có kênh trung tính — '
+            + 'kênh hiện tên chỉ là dự phòng (BUG-073), nên KHÔNG gửi mã. Chọn lại kênh SMS "Verify" trên trang cán bộ.');
+        }
+        return res.status(403).json(LOI_CHI_DU_PHONG);
+      }
+    } else {
+      khoaDp = khoaDuPhong(so, body.phieuMoForm);
+    }
+  }
 
   try {
+    /* BUG-073: chưa có lỗi kênh trung tính cho số + phiếu này -> từ chối TRƯỚC mọi bộ đếm (lượt bị
+       từ chối không ăn hạn mức của số nạn nhân) */
+    if (khoaDp && !(await conDuPhong(khoaDp))) return res.status(403).json(LOI_CHI_DU_PHONG);
     const sdtBam = bamRieng('sdt', so);
     const tran = tranHieuLuc(tranNgay());   // P136: trần lãnh đạo đặt, không vượt trần máy chủ
 
@@ -355,10 +452,20 @@ router.post('/gui-ma', async (req, res) => {
     if (!(await giuLuot(pool, `sdt-gio:${sdtBam}`, 3, 3600))) return res.status(429).json(loiNhieu);
     if (!(await giuLuot(pool, `sdt-ngay:${sdtBam}`, 5, 86400))) return res.status(429).json(loiNhieu);
 
+    const ngay = ngayVN();
+    if (khoaDp) {
+      /* BUG-073: trần riêng cho tin dự phòng cả hệ thống (lúc SpeedSMS hỏng ai cũng gây được "báo
+         lỗi"), rồi tiêu lượt dự phòng — atomic; hai yêu cầu song song chỉ một qua */
+      if (!(await giuLuot(pool, `du-phong-ngay:${ngay}`, TRAN_DU_PHONG_NGAY, 26 * 3600))) {
+        console.error(`🔴 [gửi mã] chạm trần ${TRAN_DU_PHONG_NGAY} tin dự phòng hiện tên đơn vị hôm ${ngay} — xem kênh trung tính có hỏng / bị phá không.`);
+        return res.status(503).json(LOI_TAT);
+      }
+      if (!(await tieuDuPhong(khoaDp))) return res.status(403).json(LOI_CHI_DU_PHONG);
+    }
+
     /* Lớp 6 — trần tin cả hệ thống mỗi ngày, trừ cho TỪNG tin có thể bị tính tiền
        (Zalo từ chối rồi sang SMS là hai lượt). Khoá theo ngày VN; cửa sổ dài hơn
        một ngày cho chắc. */
-    const ngay = ngayVN();
     const truTran = async () => {
       if (await giuLuot(pool, `tran-ngay:${ngay}`, tran, 26 * 3600)) return true;
       if (!daBaoTran.has(ngay)) {
@@ -383,6 +490,18 @@ router.post('/gui-ma', async (req, res) => {
     if (!gui.ok) {
       await pool.query('UPDATE ma_xac_minh_sdt SET da_dung = 1 WHERE id = ?', [kq.insertId]);
       if (gui.lyDo === 'het_tran') return res.status(503).json(LOI_TAT);
+      /* BUG-073: chỉ "từ chối rõ" (tu_choi) của danh sách TOÀN kênh trung tính mới mở dự phòng —
+         mập mờ (map_mo) thì không. Chỉ báo mã cho giao diện khi đang có kênh hiện tên để dự phòng */
+      if (gui.lyDo === 'tu_choi' && chiDuPhong && danhSachGui.every((k) => !kenhHienTenDonVi(k))) {
+        await ghiTrungTinhBaoLoi(khoaDuPhong(so, body.phieuMoForm));
+        if (tt.danhSach.some((k) => kenhHienTenDonVi(k))) {
+          return res.status(502).json({
+            error: 'Tin nhắn người gửi "Verify" chưa gửi được tới số này. Bà con kiểm tra lại số, hoặc nhận mã theo cách '
+              + `hiện tên đơn vị công an (đọc cảnh báo ngay tại nút)${loiMoi(batBuoc)}`,
+            code: 'KENH_TRUNG_TINH_LOI',
+          });
+        }
+      }
       return res.status(502).json({
         error: batBuoc
           ? `Chưa gửi được mã tới số này. Bà con kiểm tra lại số rồi thử lại${loiMoi(true)}`

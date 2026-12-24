@@ -33,6 +33,7 @@ for (const ten of ['zalo', 'sms']) dangKyKenh(ten, { guiMa: async () => { daGui.
 dangKyKenh('speedsms', { guiMa: async () => (speedTuChoi ? { ok: false, lyDo: 'het_tien' } : (daGui.push('speedsms'), { ok: true })) });
 
 const BANG = `CREATE TABLE cau_hinh (khoa TEXT PRIMARY KEY, gia_tri TEXT NOT NULL, sua_boi INT, sua_luc TEXT NOT NULL)`;
+let ctl = null;
 
 beforeEach(() => {
   process.env.KENH_XAC_MINH_SDT = 'speedsms,sms';
@@ -42,7 +43,7 @@ beforeEach(() => {
   daGui.length = 0;
   speedTuChoi = false;
   ch._datLaiChoTest();
-  if (!BO_QUA) dungCsdl(pool, { themCau: [BANG] });
+  if (!BO_QUA) ctl = dungCsdl(pool, { themCau: [BANG] });
 });
 
 const app = express();
@@ -67,7 +68,15 @@ async function goi(duong, body) {
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 const trangThai = async () => (await goi('/trang-thai')).body;
-const guiMa = (soDienThoai, them = {}) => goi('/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), ...them });
+const guiMa = (soDienThoai, them = {}, phieu = phieuCu()) => goi('/gui-ma', { soDienThoai, phieuMoForm: phieu, deviceId: crypto.randomUUID(), ...them });
+/* BUG-073: máy chủ có kênh trung tính thì kênh hiện tên chỉ là dự phòng — người dân thật chỉ thấy
+   nút đó sau khi SpeedSMS báo lỗi cho chính số đó (cùng phiếu). Dựng điều kiện đó, chờ qua 1 phút/số */
+async function trungTinhBaoLoi(so, phieu) {
+  speedTuChoi = true;
+  assert.equal((await guiMa(so, { huaTrungTinh: true }, phieu)).status, 502);
+  speedTuChoi = false;
+  ctl.troiQua(2);
+}
 const MA_CAN_XAC_NHAN = 'CAN_XAC_NHAN_HIEN_TEN';
 
 /* ============================ NHÓM A — phải hết hỏng ============================ */
@@ -90,8 +99,10 @@ test('A1/B6: kenh "sms" KHÔNG kèm xác nhận (giao diện cũ) -> 409 mã l�
 
 test('A1: kèm xác nhận -> gửi qua sms; bị từ chối trước đó KHÔNG ăn lượt của số (gửi ngay được)', { skip: BO_QUA }, async () => {
   const so = sdtMoi();
-  assert.equal((await guiMa(so, { kenh: 'sms' })).status, 409);
-  const r = await guiMa(so, { kenh: 'sms', xacNhanHienTen: true });
+  const phieu = phieuCu();
+  await trungTinhBaoLoi(so, phieu);
+  assert.equal((await guiMa(so, { kenh: 'sms' }, phieu)).status, 409);
+  const r = await guiMa(so, { kenh: 'sms', xacNhanHienTen: true }, phieu);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.kenh, 'sms');
   assert.deepEqual(daGui, ['sms']);
@@ -104,7 +115,10 @@ test('A2: Zalo OA của đơn vị cùng quy tắc khi đang hứa "Verify"', { 
   assert.equal(r.status, 409, JSON.stringify(r.body));
   assert.equal(r.body.code, MA_CAN_XAC_NHAN);
   assert.deepEqual(daGui, []);
-  assert.equal((await guiMa(sdtMoi(), { kenh: 'zalo', xacNhanHienTen: true })).status, 200);
+  const so = sdtMoi();
+  const phieu = phieuCu();
+  await trungTinhBaoLoi(so, phieu);   // BUG-073: kênh hiện tên chỉ là dự phòng
+  assert.equal((await guiMa(so, { kenh: 'zalo', xacNhanHienTen: true }, phieu)).status, 200);
   assert.deepEqual(daGui, ['zalo']);
 });
 
@@ -137,8 +151,11 @@ test('A4: lãnh đạo chọn "sms" -> chỉ còn sms, không hứa "Verify", b�
   assert.equal(tt.tenGuiTrungTinh, undefined);
   assert.deepEqual(tt.kenhHienTen, ['sms']);
   /* Không có lời hứa trung tính: trang đã cảnh báo chung "tin từ tài khoản đơn vị" ngay từ đầu.
-     BUG-074: giao diện báo lời hứa nó đã hiện (huaTrungTinh:false); thiếu trường = đã hứa -> 409 */
-  assert.equal((await guiMa(sdtMoi(), { kenh: 'sms', huaTrungTinh: false })).status, 200);
+     BUG-074: giao diện báo lời hứa nó đã hiện (huaTrungTinh:false); thiếu trường = đã hứa -> 409.
+     BUG-073: máy chủ có kênh trung tính (speedsms) -> sms chỉ là dự phòng, lãnh đạo chọn cũng vậy */
+  const r = await guiMa(sdtMoi(), { kenh: 'sms', huaTrungTinh: false });
+  assert.equal(r.status, 403, JSON.stringify(r.body));
+  assert.equal(r.body.code, 'HIEN_TEN_CHI_DU_PHONG');
 });
 
 test('A4: lãnh đạo chọn "speedsms" -> hứa "Verify", sms không còn mở (kể cả kèm xác nhận)', { skip: BO_QUA }, async () => {
@@ -155,8 +172,10 @@ test('A4: lãnh đạo chọn "speedsms" -> hứa "Verify", sms không còn mở
 
 test('A5: gửi lại qua kênh hiện tên — MỖI lần đều phải kèm xác nhận (máy chủ không nhớ lần trước)', { skip: BO_QUA }, async () => {
   const so = sdtMoi();
-  assert.equal((await guiMa(so, { kenh: 'sms', xacNhanHienTen: true })).status, 200);
-  const lai = await guiMa(so, { kenh: 'sms' });
+  const phieu = phieuCu();
+  await trungTinhBaoLoi(so, phieu);
+  assert.equal((await guiMa(so, { kenh: 'sms', xacNhanHienTen: true }, phieu)).status, 200);
+  const lai = await guiMa(so, { kenh: 'sms' }, phieu);
   assert.equal(lai.status, 409, JSON.stringify(lai.body));
   assert.equal(lai.body.code, MA_CAN_XAC_NHAN);
   assert.deepEqual(daGui, ['sms']);
@@ -172,7 +191,8 @@ test('A1/A5/A6: giao diện — nút qua kênh hiện tên mang cảnh báo, g�
   assert.match(o, /xms\.canhBaoHienTen/, 'không có cảnh báo tại nút');
   assert.match(o, /CAN_XAC_NHAN_HIEN_TEN/, 'không xử lý mã lỗi máy chủ đòi xác nhận');
   assert.match(o, /canXacNhan\('sms'\)/, 'nút SMS không xét kênh hiện tên');
-  assert.match(o, /canXacNhan\(kenhDaGui\)/, 'nút gửi lại không xét kênh hiện tên (A5)');
+  /* BUG-073: "Gửi lại" có thể đi kênh trung tính thay kênh vừa gửi (kenhGuiLai) — vẫn phải xét kênh đó */
+  assert.match(o, /canXacNhan\(kenhGuiLai\)/, 'nút gửi lại không xét kênh hiện tên (A5)');
   const dv = doc('src/services/feedbackService.ts');
   assert.match(dv, /xacNhanHienTen/, 'dịch vụ không gửi cờ xác nhận');
   assert.match(dv, /kenhHienTen/, 'dịch vụ không đọc kenhHienTen');
@@ -226,11 +246,14 @@ test('B3: cờ xác nhận không mở kênh ngoài allow-list, không bỏ gi�
     assert.equal(r.body.code, 'KENH_CHUA_MO');
   }
   const so = sdtMoi();
-  assert.equal((await guiMa(so, { kenh: 'sms', xacNhanHienTen: true })).status, 200);
-  const lai = await guiMa(so, { kenh: 'sms', xacNhanHienTen: true });
+  const phieu = phieuCu();
+  speedTuChoi = true;
+  assert.equal((await guiMa(so, { huaTrungTinh: true }, phieu)).status, 502);   // BUG-073: dự phòng
+  speedTuChoi = false;
+  const lai = await guiMa(so, { kenh: 'sms', xacNhanHienTen: true }, phieu);
   assert.equal(lai.status, 429);
   assert.equal(lai.body.code, 'CHO_GUI_LAI');
-  assert.deepEqual(daGui, ['sms']);
+  assert.deepEqual(daGui, []);
 });
 
 test('B3: kênh "thu" vẫn không bao giờ chạy ở máy thật', () => {

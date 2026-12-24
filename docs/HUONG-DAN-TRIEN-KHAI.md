@@ -620,6 +620,15 @@ người vận hành quyết mở (bước 7).
    ⚠️ Nội dung trung tính chưa đủ: tin ZNS hiện dưới **tên Zalo OA** (thường là "Công an phường …"),
    SMS hiện **tên thương hiệu** — ai cầm máy người gửi cũng thấy "công an vừa nhắn". Ô xác minh đã ghi
    rõ điều này cho người dân và để họ bỏ qua; đừng xoá dòng nhắc đó khi sửa giao diện.
+   ⚠️ **Rủi ro cho cả người KHÔNG dùng trang (BUG-073).** Số nhận mã do người điền form tự khai — chưa
+   xác minh thì máy chủ chưa biết số đó của ai. Nên với kênh hiện tên đơn vị, tin "mã xác nhận" mang
+   tên đơn vị có thể hiện trên máy của một người không hề vào trang (người xung quanh thấy "công an
+   vừa nhắn"). Cách máy chủ giảm rủi ro: **có kênh trung tính** (SpeedSMS người gửi "Verify", mục dưới)
+   thì kênh hiện tên **chỉ còn là dự phòng** — chỉ gửi tới một số khi tin "Verify" vừa gửi tới chính số
+   đó và nhà cung cấp báo lỗi, có trần riêng mỗi ngày cho loại tin này. **Chỉ khai kênh hiện tên** (vd
+   `KENH_XAC_MINH_SDT=zalo` hay `zalo,sms`) thì máy chủ vẫn chạy nhưng `journalctl` có dòng 🔴 *"Chỉ khai
+   kênh hiện tên đơn vị …"* mỗi lần khởi động — đơn vị tự chấp nhận rủi ro trên. Nên khai kèm
+   `speedsms` (để trống `SPEEDSMS_SENDER`).
 3. **Chạy nâng cấp CSDL:** `nang_cap_v38.sql` (nếu chưa) rồi `nang_cap_v39.sql` (xem C4).
 4. **Khai `.env` của máy chủ công khai** (B7) — khoá bí mật, **không bao giờ** đặt vào biến `VITE_*`:
    ```
@@ -666,6 +675,9 @@ VAT): 450đ/tin nhóm giáo dục, y tế; 790đ/tin nhóm thông thường; tra
 trên), khởi động lại. Từ đó Trưởng / Phó vào **Trang cán bộ → Gửi mã xác minh số**:
 - Chọn **một** kênh (Zalo hoặc SMS) → **Lưu**. Máy chủ người dân áp dụng trong vòng 30 giây, chỉ
   gửi qua đúng kênh đó (không còn nút "gửi qua SMS" dự phòng).
+  ⚠️ Máy chủ có `speedsms` "Verify" mà trang chọn kênh **hiện tên đơn vị** (Zalo OA, SMS brandname)
+  thì máy chủ **không gửi mã** (kênh hiện tên chỉ là dự phòng — BUG-073) và `journalctl` có dòng 🔴
+  *"trang cán bộ đang chọn kênh hiện tên đơn vị …"*. Chọn lại kênh SMS "Verify".
 - Sửa **Tối đa bao nhiêu tin mỗi ngày** (0 đến `XAC_MINH_TRAN_NGAY`; 0 = tạm dừng gửi mã). Trang
   hiện số tin đã gửi hôm nay.
 - Mỗi lần lưu ghi vào **Nhật ký** (nhóm "Cấu hình hệ thống": ai đổi, từ gì sang gì). Cán bộ thường
