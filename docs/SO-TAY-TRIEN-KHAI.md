@@ -378,4 +378,5 @@ thành một (`npm start`) cho gọn.
 | Bản mới lỗi giao diện | Quay về bản trước: tài liệu kỹ thuật **F9** |
 | Hỏng nặng sau khi cập nhật | Trang quản trị Viettel → khôi phục **Snapshot** chụp trước khi cập nhật |
 | Kho dữ liệu hỏng/mất | Khôi phục bản sao lưu của vDBS thành kho mới; nếu không có → bản sao Bizfly (G6), cần **khoá mở trên USB** |
+| Nghi lộ tài khoản **một** cán bộ (mất máy, lộ mật khẩu) | Cắt mọi phiên của người đó bằng mốc thu hồi phiên, có hiệu lực trong 30 giây. Lộ mật khẩu thì đổi mật khẩu trước: tài liệu kỹ thuật **C5** |
 | Nghi bị xâm nhập | **Không tắt máy, không xoá gì.** Đổi mật khẩu root kho, gọi Claude và bộ phận an ninh mạng |

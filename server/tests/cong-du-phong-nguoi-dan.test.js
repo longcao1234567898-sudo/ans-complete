@@ -88,7 +88,6 @@ before(() => {
     'ALTER TABLE staff ADD COLUMN failed_attempts INT DEFAULT 0',
     'ALTER TABLE staff ADD COLUMN locked_until TEXT',
     'ALTER TABLE staff ADD COLUMN last_login TEXT',
-    'ALTER TABLE staff ADD COLUMN sessions_valid_from TEXT',
     'CREATE TABLE IF NOT EXISTS refresh_tokens (id INTEGER PRIMARY KEY, staff_id INT, token_hash TEXT, expires_at TEXT, revoked INT DEFAULT 0)',
   ] });
 });

@@ -25,7 +25,7 @@ export const CAN_BO_GIA = Object.freeze({
   6: { role: 'handler', is_active: 0 },
 });
 
-const HOI_TRANG_THAI = /^\s*SELECT\s+is_active\s+FROM\s+staff\s+WHERE\s+id\s*=\s*\?\s*$/i;
+const HOI_TRANG_THAI = /^\s*SELECT\s+is_active\b[^;]*\bFROM\s+staff\s+WHERE\s+id\s*=\s*\?\s*$/i;
 const CAU_GHI = /^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i;
 
 /* MA_TRAN_CSDL_HONG=1: mọi câu đều ném lỗi như MySQL mất kết nối — lớp quyền phải CHẶN

@@ -59,10 +59,12 @@ function sangSqlite(sql) {
 function dungCsdl() {
   db = new sqlite.DatabaseSync(':memory:');
   db.function('NOW', () => norm(new Date()));
+  db.function('UNIX_TIMESTAMP', { varargs: true }, (...a) => (a.length === 0 ? Math.floor(Date.now() / 1000)   // BUG-077
+    : a[0] == null ? null : Math.floor(Date.parse(`${String(a[0]).replace(' ', 'T')}Z`) / 1000)));
   db.function('LEFT', (s, n) => (s == null ? null : String(s).slice(0, n)));
   for (const q of [
     `CREATE TABLE categories (id INT PRIMARY KEY, code TEXT, name TEXT, sla_days INT)`,
-    `CREATE TABLE staff (id INT PRIMARY KEY, full_name TEXT, is_active INT DEFAULT 1)`,
+    `CREATE TABLE staff (id INT PRIMARY KEY, full_name TEXT, is_active INT DEFAULT 1, sessions_valid_from TEXT)`,
     `CREATE TABLE submissions (
        id INTEGER PRIMARY KEY, tracking_code TEXT, original_content TEXT, ai_processed_content TEXT,
        category_id INT, status TEXT, urgency TEXT, security_level TEXT DEFAULT 'thuong', to_giac_mat INT NOT NULL DEFAULT 0, ngoai_tham_quyen INT NOT NULL DEFAULT 0,

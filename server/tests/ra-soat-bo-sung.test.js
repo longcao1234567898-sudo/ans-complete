@@ -46,7 +46,7 @@ describe('1. GET /api/health/schema trên index.js không mở công khai', () =
       assert.equal(rAnon.status, 401);
 
       pool.query = async (sql) => {
-        if (/SELECT (is_active|role) FROM staff/i.test(String(sql))) {
+        if (/SELECT (is_active|role)\b[^;]*FROM staff/i.test(String(sql))) {
           return [[{ is_active: 1, role: CAN_BO.role }]];
         }
         return [[{ n: 1 }]];
@@ -58,7 +58,7 @@ describe('1. GET /api/health/schema trên index.js không mở công khai', () =
 
       xoaDemTrangThai();
       pool.query = async (sql) => {
-        if (/SELECT (is_active|role) FROM staff/i.test(String(sql))) {
+        if (/SELECT (is_active|role)\b[^;]*FROM staff/i.test(String(sql))) {
           return [[{ is_active: 1, role: TRUONG.role }]];
         }
         if (/SCHEMATA/i.test(String(sql))) {
@@ -77,7 +77,7 @@ describe('1. GET /api/health/schema trên index.js không mở công khai', () =
 
       /* Lỗi DB -> không lộ err.message */
       pool.query = async (sql) => {
-        if (/SELECT (is_active|role) FROM staff/i.test(String(sql))) {
+        if (/SELECT (is_active|role)\b[^;]*FROM staff/i.test(String(sql))) {
           return [[{ is_active: 1, role: TRUONG.role }]];
         }
         throw new Error('Access denied for user secret_user@10.0.0.5');

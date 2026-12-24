@@ -1110,6 +1110,37 @@ mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS \
   hop_thu_an_ninh_so < /opt/hop-thu/database/nang_cap_vXX.sql
 ```
 
+### C5. Cắt mọi phiên đăng nhập của một cán bộ (mốc thu hồi phiên)
+
+Dùng khi nghi một tài khoản cán bộ bị lộ (mật khẩu, máy bị lấy, phiên bị chiếm) mà **vẫn muốn
+giữ tài khoản**. Khoá tài khoản (`is_active = 0`) chặn được người đó, nhưng **mở khoá lại thì phiên
+cũ sống lại**, nên muốn cắt phiên thì dùng mốc thu hồi. Cột `staff.sessions_valid_from` có từ
+`nang_cap_v9.sql`. **Phải chạy thêm `nang_cap_v45.sql`** (đổi cột sang `TIMESTAMP`): chưa chạy thì
+công cụ quản trị đặt phiên khác múi giờ máy chủ sẽ ghi mốc lệch nhiều giờ, có khi mốc không cắt được
+phiên nào. Kiểm: `SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_NAME='staff' AND
+COLUMN_NAME='sessions_valid_from';` phải ra `timestamp`. Trên trang cán bộ chưa có nút đặt mốc, nên
+phải chạy lệnh SQL (tài khoản ứng dụng `hop_thu_ung_dung` cũng chạy được):
+
+```sql
+UPDATE staff SET sessions_valid_from = NOW() WHERE username = 'ten-dang-nhap';
+```
+
+- **Mọi phiên cấp trước mốc đều mất hiệu lực**: phiên đang mở trên trình duyệt và phiên "nhớ đăng
+  nhập" 30 ngày (refresh). Một phiên "nhớ đăng nhập" bị dùng sau mốc sẽ bị **thu hồi hẳn**, nên xoá
+  mốc sau đó cũng không làm phiên đó sống lại.
+- **Có hiệu lực trong vòng 30 giây** (như khoá tài khoản), vì máy chủ chỉ hỏi lại trạng thái tài
+  khoản mỗi 30 giây. Cần chặn ngay lập tức thì khởi động lại hai máy chủ.
+- Cán bộ đó **đăng nhập lại là dùng được**, bắt đầu từ khoảng 2 giây sau mốc. Nếu mật khẩu đã lộ
+  thì **phải đổi mật khẩu trước**, không thì kẻ gian cũng đăng nhập lại được.
+- Mốc tính theo **giờ của kho**, nên dùng `NOW()` của kho, đừng gõ giờ bằng tay. Đặt mốc **ở
+  tương lai** thì cán bộ đó **không đăng nhập được** cho tới khi qua mốc (2 giây sau mốc). Đặt nhầm
+  thì sửa lại bằng `NOW()`.
+- **Đừng xoá mốc** (đặt `NULL`) khi sự cố chưa xong. Mốc không cản người đó đăng nhập lại, nên cứ để
+  nguyên. Xoá mốc thì phiên "nhớ đăng nhập" đã bị dùng sau mốc vẫn chết hẳn. Nhưng **phiên đang mở**
+  (sống tối đa 8 giờ) cấp trước mốc mà chưa hết hạn sẽ **dùng lại được**. Phiên "nhớ đăng nhập" chưa
+  bị dùng lần nào sau mốc cũng vậy. Muốn đặt mốc mới thì ghi đè bằng `NOW()`, không cần xoá.
+- Mốc chỉ ảnh hưởng đúng cán bộ có tên đăng nhập đó.
+
 ---
 
 ## Phần D — Thay Cloudinary

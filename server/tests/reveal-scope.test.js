@@ -41,7 +41,7 @@ function gaPool(hoSo) {
     /* Lớp kiểm quyền hỏi tài khoản còn hoạt động không (thêm vào để khoá tài
        khoản có hiệu lực tức thì). Mọi tài khoản trong bài này đều đang hoạt
        động — bài này kiểm phân quyền xem danh tính, không kiểm việc khoá. */
-    if (/SELECT is_active FROM staff/i.test(sql)) return [[{ is_active: 1 }]];
+    if (/SELECT is_active\b[^;]*FROM staff/i.test(sql)) return [[{ is_active: 1 }]];
     return [{ affectedRows: 1 }];   // INSERT nhật ký
   };
 }
@@ -145,7 +145,7 @@ test('bị 403 thì KHÔNG ghi nhật ký reveal (chưa hề xem được gì)',
 
 test('G7: ghi nhật ký hỏng thì KHÔNG trả danh tính', async () => {
   pool.query = async (sql) => {
-    if (/SELECT is_active FROM staff/i.test(sql)) return [[{ is_active: 1 }]];
+    if (/SELECT is_active\b[^;]*FROM staff/i.test(sql)) return [[{ is_active: 1 }]];
     if (/INSERT INTO staff_activity_logs/i.test(sql)) throw new Error('mất kết nối');
     if (/FROM submissions/i.test(sql)) return [[HO_SO_MAC_DINH]];
     return [{ affectedRows: 1 }];

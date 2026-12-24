@@ -87,10 +87,12 @@ function dungCsdl() {
   db = new sqlite.DatabaseSync(':memory:');
   dongHo = GOC_DONG_HO;
   db.function('NOW', () => norm(new Date(dongHo)));
+  db.function('UNIX_TIMESTAMP', { varargs: true }, (...a) => (a.length === 0 ? Math.floor(Date.now() / 1000)   // BUG-077
+    : a[0] == null ? null : Math.floor(Date.parse(`${String(a[0]).replace(' ', 'T')}Z`) / 1000)));
   db.function('LEFT', (s, n) => (s == null ? null : String(s).slice(0, n)));
   for (const q of [
     `CREATE TABLE categories (id INT PRIMARY KEY, code TEXT, name TEXT, sla_days INT)`,
-    `CREATE TABLE staff (id INT PRIMARY KEY, full_name TEXT, is_active INT DEFAULT 1)`,
+    `CREATE TABLE staff (id INT PRIMARY KEY, full_name TEXT, is_active INT DEFAULT 1, sessions_valid_from TEXT)`,
     `CREATE TABLE wards (id INT PRIMARY KEY, name TEXT)`,
     `CREATE TABLE report_messages (submission_id INT, sender_type TEXT, read_by_staff INT)`,
     `CREATE TABLE submissions (

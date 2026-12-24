@@ -125,7 +125,7 @@ async function dangNhap(body) {
 
 test('đăng nhập cán bộ không có vé -> 403 CAN_XAC_MINH; có vé -> đi tiếp tới bước kiểm mật khẩu', { skip: BO_QUA }, async () => {
   /* Cột của bảng staff mà route đăng nhập đọc/ghi (TRON_BO + nang_cap_v9.sql) */
-  for (const cot of ['password_hash TEXT', 'failed_attempts INT DEFAULT 0', 'locked_until TEXT', 'sessions_valid_from TEXT']) {
+  for (const cot of ['password_hash TEXT', 'failed_attempts INT DEFAULT 0', 'locked_until TEXT']) {
     ctl.db.exec(`ALTER TABLE staff ADD COLUMN ${cot}`);
   }
   const khong = await dangNhap({ username: 'cb4', password: 'sai-mat-khau' });
