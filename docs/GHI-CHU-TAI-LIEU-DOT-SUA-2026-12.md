@@ -26,6 +26,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 | #19 | BUG-074 | #9 | triển khai **cùng đợt** với #9 (người vận hành đã chấp nhận); tab mở từ trước khi triển khai phải tải lại trang |
 | #21 | BUG-073 | #19 | người vận hành đã xác nhận đánh đổi; bản vá sinh BUG-082 (vá ở #22) — **không triển khai #21 một mình** |
 | #22 | BUG-082 | #21 | gộp **cùng đợt** với #21 (hoặc trước mọi lần triển khai có #21) |
+| #26 | BUG-083 | #22 | triển khai **máy chủ trước hoặc cùng lúc** giao diện (máy chủ trả thêm một trường; giao diện cũ trong bộ nhớ đệm vẫn chạy) |
 | #18 | BUG-076 | #13 | phải chạy `database/nang_cap_v44.sql` (mục B9g); người vận hành đã xác nhận đánh đổi; bản vá sinh BUG-080 (Low, đã duyệt vá — PR riêng gộp sau #18) |
 | #24 | BUG-080 | #18 | bản vá sinh BUG-084 (Low, chưa vá) |
 | #15 | BUG-070 | — | chưa kiểm trên Bizfly thật (mục 3) |
@@ -89,6 +90,9 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
   Hướng dẫn cán bộ: đăng xuất ở một máy không đăng xuất máy khác; muốn cắt mọi nơi thì nhờ người vận hành đặt mốc (C5).
   Lần đầu đăng xuất sau nâng cấp v46, các máy khác đang dùng phiên cũ phải đăng nhập lại một lần. Nhật ký có loại sự kiện
   mới về phiên bị dùng lại — ghi vào phần đọc nhật ký.
+- **BUG-083 (#26):** hướng dẫn người dân ở bước Liên hệ: khi mạng chập chờn, ô xác minh số có thể nói tin nhắn mã mang
+  tên đơn vị công an cho tới lần gửi thành công kế tiếp — đó là cách nói thận trọng, không phải lỗi. Sổ tay vận hành:
+  thứ tự triển khai máy chủ trước giao diện. ND-175 (có từ trước) cần ghi ở phần giới hạn đã biết.
 - **BUG-075 (#20):** hướng dẫn cán bộ: nút "Đăng xuất" có thể báo *chưa đăng xuất được ở máy chủ* và giữ nguyên phiên. Thấy
   cảnh báo này thì đừng rời máy dùng chung; chờ ít phút rồi bấm lại cho tới khi về trang đăng nhập.
 
@@ -109,7 +113,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18, BUG-074 đã có PR #19, BUG-075 đã có PR #20, BUG-073 đã có PR #21). Ngày 24/12 người vận hành duyệt
 thêm BUG-080 và BUG-082 (đang vá, mỗi lỗi một PR riêng); BUG-077 vá theo hướng cài thật cơ chế người vận hành cần, PR sẽ
 gộp sau #10 và #20; BUG-077 đã có PR #23. BUG-081 đã có PR #25 (gộp sau #23); BUG-085 và BUG-086 (có từ trước, phát hiện khi retest BUG-081) chờ người vận hành quyết; BUG-078, BUG-079 để sau. BUG-082 đã có PR #22. BUG-083
-(mở từ ND-166, ND-167; có từ trước) đã vá trên nhánh PR #22, đang retest. BUG-080 đã có PR #24; BUG-084 (do bản vá BUG-080
+(mở từ ND-166, ND-167; có từ trước) đã có PR #26 (gộp sau #22). BUG-080 đã có PR #24; BUG-084 (do bản vá BUG-080
 sinh ra) chờ người vận hành quyết. Các lỗi này
 còn mở nên ở đây chỉ ghi mã (luật 10). Khi từng bản vá qua RETEST: thêm dòng PR vào bảng mục 1 và ghi tài liệu cần viết vào
 mục 2.2.
