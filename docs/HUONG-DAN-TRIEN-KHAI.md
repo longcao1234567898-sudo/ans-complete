@@ -1110,6 +1110,13 @@ mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS \
   hop_thu_an_ninh_so < /opt/hop-thu/database/nang_cap_vXX.sql
 ```
 
+**`nang_cap_v46.sql` (BUG-081) — chạy TRƯỚC khi cập nhật mã máy chủ:** mã mới cần ba cột tệp này
+thêm vào bảng `refresh_tokens`; chưa chạy thì đăng nhập, làm mới phiên và đăng xuất cán bộ đều báo
+lỗi máy chủ. Chạy lại nhiều lần không sao. Phiên đăng nhập có từ trước khi chạy tệp được gộp theo
+từng cán bộ: lần đầu một cán bộ đăng xuất sau nâng cấp, các thiết bị khác của cán bộ đó đang dùng
+phiên cũ cũng phải đăng nhập lại (một lần). Kiểm:
+`SELECT COUNT(*) FROM refresh_tokens WHERE ho_token IS NULL;` phải ra `0`.
+
 ### C5. Cắt mọi phiên đăng nhập của một cán bộ (mốc thu hồi phiên)
 
 Dùng khi nghi một tài khoản cán bộ bị lộ (mật khẩu, máy bị lấy, phiên bị chiếm) mà **vẫn muốn
@@ -1140,6 +1147,8 @@ UPDATE staff SET sessions_valid_from = NOW() WHERE username = 'ten-dang-nhap';
   (sống tối đa 8 giờ) cấp trước mốc mà chưa hết hạn sẽ **dùng lại được**. Phiên "nhớ đăng nhập" chưa
   bị dùng lần nào sau mốc cũng vậy. Muốn đặt mốc mới thì ghi đè bằng `NOW()`, không cần xoá.
 - Mốc chỉ ảnh hưởng đúng cán bộ có tên đăng nhập đó.
+- Khác với **đăng xuất**: đăng xuất chỉ cắt phiên của lần đăng nhập trên trình duyệt đó, các
+  thiết bị khác của cán bộ vẫn giữ phiên. Cắt mọi nơi thì dùng mốc này.
 
 ---
 

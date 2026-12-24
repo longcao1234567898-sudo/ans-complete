@@ -67,6 +67,57 @@ const COOKIE_OPTS = {
   path: '/api/auth',
 };
 
+/* HỌ TOKEN (BUG-081). Mọi refresh token sinh ra từ CÙNG MỘT lần đăng nhập, qua các lần xoay vòng,
+   mang cùng refresh_tokens.ho_token. Trước đây đăng xuất chỉ thu hồi đúng token trình duyệt đang
+   cầm: kẻ có bản sao cookie làm mới trước thì giữ token mới của chuỗi, cán bộ đăng xuất bằng
+   token cũ (đã bị xoay) — máy chủ báo xong mà phiên của kẻ gian sống tiếp tới 30 ngày.
+   Nay: đăng xuất bằng BẤT KỲ token nào của họ thu hồi cả họ; token đã bị xoay mà vẫn đem đi làm
+   mới (ngoài khoảng ân hạn) là DÙNG LẠI — thu hồi cả họ, ghi nhật ký. Họ khác (thiết bị khác của
+   cùng cán bộ) không bị đụng: đây KHÔNG phải "đăng xuất mọi nơi" — việc đó là mốc thu hồi phiên
+   (staff.sessions_valid_from, BUG-077).
+
+   ÂN HẠN CHO TOKEN VỪA BỊ XOAY: hai tab cùng trình duyệt dùng chung hộp cookie; mỗi tab tự làm
+   mới, nên hai lượt có thể mang cùng một token gần như cùng lúc. Lượt tới sau thấy token đã bị
+   xoay — coi là dùng lại thì hai tab tự đá nhau. Trong GIAY_AN_HAN_XOAY giây sau khi xoay, lượt
+   mang token đó nhận 409 PHIEN_VUA_XOAY: KHÔNG cấp gì (không vé, không cookie) và không thu hồi;
+   giao diện thử lại bằng cookie mới mà tab kia vừa nhận. Đánh đổi đã chấp nhận: kẻ gian dùng lại
+   token trong đúng khoảng đó không bị phát hiện ở lượt đó — nhưng cũng không được gì, và lượt
+   dùng lại nào sau ân hạn (của kẻ gian, hoặc của nạn nhân khi kẻ gian xoay trước — giao diện thử
+   lại lần cuối SAU ân hạn) vẫn thu hồi cả họ. Ân hạn tính bằng giờ KHO cả hai đầu. */
+const GIAY_AN_HAN_XOAY = 10;
+const LOI_VUA_XOAY = {
+  error: 'Phiên vừa được làm mới ở một cửa sổ khác. Vui lòng thử lại.',
+  code: 'PHIEN_VUA_XOAY',
+  thuLaiSauGiay: GIAY_AN_HAN_XOAY,
+};
+
+/** Mã họ mới cho một lần đăng nhập */
+const hoMoi = () => crypto.randomBytes(32).toString('hex');
+
+/* Họ của token có từ trước v46 (hoặc do mã cũ ghi sau khi chạy v46): MỘT họ cho mỗi cán bộ, vì
+   bảng cũ không ghi chuỗi xoay vòng. Công thức phải khớp database/nang_cap_v46.sql. */
+const hoTruocV46 = (staffId) => crypto.createHash('sha256').update(`ho-truoc-v46:${staffId}`).digest('hex');
+
+/** Họ của dòng token; dòng chưa có họ thì gán họ trước-v46 cho mọi dòng chưa có họ của cán bộ đó */
+async function hoCua(dong) {
+  if (dong.ho_token) return dong.ho_token;
+  const ho = hoTruocV46(dong.staff_id);
+  await pool.query('UPDATE refresh_tokens SET ho_token = ? WHERE staff_id = ? AND ho_token IS NULL',
+    [ho, dong.staff_id]);
+  return ho;
+}
+
+/* Thu hồi CẢ HỌ trong một câu (luật 6): đặt cờ họ trên MỌI dòng, kể cả dòng đã thu hồi — câu ghi
+   token mới ở /refresh soi cờ này trên token gốc, nên một lượt làm mới đang chạy dở không ghi thêm
+   được token sống vào họ đã chết. Trả số dòng đổi: 0 nghĩa là họ đã bị thu hồi từ trước. */
+async function thuHoiHo(ho) {
+  const [kq] = await pool.query(
+    'UPDATE refresh_tokens SET revoked = TRUE, ho_da_thu_hoi = TRUE WHERE ho_token = ? AND ho_da_thu_hoi = FALSE',
+    [ho]
+  );
+  return kq.affectedRows;
+}
+
 /* CHỐNG DÒ MẬT KHẨU — KHÔNG KHOÁ TÀI KHOẢN
 
    VÌ SAO KHÔNG KHOÁ:
@@ -294,8 +345,8 @@ router.post('/login', loginLimiter, async (req, res) => {
     const accessToken = signAccessToken(staff);
     const { raw, hash, expiresAt } = generateRefreshToken();
     await pool.query(
-      'INSERT INTO refresh_tokens (staff_id, token_hash, expires_at) VALUES (?,?,?)',
-      [staff.id, hash, expiresAt]
+      'INSERT INTO refresh_tokens (staff_id, token_hash, expires_at, ho_token) VALUES (?,?,?,?)',
+      [staff.id, hash, expiresAt, hoMoi()]   // mỗi lần đăng nhập một họ mới (BUG-081)
     );
     await pool.query('UPDATE staff SET last_login = NOW() WHERE id = ?', [staff.id]);
     await pool.query(
@@ -324,48 +375,68 @@ router.post('/refresh', refreshLimiter, async (req, res) => {
     /* truoc_moc_thu_hoi (BUG-077): phiên tạo trước mốc thu hồi của cán bộ (cộng 1 giây, cùng
        biên với middleware/auth.js). So created_at với mốc NGAY TRONG KHO: cả hai đều ghi bằng
        giờ kho, không có lệch giờ nào. created_at NULL mà có mốc -> coi là trước mốc (luật 1). */
+    /* Đọc cả token ĐÃ thu hồi (BUG-081): token đã bị xoay mà còn đem đi làm mới là dấu hiệu bản
+       sao cookie đang được dùng — phải biết nó thuộc họ nào để thu hồi cả họ. */
     const [rows] = await pool.query(
-      `SELECT rt.id, rt.expires_at, s.id AS staff_id, s.full_name, s.username, s.role, s.is_active,
+      `SELECT rt.id, rt.expires_at, rt.revoked, rt.ho_token, rt.ho_da_thu_hoi,
+              (rt.xoay_luc IS NOT NULL AND rt.xoay_luc >= NOW() - INTERVAL ? SECOND) AS vua_xoay,
+              s.id AS staff_id, s.full_name, s.username, s.role, s.is_active,
               (s.sessions_valid_from IS NOT NULL
                AND COALESCE(rt.created_at <= DATE_ADD(s.sessions_valid_from, INTERVAL 1 SECOND), 1)) AS truoc_moc_thu_hoi
        FROM refresh_tokens rt JOIN staff s ON s.id = rt.staff_id
-       WHERE rt.token_hash = ? AND rt.revoked = FALSE`,
-      [hash]
+       WHERE rt.token_hash = ?`,
+      [GIAY_AN_HAN_XOAY, hash]
     );
     const row = rows[0];
+    if (!row) return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.' });
+    const ho = await hoCua(row);
+    if (Number(row.revoked)) {
+      /* Token vừa bị xoay, họ còn sống: lượt đua của tab khác cùng trình duyệt — không cấp, không
+         thu hồi (xem GIAY_AN_HAN_XOAY). */
+      if (Number(row.vua_xoay) && !Number(row.ho_da_thu_hoi)) return res.status(409).json(LOI_VUA_XOAY);
+      /* DÙNG LẠI: thu hồi cả họ. Chỉ ghi nhật ký khi câu này thật sự cắt một họ còn sống — token
+         của họ đã đăng xuất đem đi thử lại thì không còn gì để báo. */
+      if (await thuHoiHo(ho) > 0) {
+        await ghiNhatKy(pool, req, { hanhDong: 'dung_lai_phien', staffId: row.staff_id });
+      }
+      return res.status(401).json({ error: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' });
+    }
     /* Kiểm TRƯỚC hạn dùng và khoá tài khoản: phiên trước mốc bị THU HỒI hẳn ngay lần dùng
        đầu, nên người vận hành xoá mốc (hay mở khoá) sau đó cũng không làm nó sống lại. */
     if (row && Number(row.truoc_moc_thu_hoi)) {
       await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE id = ?', [row.id]);
       return res.status(401).json({ error: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' });
     }
-    if (!row || new Date(row.expires_at) < new Date() || !row.is_active) {
+    if (new Date(row.expires_at) < new Date() || !row.is_active) {
       return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.' });
     }
     /* Thu hồi nguyên tử token cũ -> xoay vòng sang token mới (chống dùng lại refresh token bị lộ) */
     const [thuHoi] = await pool.query(
-      'UPDATE refresh_tokens SET revoked = TRUE WHERE id = ? AND revoked = FALSE',
+      'UPDATE refresh_tokens SET revoked = TRUE, xoay_luc = NOW() WHERE id = ? AND revoked = FALSE',
       [row.id]
     );
-    if (thuHoi.affectedRows !== 1) {
-      return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.' });
-    }
+    /* Thua lượt đua với một lượt làm mới (hay đăng xuất) khác vừa chạy: báo thử lại, không cấp.
+       Lượt thử lại đi đúng nhánh "đã thu hồi" ở trên. */
+    if (thuHoi.affectedRows !== 1) return res.status(409).json(LOI_VUA_XOAY);
 
     /* GHI PHIÊN MỚI CÓ ĐIỀU KIỆN (BUG-077, trọng tài P188 vòng 2): mốc đặt SAU câu SELECT trên
        mà TRƯỚC câu này (kho chậm, lượt refresh đang chạy dở) thì phiên mới mang created_at sau
        mốc — chuỗi xoay vòng từ một phiên gốc trước mốc sẽ sống tiếp 30 ngày. Nên câu ghi tự so
        mốc HIỆN HÀNH với thời điểm tạo của phiên gốc, trong cùng một câu (đọc staff có khoá,
        không lách bằng thứ tự được). Không ghi được dòng nào -> phiên gốc đã thu hồi ở trên, 401.
-       Không thêm truy vấn: vẫn là câu INSERT cũ. */
+       Không thêm truy vấn: vẫn là câu INSERT cũ.
+       BUG-081: cùng câu đó soi cờ họ đã thu hồi trên token gốc — đăng xuất chen vào giữa câu xoay
+       vòng và câu này thì không có token sống nào được ghi thêm vào họ đã chết. Token mới mang
+       đúng họ của token gốc. */
     const { raw: rawMoi, hash: hashMoi, expiresAt } = generateRefreshToken();
     const [ghi] = await pool.query(
-      `INSERT INTO refresh_tokens (staff_id, token_hash, expires_at)
-       SELECT s.id, ?, ? FROM staff s
+      `INSERT INTO refresh_tokens (staff_id, token_hash, expires_at, ho_token)
+       SELECT s.id, ?, ?, ? FROM staff s
        WHERE s.id = ? AND NOT EXISTS (
          SELECT 1 FROM refresh_tokens g
-         WHERE g.id = ? AND s.sessions_valid_from IS NOT NULL
-           AND COALESCE(g.created_at <= DATE_ADD(s.sessions_valid_from, INTERVAL 1 SECOND), 1))`,
-      [hashMoi, expiresAt, row.staff_id, row.id]
+         WHERE g.id = ? AND (g.ho_da_thu_hoi = TRUE OR (s.sessions_valid_from IS NOT NULL
+           AND COALESCE(g.created_at <= DATE_ADD(s.sessions_valid_from, INTERVAL 1 SECOND), 1))))`,
+      [hashMoi, expiresAt, ho, row.staff_id, row.id]
     );
     if (ghi.affectedRows !== 1) {
       return res.status(401).json({ error: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' });
@@ -394,10 +465,13 @@ router.post('/logout', async (req, res) => {
       const bam = hashRefreshToken(raw);
       /* Đăng xuất không đi qua requireAuth (mã truy cập có thể đã hết hạn) —
          biết là ai nhờ phiên đăng nhập còn sống trong refresh_tokens */
-      [phien] = await pool.query(
-        'SELECT staff_id FROM refresh_tokens WHERE token_hash = ? AND revoked = FALSE', [bam]
+      /* Kể cả token ĐÃ thu hồi (BUG-081): cán bộ cầm token đã bị xoay (kẻ có bản sao cookie làm
+         mới trước) thì đăng xuất vẫn phải cắt được token mới nhất của họ — thu hồi CẢ HỌ của lần
+         đăng nhập này. Họ khác (thiết bị khác) giữ nguyên. */
+      const [dong] = await pool.query(
+        'SELECT staff_id, ho_token FROM refresh_tokens WHERE token_hash = ?', [bam]
       );
-      await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE token_hash = ?', [bam]);
+      phien = dong.length > 0 && await thuHoiHo(await hoCua(dong[0])) > 0 ? dong : [];
     } catch (err) {
       /* BUG-075: CHƯA thu hồi được thì KHÔNG báo đăng xuất thành công (luật 1). Trước đây lỗi
          bị nuốt rồi vẫn trả ok + xoá cookie: cán bộ (thường đăng xuất vì nghi lộ phiên hoặc

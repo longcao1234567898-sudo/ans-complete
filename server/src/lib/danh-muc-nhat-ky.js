@@ -42,6 +42,7 @@ export const NHOM_NHAT_KY = Object.freeze([
       login: 'Đăng nhập',
       login_failed: 'Đăng nhập sai',
       logout: 'Đăng xuất',
+      dung_lai_phien: 'Dùng lại phiên đăng nhập đã thu hồi — đã cắt cả phiên (nghi lộ cookie)',
     },
   },
   {

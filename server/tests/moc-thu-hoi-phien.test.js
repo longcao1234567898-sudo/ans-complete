@@ -89,7 +89,8 @@ describe('lớp I — khung SQLite (giờ kho lệch giờ máy một ngày)', {
     'ALTER TABLE staff ADD COLUMN locked_until TEXT',
     'ALTER TABLE staff ADD COLUMN last_login TEXT',
     `CREATE TABLE refresh_tokens (id INTEGER PRIMARY KEY, staff_id INT, token_hash TEXT, expires_at TEXT,
-       revoked INT DEFAULT 0, created_at TEXT DEFAULT (NOW()))`,
+       revoked INT DEFAULT 0, created_at TEXT DEFAULT (NOW()),
+       ho_token TEXT, xoay_luc TEXT, ho_da_thu_hoi INT NOT NULL DEFAULT 0)`   /* v46, BUG-081 */,
   ];
   const CB = { id: 4, username: 'cb4', role: 'handler', full_name: 'Cán bộ Bốn' };
   const CB5 = { id: 5, username: 'cb5', role: 'handler', full_name: 'Cán bộ Năm' };
@@ -129,8 +130,9 @@ describe('lớp I — khung SQLite (giờ kho lệch giờ máy một ngày)', {
   /** Refresh token lưu trong kho, tạo lúc giờ kho + `giay` */
   function phien(staffId, giay = 0) {
     const raw = randomBytes(40).toString('hex');
-    ctl.db.prepare('INSERT INTO refresh_tokens (staff_id, token_hash, expires_at, created_at) VALUES (?,?,?,?)')
-      .run(staffId, hashRefreshToken(raw), '2099-01-01 00:00:00', gioKho(giay));
+    /* ho_token: mọi token cấp sau v46 đều có họ (BUG-081) */
+    ctl.db.prepare('INSERT INTO refresh_tokens (staff_id, token_hash, expires_at, created_at, ho_token) VALUES (?,?,?,?,?)')
+      .run(staffId, hashRefreshToken(raw), '2099-01-01 00:00:00', gioKho(giay), randomBytes(32).toString('hex'));
     return raw;
   }
   const daThuHoi = (raw) => ctl.db.prepare('SELECT revoked FROM refresh_tokens WHERE token_hash = ?')
