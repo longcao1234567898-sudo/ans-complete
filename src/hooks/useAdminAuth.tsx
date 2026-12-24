@@ -16,7 +16,8 @@ interface AuthCtx {
      ngay tại đây. Hệ quả: máy chủ đòi CAPTCHA, giao diện gửi lên chuỗi rỗng,
      cán bộ nhập đúng mật khẩu vẫn bị từ chối mãi mãi. */
   login: (u: string, p: string, captchaToken?: string) => Promise<void>;
-  logout: () => Promise<void>;
+  /** true = máy chủ đã thu hồi phiên; false = CHƯA (phiên vẫn còn, giao diện phải báo — BUG-075) */
+  logout: () => Promise<boolean>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -65,9 +66,11 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await apiLogout();
+    const daThuHoi = await apiLogout();
+    if (!daThuHoi) return false;     // phiên ở máy chủ còn sống -> giữ cán bộ ở lại để bấm lại
     setStaff(null);
     setDaXong(true);
+    return true;
   }, []);
 
   return <Ctx.Provider value={{ staff, loading, login, logout }}>{children}</Ctx.Provider>;

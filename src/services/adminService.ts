@@ -167,12 +167,24 @@ export async function restoreSession(): Promise<StaffInfo | null> {
   return (await tryRefresh()) ? currentStaff : null;
 }
 
-/** Đăng xuất */
-export async function logout(): Promise<void> {
+/**
+ * Đăng xuất. Trả về true khi MÁY CHỦ xác nhận đã thu hồi phiên (hoặc chạy không backend).
+ *
+ * BUG-075: máy chủ trả lỗi (kho lỗi -> 503) hoặc không tới được máy chủ thì phiên ở máy chủ
+ * VẪN SỐNG. Trước đây lỗi bị bỏ qua và phiên trong RAM bị xoá như thường, cán bộ tưởng đã
+ * đăng xuất. Nay giữ nguyên phiên để giao diện báo rõ và cán bộ bấm lại — máy chủ cũng giữ
+ * cookie refresh trong trường hợp đó, nên lần bấm sau vẫn thu hồi được đúng phiên này.
+ */
+export async function logout(): Promise<boolean> {
+  if (!hasBackend) { clearSession(); return true; }
   try {
-    await fetch(`${API_URL}/api/auth/logout`, { method: 'POST', credentials: 'include' });
-  } catch { /* bỏ qua */ }
+    const res = await fetch(`${API_URL}/api/auth/logout`, { method: 'POST', credentials: 'include' });
+    if (!res.ok) return false;
+  } catch {
+    return false;
+  }
   clearSession();
+  return true;
 }
 
 /* ============ Các lời gọi API nghiệp vụ ============ */

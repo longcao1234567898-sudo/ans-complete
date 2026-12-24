@@ -351,18 +351,33 @@ router.post('/refresh', refreshLimiter, async (req, res) => {
 router.post('/logout', async (req, res) => {
   const raw = req.cookies?.refreshToken;
   if (raw) {
+    let phien;
     try {
       const bam = hashRefreshToken(raw);
       /* Đăng xuất không đi qua requireAuth (mã truy cập có thể đã hết hạn) —
          biết là ai nhờ phiên đăng nhập còn sống trong refresh_tokens */
-      const [phien] = await pool.query(
+      [phien] = await pool.query(
         'SELECT staff_id FROM refresh_tokens WHERE token_hash = ? AND revoked = FALSE', [bam]
       );
       await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE token_hash = ?', [bam]);
-      if (phien.length > 0) {
-        await ghiNhatKy(pool, req, { hanhDong: 'logout', staffId: phien[0].staff_id });
-      }
-    } catch { /* bỏ qua */ }
+    } catch (err) {
+      /* BUG-075: CHƯA thu hồi được thì KHÔNG báo đăng xuất thành công (luật 1). Trước đây lỗi
+         bị nuốt rồi vẫn trả ok + xoá cookie: cán bộ (thường đăng xuất vì nghi lộ phiên hoặc
+         dùng máy chung) tin phiên đã chết, trong khi bản sao cookie refresh vẫn đổi được
+         access token mới tới 30 ngày. Giữ nguyên cookie để giao diện bấm lại được khi kho
+         lên lại; xoá cookie ở đây là mất luôn cách thu hồi phiên đó từ trình duyệt này.
+         Đánh đổi: lúc kho lỗi cán bộ không "đăng xuất" được ở trình duyệt — giao diện nói
+         rõ điều đó, thay vì nói dối là đã xong. */
+      console.error('Lỗi đăng xuất — chưa thu hồi được phiên:', err.message);
+      return res.status(503).json({
+        error: 'Chưa đăng xuất được ở máy chủ: phiên đăng nhập vẫn còn hiệu lực. Vui lòng thử lại sau ít phút.',
+        chuaThuHoi: true,
+      });
+    }
+    /* Phiên đã thu hồi xong — nhật ký hỏng không đổi kết quả đó (ghiNhatKy tự nuốt lỗi) */
+    if (phien.length > 0) {
+      await ghiNhatKy(pool, req, { hanhDong: 'logout', staffId: phien[0].staff_id });
+    }
   }
   const { maxAge: _bo, ...clearOpts } = COOKIE_OPTS;
   res.clearCookie('refreshToken', clearOpts);

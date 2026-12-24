@@ -13,7 +13,7 @@
  * Máy tính: cột dọc bên trái, thấy hết không phải cuộn.
  * Điện thoại: hàng ngang cuộn được, giữ nguyên vị trí khi chuyển trang.
  */
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Navigate, Link, useLocation } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -94,6 +94,17 @@ export default function AdminLayout({ children, mucDangChon }: { children: React
   const location = useLocation();
   const navRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLAnchorElement>(null);
+  /* BUG-075: máy chủ chưa thu hồi được phiên khi bấm đăng xuất (kho lỗi, mất mạng) -> phiên
+     VẪN SỐNG. Báo thẳng cho cán bộ thay vì đưa về trang đăng nhập như đã xong. */
+  const [chuaDangXuat, setChuaDangXuat] = useState(false);
+  const [dangDangXuat, setDangDangXuat] = useState(false);
+  const bamDangXuat = async () => {
+    setDangDangXuat(true);
+    setChuaDangXuat(false);
+    const xong = await logout();
+    setDangDangXuat(false);
+    if (!xong) setChuaDangXuat(true);
+  };
 
   /* Trên điện thoại: đưa mục đang chọn vào giữa tầm nhìn của thanh mục ngang.
 
@@ -199,7 +210,8 @@ export default function AdminLayout({ children, mucDangChon }: { children: React
               <p className="text-[11px] text-white/70">{tenVaiTro(staff.role)}</p>
             </div>
             <button
-              onClick={logout}
+              onClick={bamDangXuat}
+              disabled={dangDangXuat}
               className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/15 px-3.5 text-[13px] font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25"
             >
               <LogOut className="h-4 w-4" />
@@ -208,6 +220,16 @@ export default function AdminLayout({ children, mucDangChon }: { children: React
           </div>
         </div>
       </div>
+
+      {chuaDangXuat && (
+        <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800">
+          <p className="font-bold">Chưa đăng xuất được ở máy chủ — phiên đăng nhập vẫn còn hiệu lực.</p>
+          <p className="mt-1">
+            Máy chủ đang gặp sự cố hoặc mất kết nối. Kiểm tra mạng rồi bấm <strong>Đăng xuất</strong> lần
+            nữa. Đừng rời máy dùng chung khi chưa đăng xuất được.
+          </p>
+        </div>
+      )}
 
       <div className="lg:flex lg:gap-5">
         {/* ===== ĐIỀU HƯỚNG — CỘT DỌC TRÊN MÁY TÍNH ===== */}
