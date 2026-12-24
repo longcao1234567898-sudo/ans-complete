@@ -28,7 +28,7 @@ import { CheckCircle2, Loader2, Send, Smartphone } from 'lucide-react';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import type { KhoaChu } from '../../i18n/chu';
 import { guiMaSdt, trangThaiXacMinhSdt, xacNhanMaSdt } from '../../services/feedbackService';
-import { khoaCauNguoiGui, tinhNutXacMinh } from '../../utils/nutXacMinhSdt';
+import { khoaCauNguoiGui, tinHienTenSauLuotGui, tinhNutXacMinh } from '../../utils/nutXacMinhSdt';
 
 interface Props {
   soDienThoai: string;
@@ -77,6 +77,9 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
   const [demNguoc, setDemNguoc] = useState(0);
   /* BUG-073: máy chủ vừa báo kênh trung tính lỗi cho số này — mới mời gửi qua kênh hiện tên */
   const [duPhong, setDuPhong] = useState(false);
+  /* BUG-083: tin vừa gửi tới số này mang (hoặc có thể đã mang) tên đơn vị — ghi LÚC GỬI, không suy lại
+     từ cấu hình hỏi về sau; lỗi mập mờ sau nút có thể hiện tên cũng tính (utils/nutXacMinhSdt.ts) */
+  const [tinHienTen, setTinHienTen] = useState(false);
   /* BUG-074: đã hiện lời hứa "người gửi là Verify" một lần thì giữ — không đặt lại khi đổi số */
   const [daHuaTrungTinh, setDaHuaTrungTinh] = useState(docDaHua);
   useEffect(() => {
@@ -85,7 +88,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
 
   /* Đổi số -> mã đã gửi là của số cũ, bắt đầu lại (ContactInfo đã huỷ vé) */
   useEffect(() => {
-    setKenhDaGui(''); setMa(''); setPhien(''); setMaThu(''); setLoi(''); setDemNguoc(0); setDuPhong(false);
+    setKenhDaGui(''); setMa(''); setPhien(''); setMaThu(''); setLoi(''); setDemNguoc(0); setDuPhong(false); setTinHienTen(false);
   }, [soDienThoai]);
 
   useEffect(() => {
@@ -124,7 +127,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
   const huaDaHien = !!trongTinCho || daHuaTrungTinh || !!tt.tenGuiTrungTinh;
   /* Nút nào đi kênh nào, nút nào mang cảnh báo, câu đầu ô nói gì — utils/nutXacMinhSdt.ts */
   const { canXacNhan, kenhMacDinh, kenhDuPhong, kenhGuiLai, nutDauCanXacNhan, coSms, smsCanXacNhan, guiLaiCanXacNhan, huaTrungTinh } =
-    tinhNutXacMinh(tt, { kenhDaGui, duPhong, huaDaHien });
+    tinhNutXacMinh(tt, { kenhDaGui, duPhong, huaDaHien, tinHienTen });
 
   /* Luôn gửi ĐÚNG kênh trang đang hiện (/security-review P135+P136): máy chủ không tự đổi sang
      kênh khác với điều đã nói cho bà con (vd "người gửi là Verify"). Lãnh đạo vừa đổi kênh thì
@@ -134,9 +137,13 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
     if (!tt) return;
     const k = kenh ?? kenhMacDinh;
     setDang(true); setLoi('');
+    /* Chỉ nút đang hiện cảnh báo tại chỗ (canXacNhan, nút dự phòng luôn có) mới gửi cờ xác nhận */
+    const xacNhanHienTen = nutDuPhong || canXacNhan(k);
+    /* Trạng thái trang LÚC BẤM — câu trả lời về muộn thì tt có thể đã được hỏi lại */
+    const ttLucGui = tt;
     try {
-      /* Chỉ nút đang hiện cảnh báo tại chỗ (canXacNhan, nút dự phòng luôn có) mới gửi cờ xác nhận */
-      const r = await guiMaSdt(soDienThoai, k, phieuMoForm, nutDuPhong || canXacNhan(k), huaDaHien);
+      const r = await guiMaSdt(soDienThoai, k, phieuMoForm, xacNhanHienTen, huaDaHien);
+      setTinHienTen((truoc) => tinHienTenSauLuotGui(ttLucGui, truoc, { kenh: k, xacNhanHienTen, huaDaHien, ketQua: r }));
       setDuPhong(false);
       setKenhDaGui(r.kenh);
       setPhien(r.phien);
@@ -146,6 +153,10 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       onDaGuiMa?.();
     } catch (e) {
       const code = (e as { code?: string })?.code;
+      /* BUG-083: mất câu trả lời (mạng đứt, 502/504, hết giờ chờ) sau nút có thể hiện tên -> coi như
+         tin đã mang tên; chỉ lỗi máy chủ báo rõ "chưa gửi" mới giữ nguyên */
+      const { tuMayChu, status } = (e ?? {}) as { tuMayChu?: boolean; status?: number };
+      setTinHienTen((truoc) => tinHienTenSauLuotGui(ttLucGui, truoc, { kenh: k, xacNhanHienTen, huaDaHien, ketQua: { ok: false, code, tuMayChu, status } }));
       if (code === 'KENH_CHUA_MO') {
         qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
         setLoi(t('xms.kenhVuaDoi'));
