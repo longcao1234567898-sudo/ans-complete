@@ -82,6 +82,8 @@
  * Trước đây ẩn danh trả 'an_danh' và bị khoá riêng loại đó. Đừng thêm lại:
  * cột loai_don vẫn còn giá trị 'an_danh' chỉ vì dữ liệu cũ, không để ghi mới.
  */
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
+
 function loaiDonChiuKhoa(anDanh, viec) {
   if (anDanh === false) return 'co_ten';
   if (anDanh !== true) console.error(`[chặn spam] ${viec} bị gọi thiếu cờ anDanh — bỏ qua`);
@@ -169,6 +171,10 @@ export async function kiemTraBiKhoa(pool, { deviceId, anDanh }) {
     if (rows.length === 0) return { biKhoa: false, ly_do: '' };
     return { biKhoa: true, ly_do: `${rows[0].kind}: ${rows[0].reason || 'không ghi lý do'}` };
   } catch (err) {
+    /* Kho tạm ngưng (hết hạn chờ, mất đường nối — BUG-065): KHÔNG coi là "không bị khoá".
+       Ném để yêu cầu nhận 503 và được gửi lại sau — thiết bị đang bị khoá không lọt vào
+       hàng xử lý chỉ vì kho chậm đúng lúc đó (luật 1). */
+    if (laLoiKhoTamNgung(err)) throw err;
     /* Bảng chưa tạo (chưa chạy nang_cap_v12.sql) -> KHÔNG chặn ai.
        Thà để lọt spam còn hơn chặn oan toàn bộ người dân vì thiếu một bảng. */
     console.warn('[chặn spam] không kiểm tra được danh sách khoá:', err.message);
@@ -228,6 +234,9 @@ export async function khoaThietBi(pool, { deviceId, staffId, lyDo, anDanh }) {
     return true;
   } catch (err) {
     console.error('[chặn spam] khoá thiết bị lỗi:', err.message);
+    /* BUG-065: kho tạm ngưng -> ném để cán bộ thấy lỗi và làm lại, không báo "đã đánh dấu"
+       trong khi khoá thiết bị không được ghi */
+    if (laLoiKhoTamNgung(err)) throw err;
     return false;
   }
 }
@@ -418,6 +427,7 @@ export async function xetKhoaTaiPham(pool, { deviceId, staffId, anDanh }) {
     return { taiPham: true, soLan: NGUONG_TAI_PHAM };
   } catch (err) {
     console.error('[chặn spam] xét tái phạm lỗi:', err.message);
+    if (laLoiKhoTamNgung(err)) throw err;   // BUG-065: như khoaThietBi
     return { taiPham: false, soLan: 0 };
   }
 }

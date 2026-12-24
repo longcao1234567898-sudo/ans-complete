@@ -21,6 +21,8 @@ import {
   DANG_CHO_SANG_LOC, coCotSangLoc, themGhiChu, LOI_THIEU_COT, timPhan,
 } from '../../lib/sang-loc.js';
 import { xoaDanhTinhChoKhiDong } from './submissions.js';
+/* BUG-065: xuất được chờ kho lâu hơn yêu cầu web thường (lib/han-cho-kho.js) */
+import { choKhoLau } from '../../lib/han-cho-kho.js';
 
 const router = Router();
 
@@ -327,7 +329,7 @@ router.post('/:id/ngoai-tham-quyen', authorize(...LANH_DAO), async (req, res) =>
  * Làm hồ sơ chuyển cơ quan có thẩm quyền. Danh tính CHE SẴN như báo cáo; ghi
  * export_data TRƯỚC khi trả (ghi không được thì không xuất).
  */
-router.get('/ngoai-tham-quyen/xuat', authorize(...LANH_DAO), async (req, res) => {
+router.get('/ngoai-tham-quyen/xuat', choKhoLau, authorize(...LANH_DAO), async (req, res) => {
   if (!(await coCotCo())) return res.status(503).json({ error: LOI_THIEU_COT });
   try {
     const [rows] = await pool.query(

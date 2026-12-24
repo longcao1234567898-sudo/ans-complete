@@ -17,6 +17,8 @@ import { ghiNhatKyTruoc } from '../../lib/helpers.js';
 import {
   NHOM_NHAT_KY, MOI_HANH_DONG, tenHanhDong, hanhDongCuaNhom,
 } from '../../lib/danh-muc-nhat-ky.js';
+/* BUG-065: xuất / thống kê được chờ kho lâu hơn yêu cầu web thường (lib/han-cho-kho.js) */
+import { choKhoLau } from '../../lib/han-cho-kho.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -157,7 +159,7 @@ router.get('/', async (req, res) => {
  * Kèm tổng theo cán bộ trong khoảng — ai hoạt động bất thường nhiều.
  * Mặc định 30 ngày gần nhất, tối đa NGAY_TOI_DA ngày.
  */
-router.get('/thong-ke', async (req, res) => {
+router.get('/thong-ke', choKhoLau, async (req, res) => {
   const loc = docBoLoc({ tu: req.query.tu, den: req.query.den }, { batBuocKhoang: true });
   if (loc.loi) return res.status(400).json({ error: loc.loi });
   const whereSql = 'WHERE ' + loc.where.join(' AND ');
@@ -223,7 +225,7 @@ router.get('/thong-ke', async (req, res) => {
  * Trả các dòng đã gắn nhãn tiếng Việt; giao diện dựng tệp .xlsx như trang báo
  * cáo. Mỗi lần xuất ghi một dòng export_logs (không gộp) TRƯỚC khi trả.
  */
-router.get('/xuat', async (req, res) => {
+router.get('/xuat', choKhoLau, async (req, res) => {
   const loc = docBoLoc(req.query, { batBuocKhoang: true });
   if (loc.loi) return res.status(400).json({ error: loc.loi });
   const whereSql = 'WHERE ' + loc.where.join(' AND ');

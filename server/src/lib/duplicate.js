@@ -14,6 +14,7 @@
  *
  * Không cần sửa cấu trúc database — so sánh ngay trong bộ nhớ.
  */
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
 
 /** Bỏ dấu tiếng Việt */
 function boDau(s) {
@@ -236,6 +237,9 @@ export async function kiemTraTrungLapGanDung(pool, noiDung, ip) {
 
     return ketQua;
   } catch (err) {
+    /* Kho tạm ngưng (BUG-065): không coi là "không trùng" — lớp này CHẶN tin na ná cùng
+       mạng. Ném để yêu cầu nhận 503; câu INSERT phía sau cũng không chạy được lúc này. */
+    if (laLoiKhoTamNgung(err)) throw err;
     // Lỗi kiểm tra KHÔNG được chặn người dân gửi ý kiến
     console.warn('Kiểm tra trùng lặp lỗi (bỏ qua):', err.message);
     return ketQua;

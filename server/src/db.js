@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
+import { boHanCho, TRAN_HANG_DOI_KHO } from './lib/han-cho-kho.js';
 
 /* BUG-033: mysql2 với { ca } chỉ kiểm chữ ký CA, KHÔNG kiểm tên máy trên chứng chỉ.
    CA của nhà cung cấp ký cho MỌI khách -> kẻ đứng giữa cầm chứng chỉ của khách khác
@@ -25,7 +26,17 @@ export function buildSsl() {
   return undefined;
 }
 
-export const pool = mysql.createPool({
+/* BUG-065: mọi truy vấn đi qua lớp hạn chờ (lib/han-cho-kho.js) — kho không trả lời thì
+   503 nhanh, không treo tới khi đường thông. Ở đây chỉ thêm phần thuộc về pool:
+   · queueLimit: hàng đợi lấy kết nối có trần — 10 kết nối cùng treo thì yêu cầu thứ
+     111 bị từ chối ngay, không xếp hàng vô hạn giữ bộ nhớ và socket.
+   · connectTimeout 5 s (mặc định 10 s): kết nối MỚI tới kho bị nuốt gói tin trả chỗ
+     trong pool sớm hơn. Bắt tay TLS tới kho cùng vùng mất cỡ chục ms.
+   · keepAliveInitialDelay 10 s (mặc định hệ điều hành 2 giờ): kết nối rảnh bắt đầu được
+     thăm dò sớm hơn. CHỈ là lớp phụ: nhịp và số lần thăm dò vẫn theo hệ điều hành
+     (Linux mặc định 75 s × 9 lần ≈ 11 phút mới loại) — lớp chặn chính là hạn chờ ở
+     lib/han-cho-kho.js, không trông vào keepalive. */
+export const pool = boHanCho(mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER || 'root',
@@ -33,6 +44,10 @@ export const pool = mysql.createPool({
   database: process.env.DB_NAME || 'hop_thu_an_ninh_so',
   waitForConnections: true,
   connectionLimit: 10,
+  queueLimit: TRAN_HANG_DOI_KHO,
+  connectTimeout: 5_000,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 10_000,
   charset: 'utf8mb4_unicode_ci',
   ssl: buildSsl(),
-});
+}));

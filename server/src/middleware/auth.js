@@ -17,6 +17,7 @@
 import { verifyAccessToken } from '../lib/token.js';
 import { laCanBoHopLe } from './authorize.js';
 import { pool } from '../db.js';
+import { laLoiKhoTamNgung, traLoiKhoTamNgung } from '../lib/han-cho-kho.js';
 
 const HAN_DEM_MS = 30_000;
 const demTrangThai = new Map();   // staffId -> { conHoatDong, role, luc }
@@ -35,7 +36,12 @@ async function trangThaiTaiKhoan(staffId) {
         if (Array.isArray(rRole) && typeof rRole[0]?.role === 'string') {
           role = rRole[0].role;
         }
-      } catch { /* bảng staff tối giản trong test cũ chưa có cột role -> giữ role từ JWT */ }
+      } catch (err) {
+        /* BUG-065: kho tạm ngưng thì KHÔNG giữ role trong JWT (rồi nhớ 30 s) — người vừa bị
+           hạ quyền sẽ giữ quyền cũ. Ném ra nhánh chặn bên dưới. */
+        if (laLoiKhoTamNgung(err)) throw err;
+        /* bảng staff tối giản trong test cũ chưa có cột role -> giữ role từ JWT */
+      }
     }
     const kq = { conHoatDong: ok, role, luc: Date.now() };
     demTrangThai.set(staffId, kq);
@@ -46,7 +52,9 @@ async function trangThaiTaiKhoan(staffId) {
        dữ liệu đã hỏng thì trang quản trị cũng không làm được gì, chặn luôn
        không mất gì thêm. */
     console.error('[auth] không kiểm được trạng thái tài khoản:', err.message);
-    return { conHoatDong: false, role: null, luc: 0 };
+    /* BUG-065: kho tạm ngưng -> vẫn CHẶN, nhưng báo 503 "thử lại sau" thay vì 401 "tài khoản
+       bị khoá": 401 làm giao diện cán bộ xoá phiên, đăng xuất mọi người lúc kho chập chờn. */
+    return { conHoatDong: false, role: null, luc: 0, khoTamNgung: laLoiKhoTamNgung(err) };
   }
 }
 
@@ -78,6 +86,7 @@ export async function requireAuth(req, res, next) {
   }
 
   const tt = await trangThaiTaiKhoan(payload.sub);
+  if (tt.khoTamNgung) return traLoiKhoTamNgung(res);
   if (!tt.conHoatDong) {
     return res.status(401).json({ error: 'Tài khoản đã bị khoá. Liên hệ quản trị viên.' });
   }

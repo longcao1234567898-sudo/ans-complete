@@ -22,6 +22,7 @@ import { demTep } from '../../lib/tep-sau-xoa-danh-tinh.js';
 import { docTepKhongNhan } from '../../lib/tep-khong-nhan.js';
 import { dangTim } from '../../lib/chuan-hoa-van-ban.js';
 import { xoaMaLanGuiCuaDon } from '../../lib/lan-gui.js';
+import { laLoiKhoTamNgung } from '../../lib/han-cho-kho.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -39,7 +40,11 @@ async function coCotSdtXacMinhAd() {
   try {
     await pool.query('SELECT sdt_xac_minh FROM submissions LIMIT 0');
     _coCotSdtAd = true;
-  } catch { /* chưa chạy v39 */ }
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
+    /* chưa chạy v39 */
+  }
   return _coCotSdtAd;
 }
 
@@ -52,7 +57,9 @@ async function coCotToaDoAd() {
           AND column_name = 'incident_lat' LIMIT 1`
     );
     _coCotToaDoAd = r.length > 0;
-  } catch {
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
     _coCotToaDoAd = false;
   }
   return _coCotToaDoAd;
