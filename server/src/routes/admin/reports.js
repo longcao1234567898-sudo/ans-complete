@@ -11,6 +11,7 @@ import { ghiNhatKy, ghiNhatKyTruoc } from '../../lib/helpers.js';
 import { dieuKienXem } from '../../lib/pham-vi-ho-so.js';
 /* BUG-065: xuất / thống kê được chờ kho lâu hơn yêu cầu web thường (lib/han-cho-kho.js) */
 import { choKhoLau } from '../../lib/han-cho-kho.js';
+import { dauNgayVN, ngayVNSql, gioVNSql, thuVNSql } from '../../lib/gio-vn.js';
 
 const router = Router();
 
@@ -35,7 +36,12 @@ router.use(authorize(...LANH_DAO));
 router.get('/summary', choKhoLau, async (req, res) => {
   const from = req.query.from || '1970-01-01';
   const to = req.query.to || '2999-12-31';
-  const range = [from, to + ' 23:59:59'];
+  /* BUG-068: from/to là NGÀY VIỆT NAM cán bộ chọn; cột lưu giờ UTC -> đổi mốc ở đây.
+     Trọn ngày cuối: tới 23:59:59 giờ VN. */
+  const dau = dauNgayVN(from);
+  const dauNgayCuoi = dauNgayVN(to);
+  if (!dau || !dauNgayCuoi) return res.status(400).json({ error: 'Ngày phải theo dạng YYYY-MM-DD.' });
+  const range = [dau, new Date(dauNgayCuoi.getTime() + 86_400_000 - 1000)];
 
   try {
     // Tổng quan (loại bỏ tin rác & tin trong thùng rác để phản ánh đúng số liệu thật)
@@ -71,37 +77,37 @@ router.get('/summary', choKhoLau, async (req, res) => {
 
     // Theo ngày (biểu đồ đường)
     const [byDay] = await pool.query(
-      `SELECT DATE(created_at) AS day, COUNT(*) AS total
+      `SELECT ${ngayVNSql('created_at')} AS day, COUNT(*) AS total
        FROM submissions
        WHERE created_at BETWEEN ? AND ?
          AND deleted_at IS NULL
          AND (is_spam IS NULL OR is_spam = 0)
          AND status <> 'spam'
-       GROUP BY DATE(created_at) ORDER BY day`, range
+       GROUP BY day ORDER BY day`, range
     );
 
     /* Theo khung giờ trong ngày (0-23h) — phục vụ bố trí ca trực.
-       Dùng HOUR() trên created_at theo giờ MÁY CHỦ (đã đặt múi giờ VN),
+       Khung giờ theo giờ Việt Nam — kho lưu giờ UTC (BUG-068, lib/gio-vn.js) —
        khớp với cách "Theo ngày" ở trên đang làm. */
     const [byHour] = await pool.query(
-      `SELECT HOUR(created_at) AS hour, COUNT(*) AS total
+      `SELECT ${gioVNSql('created_at')} AS hour, COUNT(*) AS total
        FROM submissions
        WHERE created_at BETWEEN ? AND ?
          AND deleted_at IS NULL
          AND (is_spam IS NULL OR is_spam = 0)
          AND status <> 'spam'
-       GROUP BY HOUR(created_at) ORDER BY hour`, range
+       GROUP BY hour ORDER BY hour`, range
     );
 
-    /* Theo thứ trong tuần — 1=Chủ nhật...7=Thứ bảy (chuẩn DAYOFWEEK của MySQL) */
+    /* Theo thứ trong tuần (ngày VN) — 1=Chủ nhật...7=Thứ bảy (chuẩn DAYOFWEEK của MySQL) */
     const [byWeekday] = await pool.query(
-      `SELECT DAYOFWEEK(created_at) AS weekday, COUNT(*) AS total
+      `SELECT ${thuVNSql('created_at')} AS weekday, COUNT(*) AS total
        FROM submissions
        WHERE created_at BETWEEN ? AND ?
          AND deleted_at IS NULL
          AND (is_spam IS NULL OR is_spam = 0)
          AND status <> 'spam'
-       GROUP BY DAYOFWEEK(created_at) ORDER BY weekday`, range
+       GROUP BY weekday ORDER BY weekday`, range
     );
 
     // Theo địa bàn
@@ -233,6 +239,10 @@ router.get('/details', choKhoLau, async (req, res) => {
   try {
     const from = req.query.from || '2000-01-01';
     const to = req.query.to || '2100-01-01';
+    /* BUG-068: ngày Việt Nam -> mốc 00:00 giờ VN (cột lưu giờ UTC) */
+    const dau = dauNgayVN(from);
+    const dauNgayCuoi = dauNgayVN(to);
+    if (!dau || !dauNgayCuoi) return res.status(400).json({ error: 'Ngày phải theo dạng YYYY-MM-DD.' });
 
     /* Chỉ lãnh đạo mới tới được đây, và lãnh đạo xem được mọi hồ sơ (ADR-003
        §1). Vẫn AND điều kiện phạm vi: tệp xuất là đường rò lớn nhất — phải
@@ -253,7 +263,7 @@ router.get('/details', choKhoLau, async (req, res) => {
          AND ${phamVi.sql}
        ORDER BY s.created_at DESC
        LIMIT 2000`,
-      [from, to, ...phamVi.params]
+      [dau, dauNgayCuoi, ...phamVi.params]
     );
 
     const STATUS_VN = {

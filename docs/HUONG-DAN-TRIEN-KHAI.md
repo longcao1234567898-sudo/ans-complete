@@ -354,6 +354,9 @@ Group=hopthu-ck
 WorkingDirectory=/opt/hop-thu/server
 EnvironmentFile=/etc/hop-thu/cong-khai.env
 Environment=NODE_ENV=production
+# Giờ Việt Nam cho nhật ký (journalctl) và mọi chỗ máy chủ tự in giờ. Giờ ghi vào kho
+# không phụ thuộc dòng này (luôn UTC, BUG-068) — nhưng giữ để hai máy chủ giống nhau.
+Environment=TZ=Asia/Ho_Chi_Minh
 ExecStart=/usr/bin/node src/may-chu-cong-khai.js
 Restart=always
 RestartSec=5
@@ -382,6 +385,9 @@ Group=hopthu-cb
 WorkingDirectory=/opt/hop-thu/server
 EnvironmentFile=/etc/hop-thu/can-bo.env
 Environment=NODE_ENV=production
+# Giờ Việt Nam cho nhật ký (journalctl) và mọi chỗ máy chủ tự in giờ. Giờ ghi vào kho
+# không phụ thuộc dòng này (luôn UTC, BUG-068) — nhưng giữ để hai máy chủ giống nhau.
+Environment=TZ=Asia/Ho_Chi_Minh
 ExecStart=/usr/bin/node src/may-chu-can-bo.js
 Restart=always
 RestartSec=5
@@ -405,6 +411,18 @@ curl -s http://127.0.0.1:4001/api/health                # máy chủ cán bộ t
 ```
 
 Xem nhật ký khi có lỗi: `journalctl -u hop-thu-cong-khai -n 100` (bấm `q` để thoát).
+
+**Giờ của kho** — mỗi lần khởi động, hai máy chủ so đồng hồ kho với đồng hồ máy CS1 (BUG-068):
+
+```bash
+journalctl -u hop-thu-can-bo -n 50 | grep -E "Giờ kho|GIỜ KHO"
+```
+
+| Thấy gì | Nghĩa là |
+|---|---|
+| `🕒 [cán bộ] Giờ kho khớp máy chủ (lệch … ms …)` | **Được.** |
+| `🔴 ĐỒNG HỒ / MÚI GIỜ KHO SAI` và máy chủ cán bộ **không chạy** | Đồng hồ kho và máy CS1 lệch nhau quá 60 giây. Kiểm giờ máy CS1: `timedatectl` phải có `System clock synchronized: yes` (không có thì `systemctl enable --now systemd-timesyncd`); giờ kho: C2 Kiểm 4. Máy chủ công khai vẫn nhận tin nhưng hạn xử lý sẽ lệch — sửa ngay |
+| `⚠️ Chưa kiểm được giờ kho` | Kho chưa trả lời lúc máy chủ bật. Máy chủ tự kiểm lại mỗi 10 giây; kho lên mà giờ sai thì máy chủ cán bộ tự dừng |
 
 > **Vì sao chỉ root đọc được tệp `.env` mà ứng dụng vẫn chạy:** systemd đọc tệp bằng quyền root
 > rồi mới chuyển sang tài khoản `hopthu-ck`/`hopthu-cb`. Ứng dụng nhận được khoá, nhưng lỡ bị
@@ -929,6 +947,9 @@ thấy** khôi phục về từng phút. Khách được giao **tài khoản roo
 - [ ] Cấp được quyền **`SHOW_ROUTINE`** cho một tài khoản chỉ đọc không — cần cho sao lưu sang
       Bizfly (Phần G, G2 bước 2).
 - [ ] Có bật chế độ **bắt buộc khoá chính** (`sql_require_primary_key`) không — có thì xin tắt.
+- [ ] Kho để **múi giờ** mặc định nào (`time_zone`), và **đồng hồ kho có tự đồng bộ (NTP)** không.
+      Múi giờ nào cũng chạy được — máy chủ tự đặt UTC cho mọi kết nối (BUG-068) — nhưng đồng hồ kho
+      lệch máy CS1 quá 60 giây thì máy chủ cán bộ **từ chối chạy**. Kiểm ở C2, Kiểm 4.
 - [ ] Đăng ký cho **cá nhân hay cơ quan**, cần giấy tờ gì; **báo giá chính thức** (xem Phụ lục).
 
 > BUG-033 (máy chủ kiểm cả tên máy trên chứng chỉ của kho) đã vá và đã qua RETEST độc lập (P103).
@@ -1004,6 +1025,18 @@ mysql -h DIA-CHI-KHO -P CONG-KHO -u root -p $KHO_TLS -e "SHOW VARIABLES LIKE 'lo
 |---|---|
 | Giá trị `ON` | **Đã bật sẵn**, chép dữ liệu cũ sang được |
 | Giá trị `OFF` | Trang quản trị vDBS → mục **tham số / cấu hình (parameter)** của kho → đặt `log_bin_trust_function_creators` = `1`, khởi động lại kho nếu trang yêu cầu, chạy lại lệnh trên phải ra `ON`. Không có mục đó thì nhờ Viettel bật. **Không bật được thì dừng, chưa trả tiền** — báo Claude |
+
+**Kiểm 4 — giờ của kho** (BUG-068)
+
+```bash
+date -u "+%F %T"; mysql -h DIA-CHI-KHO -P CONG-KHO -u root -p $KHO_TLS -e "SELECT UTC_TIMESTAMP() AS gio_utc_kho, NOW() AS gio_kho, @@global.time_zone AS mui_gio_chung, @@system_time_zone AS mui_gio_may; SET time_zone = '+00:00'; SELECT NOW() AS gio_phien_utc;"
+```
+
+| Thấy gì | Nghĩa là |
+|---|---|
+| `gio_utc_kho` và `gio_phien_utc` cùng giờ với dòng `date -u` in trước (lệch vài giây vì gõ mật khẩu) | **Được.** `gio_kho`, `mui_gio_chung` là gì cũng được — ghi lại cho Claude |
+| `gio_utc_kho` lệch dòng `date -u` quá 1 phút | Đồng hồ kho (hoặc máy CS1) sai. Kiểm máy CS1 trước: `timedatectl`. Máy CS1 đúng mà kho sai thì nhờ Viettel — **chưa chuyển**: máy chủ cán bộ sẽ không chạy |
+| `gio_phien_utc` khác `gio_utc_kho` | Kho không cho đặt múi giờ phiên — **báo Claude**, chưa chuyển |
 
 Xong: gửi Claude **ảnh chụp kết quả các phép kiểm** (che mật khẩu nếu có) để đóng việc chờ ND-066.
 
@@ -1094,6 +1127,39 @@ service**. Đây là bản sao đầy đủ dữ liệu người dân: không xo
 | `Access denied ... SUPER privilege` / `DEFINER` khi nhập | Còn dòng DEFINER | Chạy lại bước 4 |
 | `Unable to create or change a table without a primary key` | Kho bật chế độ bắt buộc khoá chính | Nhờ Viettel tắt `sql_require_primary_key` trong lúc nhập |
 | Tiếng Việt thành `Ã¡Ã ` | Thiếu `--default-character-set=utf8mb4` hoặc làm trên PowerShell | Làm lại trên máy Linux, đủ tham số |
+
+### C3b. Giờ trong dữ liệu cũ (BUG-068) — không phải đổi gì, chỉ cần xác nhận
+
+Từ bản vá BUG-068, máy chủ coi **mọi giờ trong kho là giờ UTC** (giờ Việt Nam trừ 7 tiếng) và tự
+đổi sang giờ Việt Nam khi hiện, khi đếm "hôm nay", khi thống kê theo ngày. Dữ liệu đang chạy trên
+**Render + Aiven** đã là giờ UTC sẵn (Render và Aiven đều chạy múi giờ UTC), chép sang vDBS ở C3
+vẫn giữ nguyên — **không có tệp nâng cấp nào phải chạy.**
+
+Mã cũ ghi giờ từ **hai nguồn**: cột kho tự điền (giờ tạo, giờ đăng nhập — theo múi giờ của kho)
+và cột máy chủ tự tính (hạn xử lý `deadline_at` — theo múi giờ của máy chủ Node). Phải đo **cả
+hai**. Làm **một lần**, trên kho đang chạy thật, **trước khi** cập nhật lên bản có BUG-068:
+đăng nhập trang cán bộ một lần, rồi ngay sau đó chạy
+
+```bash
+mysql --host=HOST-AIVEN --port=PORT-AIVEN --user=avnadmin -p --ssl-ca=/root/ca-aiven.pem --ssl-mode=VERIFY_IDENTITY \
+  -e "SELECT (SELECT MAX(created_at) FROM staff_activity_logs) AS lan_dang_nhap, UTC_TIMESTAMP() AS gio_utc,
+             (SELECT MOD(TIMESTAMPDIFF(MINUTE, created_at, deadline_at), 1440) FROM submissions
+               WHERE deadline_at IS NOT NULL ORDER BY id DESC LIMIT 1) AS lech_han_phut" hop_thu_an_ninh_so
+```
+
+`lech_han_phut`: hạn xử lý của ý kiến mới nhất cách giờ gửi bao nhiêu phút **lẻ ngoài số ngày
+tròn**. Máy chủ và kho cùng múi giờ thì hạn đúng bằng giờ gửi cộng số ngày, nên ra `0` (hoặc
+`1439` — lệch một giây làm tròn xuống).
+
+| Thấy gì | Nghĩa là |
+|---|---|
+| `lan_dang_nhap` gần bằng `gio_utc` (cách vài phút) **và** `lech_han_phut` là `0` hoặc `1439` | Mọi giờ là giờ UTC — **đúng trường hợp bản vá giả định**, không làm gì thêm |
+| `lan_dang_nhap` hơn `gio_utc` khoảng **7 tiếng** | Kho ghi theo giờ Việt Nam |
+| `lech_han_phut` khoảng `420` hoặc `1020` | Máy chủ và kho từng khác múi giờ: hạn xử lý cũ lệch 7 tiếng so với giờ gửi |
+| Hai dòng dưới — bất kỳ dòng nào | **Dừng, chưa cập nhật** — báo Claude kèm kết quả: cần tệp đổi dữ liệu riêng (ND-140), không thì giờ cũ và hạn xử lý cũ hiện lệch 7 tiếng |
+| `lech_han_phut` để trống (`NULL`) | Chưa có ý kiến nào có hạn xử lý — chỉ xét `lan_dang_nhap` |
+
+(Tên `avnadmin`, tệp `/root/ca-aiven.pem` theo bước 2–3 của C3.)
 
 ### C4. Chạy tệp nâng cấp CSDL về sau
 

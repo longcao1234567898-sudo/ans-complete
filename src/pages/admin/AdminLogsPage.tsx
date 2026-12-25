@@ -23,6 +23,7 @@ import {
 } from '../../services/adminService';
 import { tenVaiTro } from '../../utils/vaiTro';
 import { donDong } from '../../utils/excelAnToan';
+import { ngayVN } from '../../utils/ngayVN';
 
 /* Màu theo nhóm — nhóm nhạy cảm tô đỏ để lướt qua là thấy */
 const MAU_NHOM: Record<string, string> = {
@@ -36,8 +37,9 @@ const MAU_NHOM: Record<string, string> = {
 };
 const MAU_KHAC = 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
 
-const homNay = () => new Date().toISOString().slice(0, 10);
-const truocDo = (ngay: number) => new Date(Date.now() - ngay * 86_400_000).toISOString().slice(0, 10);
+/* Ngày Việt Nam — máy chủ hiểu tu/den là ngày VN (BUG-068) */
+const homNay = () => ngayVN();
+const truocDo = (ngay: number) => ngayVN(Date.now() - ngay * 86_400_000);
 
 function fmt(dt: string) {
   return new Date(dt).toLocaleString('vi-VN', {

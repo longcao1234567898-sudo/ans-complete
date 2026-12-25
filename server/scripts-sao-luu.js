@@ -27,11 +27,13 @@ function raSql(v) {
   if (typeof v === 'boolean') return v ? '1' : '0';
   if (Buffer.isBuffer(v)) return `0x${v.toString('hex')}`;
   if (v instanceof Date) {
-    /* Ghi theo giờ địa phương đúng như MySQL trả về, tránh lệch múi giờ khi
-       nạp lại. Cắt phần mili giây cho gọn. */
+    /* Ghi lại ĐÚNG giá trị thô trong kho. Từ BUG-068 pool (src/db.js) đọc DATETIME theo
+       UTC (timezone 'Z') -> phải viết ra bằng getUTC*: dùng giờ địa phương thì máy chạy
+       TZ=Asia/Ho_Chi_Minh (systemd B8) cho bản sao lưu lệch 7 giờ, nạp lại là dữ liệu
+       lệch vĩnh viễn. Cắt phần mili giây cho gọn. */
     const p = (n) => String(n).padStart(2, '0');
-    return `'${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())} `
-         + `${p(v.getHours())}:${p(v.getMinutes())}:${p(v.getSeconds())}'`;
+    return `'${v.getUTCFullYear()}-${p(v.getUTCMonth() + 1)}-${p(v.getUTCDate())} `
+         + `${p(v.getUTCHours())}:${p(v.getUTCMinutes())}:${p(v.getUTCSeconds())}'`;
   }
   if (typeof v === 'object') return escChuoi(JSON.stringify(v));
   return escChuoi(String(v));

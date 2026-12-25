@@ -22,6 +22,7 @@ import { LANH_DAO } from '../../lib/vai-tro.js';
 import { ghiNhatKy } from '../../lib/helpers.js';
 import { sanitizeText } from '../../lib/security.js';
 import { laLoiKhoTamNgung } from '../../lib/han-cho-kho.js';
+import { ngayVNChuoi } from '../../lib/gio-vn.js';
 
 const router = Router();
 
@@ -120,16 +121,17 @@ router.post('/', authorize(...LANH_DAO), async (req, res) => {
   if (d.loi) return res.status(400).json({ error: d.loi });
   try {
     const coNB = await coCotNoiBat();
+    /* Không ghi ngày đăng -> hôm nay theo ngày Việt Nam (BUG-068), không theo ngày của kho */
     const [kq] = await pool.query(
       `INSERT INTO news (title, summary, content, category, image_url, source_name,
                          source_url, is_external, is_published, published_at
                          ${coNB ? ', is_featured' : ''})
-       VALUES (?,?,?,?,?,?,?,?,?,COALESCE(?, CURDATE())${coNB ? ',?' : ''})`,
+       VALUES (?,?,?,?,?,?,?,?,?,COALESCE(?, ?)${coNB ? ',?' : ''})`,
       coNB
         ? [d.title, d.summary, d.content, d.category, d.image_url, d.source_name,
-           d.source_url, Boolean(d.source_url), 1, d.published_at, d.is_featured]
+           d.source_url, Boolean(d.source_url), 1, d.published_at, ngayVNChuoi(), d.is_featured]
         : [d.title, d.summary, d.content, d.category, d.image_url, d.source_name,
-           d.source_url, Boolean(d.source_url), 1, d.published_at]
+           d.source_url, Boolean(d.source_url), 1, d.published_at, ngayVNChuoi()]
     );
     await ghiNhatKy(pool, req, {
       hanhDong: 'news_create', loaiDoiTuong: 'news', doiTuongId: kq.insertId,

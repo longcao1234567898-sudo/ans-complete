@@ -39,6 +39,12 @@ async function query(sql, params = []) {
     const cb = CAN_BO_GIA[params[0]];
     return [cb ? [{ is_active: cb.is_active }] : []];
   }
+  /* Phép kiểm giờ kho lúc khởi động (BUG-068, src/lib/gio-vn.js): trả lời như một kho
+     khoẻ — đồng hồ khớp, phiên ở UTC, giờ gửi vào quay về nguyên vẹn. Trả rỗng như câu
+     SELECT khác thì phép kiểm (đúng ra) coi là không kiểm được và máy chủ cán bộ từ chối chạy. */
+  if (/@@session\.time_zone/.test(s)) {
+    return [[{ bay_gio: new Date(), mui_gio: '+00:00', mui_gio_chung: 'SYSTEM', mui_gio_may: 'UTC', khu_hoi: params[0] }]];
+  }
   if (CAU_GHI.test(s)) return [{ affectedRows: 0, changedRows: 0, insertId: 0 }];
   return [[]];
 }

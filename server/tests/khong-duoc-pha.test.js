@@ -261,7 +261,12 @@ describe('G8 — 100% truy vấn dùng parameterized query, không nối chuỗi
                  chứ không phải dữ liệu người dùng). Cột chưa có thì bỏ khỏi câu
                  lệnh hoặc trả 0. Mọi GIÁ TRỊ do cán bộ nhập vẫn đi qua dấu ?
                  trong mảng params — xem docDuLieuTin() làm sạch trước đó. */
-              || /^coNB \? /.test(bieuThuc);
+              || /^coNB \? /.test(bieuThuc)
+              /* BUG-068 (lib/gio-vn.js): dời cột thời gian sang giờ Việt Nam để gom theo
+                 ngày / khung giờ / thứ. Đối số là TÊN CỘT hoặc NOW() viết thẳng trong
+                 mã (chuỗi hằng trong dấu nháy đơn), không phải dữ liệu người dùng. */
+              || /^(ngayVNSql|gioVNSql|thuVNSql)\('[a-z_.]+'\)$/.test(bieuThuc)
+              || /^soNgayVNSql\('([a-z_.]+|NOW\(\))', '([a-z_.]+|NOW\(\))'\)$/.test(bieuThuc);
             if (!hopLe) loi.push(`${muc.name}: \${${bieuThuc}}`);
           }
         }

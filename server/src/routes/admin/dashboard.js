@@ -8,6 +8,7 @@ import { laLanhDao } from '../../lib/vai-tro.js';
 import { PHUT_CUA_SO } from '../../lib/dot-bien.js';
 /* BUG-065: xuất / thống kê được chờ kho lâu hơn yêu cầu web thường (lib/han-cho-kho.js) */
 import { choKhoLau } from '../../lib/han-cho-kho.js';
+import { dauHomNayVN, soNgayVNSql } from '../../lib/gio-vn.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -40,6 +41,8 @@ router.get('/stats', choKhoLau, async (req, res) => {
        và hiện hồ sơ người xem được đọc (BUG-009). Bỏ ở thẻ thì thẻ nói "3 việc
        chưa phân công" mà bấm vào danh sách chỉ ra 1. */
     const phamVi = await dieuKienXem(req.staff);
+    /* BUG-068: "hôm nay" là ngày Việt Nam — so cột thô với 00:00 giờ VN hôm nay */
+    const homNay = dauHomNayVN();
     let overview;
     try {
       const [[ov]] = await pool.query(
@@ -49,13 +52,13 @@ router.get('/stats', choKhoLau, async (req, res) => {
                 COALESCE(SUM(s.status = 'resolved'), 0) AS resolved_count,
                 COALESCE(SUM(s.status = 'rejected'), 0) AS rejected_count,
                 COALESCE(SUM(s.is_flagged = 1), 0) AS flagged_count,
-                COALESCE(SUM(DATE(s.created_at) = DATE(NOW())), 0) AS today_count
+                COALESCE(SUM(s.created_at >= ?), 0) AS today_count
            FROM submissions s
           WHERE s.deleted_at IS NULL
             AND (s.is_spam IS NULL OR s.is_spam = 0)
             AND s.status <> 'spam'
             AND ${phamVi.sql}`,
-        phamVi.params
+        [homNay, ...phamVi.params]
       );
       const [[stCount]] = await pool.query('SELECT COUNT(*) AS active_staff_count FROM staff WHERE is_active = TRUE');
       overview = { ...ov, active_staff_count: Number(stCount?.active_staff_count || 0) };
@@ -67,12 +70,12 @@ router.get('/stats', choKhoLau, async (req, res) => {
                 COALESCE(SUM(s.status = 'resolved'), 0) AS resolved_count,
                 COALESCE(SUM(s.status = 'rejected'), 0) AS rejected_count,
                 COALESCE(SUM(s.is_flagged = 1), 0) AS flagged_count,
-                COALESCE(SUM(DATE(s.created_at) = DATE(NOW())), 0) AS today_count
+                COALESCE(SUM(s.created_at >= ?), 0) AS today_count
            FROM submissions s
           WHERE s.deleted_at IS NULL
             AND s.status <> 'spam'
             AND ${phamVi.sql}`,
-        phamVi.params
+        [homNay, ...phamVi.params]
       );
       const [[stCount]] = await pool.query('SELECT COUNT(*) AS active_staff_count FROM staff WHERE is_active = TRUE');
       overview = { ...ov2, active_staff_count: Number(stCount?.active_staff_count || 0) };
@@ -200,7 +203,7 @@ router.get('/stats', choKhoLau, async (req, res) => {
         `SELECT s.id, s.tracking_code, s.original_content, s.urgency, s.status,
                 s.deadline_at, c.name AS category_name,
                 st.full_name AS assigned_name,
-                DATEDIFF(NOW(), s.deadline_at) AS so_ngay_qua_han
+                ${soNgayVNSql('NOW()', 's.deadline_at')} AS so_ngay_qua_han
          FROM submissions s
          LEFT JOIN categories c ON c.id = s.category_id
          LEFT JOIN staff st ON st.id = s.assigned_to

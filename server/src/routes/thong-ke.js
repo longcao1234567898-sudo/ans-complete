@@ -25,6 +25,7 @@ import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { layIpThat, khoaIp } from '../lib/helpers.js';
 import { taoNhoTam } from '../lib/nho-tam.js';
+import { ngayVNChuoi, ngayVNSql } from '../lib/gio-vn.js';
 
 const router = Router();
 
@@ -57,11 +58,12 @@ router.post('/ghi-nhan', gioiHan, async (req, res) => {
   try {
     await pool.query(
       `INSERT INTO site_visits (ngay, luot_xem, luot_khach)
-       VALUES (CURDATE(), 1, ?)
+       VALUES (?, 1, ?)
        ON DUPLICATE KEY UPDATE
          luot_xem = luot_xem + 1,
          luot_khach = luot_khach + VALUES(luot_khach)`,
-      [laKhachMoi ? 1 : 0]
+      /* BUG-068: ngày Việt Nam, sang ngày lúc nửa đêm VN như trần SMS (ngayVN) */
+      [ngayVNChuoi(), laKhachMoi ? 1 : 0]
     );
   } catch (err) {
     /* Bảng chưa tạo (chưa chạy nang_cap_v18.sql) -> bỏ qua. Đếm lượt là việc
@@ -94,11 +96,12 @@ async function tinhSoLieu() {
     const [[yk]] = await pool.query(
       `SELECT COUNT(*) AS tong,
               SUM(status = 'resolved') AS da_xu_ly,
-              DATEDIFF(CURDATE(), MIN(DATE(created_at))) AS so_ngay
+              DATEDIFF(?, MIN(${ngayVNSql('created_at')})) AS so_ngay
          FROM submissions
         WHERE deleted_at IS NULL
           AND (is_spam IS NULL OR is_spam = 0)
-          AND status <> 'spam'`
+          AND status <> 'spam'`,
+      [ngayVNChuoi()]
     );
     kq.tongYKien = Number(yk?.tong || 0);
     kq.yKienDaXuLy = Number(yk?.da_xu_ly || 0);
@@ -110,8 +113,9 @@ async function tinhSoLieu() {
   try {
     const [[tc]] = await pool.query(
       `SELECT COALESCE(SUM(luot_xem), 0) AS tong_xem,
-              COALESCE(MAX(CASE WHEN ngay = CURDATE() THEN luot_khach END), 0) AS khach_hom_nay
-         FROM site_visits`
+              COALESCE(MAX(CASE WHEN ngay = ? THEN luot_khach END), 0) AS khach_hom_nay
+         FROM site_visits`,
+      [ngayVNChuoi()]
     );
     kq.luotTruyCap = Number(tc?.tong_xem || 0);
     kq.khachHomNay = Number(tc?.khach_hom_nay || 0);

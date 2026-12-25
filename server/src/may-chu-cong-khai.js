@@ -27,6 +27,7 @@ import { taoApp, ganDuoi, ganDocThan, diaChiNghe, inTrangThaiKhoiDong } from './
 
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
+import { batKiemGioKho } from './lib/gio-vn.js';
 import trackingRouter from './routes/tracking.js';
 import chatRouter from './routes/chat.js';
 import newsRouter from './routes/news.js';
@@ -104,6 +105,11 @@ async function start() {
   } catch (err) {
     console.error('❌ [công khai] KHÔNG kết nối được MySQL:', err.message);
   }
+  /* BUG-068: CHỈ BÁO ĐỎ, không từ chối chạy. Máy chủ này là kênh nhận tin tố giác: giờ sai
+     làm lệch hạn xử lý (sửa được sau), còn tắt kênh nhận tin thì người báo tin không báo
+     được (không sửa lại được). Máy chủ cán bộ dùng chung máy, chung kho thì đã từ chối
+     chạy — cán bộ không vào được là người vận hành biết ngay mà sửa. */
+  await batKiemGioKho(pool, { ten: 'công khai', tuChoi: false });
   app.listen(PORT, diaChiNghe(), () => {
     console.log(`🌐 Máy chủ CÔNG KHAI chạy ở cổng ${PORT}`);
     console.log(moTaCheDoEmail());

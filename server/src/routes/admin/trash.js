@@ -14,6 +14,7 @@ import { pool } from '../../db.js';
 import { dieuKienXem } from '../../lib/pham-vi-ho-so.js';
 import { laLanhDao } from '../../lib/vai-tro.js';
 import { coCotSangLoc } from '../../lib/sang-loc.js';
+import { soNgayVNSql } from '../../lib/gio-vn.js';
 
 const router = Router();
 
@@ -71,7 +72,7 @@ router.get('/', async (req, res) => {
               s.is_anonymous, s.created_at, s.deleted_at,
               st.full_name AS deleted_by_name,
               c.name AS category_name, c.code AS category_code,
-              DATEDIFF(DATE_ADD(s.deleted_at, INTERVAL ? DAY), NOW()) AS days_left
+              ${soNgayVNSql('s.deleted_at', 'NOW()')} + ? AS days_left
        FROM submissions s
        LEFT JOIN staff st ON st.id = s.deleted_by
        LEFT JOIN categories c ON c.id = s.category_id
