@@ -176,7 +176,10 @@ export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
    phải trang gửi ý kiến, phiếu của chính tin đó còn hạn) */
 /* `xacNhanHienTen` (BUG-064): bà con bấm nút đã ghi rõ "hiện tên đơn vị công an" — máy chủ
    chỉ gửi qua kênh hiện tên khi có cờ này lúc đang hứa người gửi trung tính */
-export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string, xacNhanHienTen = false) {
+/* `huaTrungTinh` (BUG-074): lời hứa trang ĐANG/ĐÃ hiện cho bà con ("người gửi là Verify") —
+   máy chủ xét theo điều trang đã nói, không chỉ theo cấu hình lúc gửi (cấu hình có thể vừa đổi).
+   Luôn gửi đúng boolean; máy chủ coi thiếu trường là "đã hứa" (an toàn) */
+export function guiMaSdt(soDienThoai: string, kenh: string | undefined, phieu: string | undefined, xacNhanHienTen: boolean, huaTrungTinh: boolean) {
   return apiFetch<{ ok: true; kenh: string; hetHanPhut: number; phien: string; maThu?: string }>('/api/xac-minh-sdt/gui-ma', {
     method: 'POST',
     body: JSON.stringify({
@@ -187,6 +190,7 @@ export function guiMaSdt(soDienThoai: string, kenh?: string, phieu?: string, xac
       deviceId: layMaThietBi(),
       ...(kenh ? { kenh } : {}),
       ...(xacNhanHienTen ? { xacNhanHienTen: true } : {}),
+      huaTrungTinh,
     }),
   });
 }

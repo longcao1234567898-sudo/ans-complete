@@ -62,7 +62,7 @@ async function goi(duong, body, ip = ipMoi()) {
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 /* Mỗi lượt một máy mới (mã thiết bị UUID như trình duyệt sinh) trừ khi test cố ý dùng chung */
-const guiMa = (soDienThoai, ip, them = {}) => goi('/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), ...them }, ip);
+const guiMa = (soDienThoai, ip, them = {}) => goi('/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false, ...them }, ip);
 const maTrongTin = (t) => /(\d{6})/.exec(t.noiDung)[1];
 
 test('chưa khai kênh: TẮT, không gửi gì, trả lời rõ là ý kiến vẫn gửi được', { skip: BO_QUA }, async () => {
@@ -231,7 +231,7 @@ test('R2 — hai người mở trang cùng một giây nhận hai phiếu/vé KH
 test('R2 — một phiếu mở form không xin mã mãi được (tối đa 3 mã cho mỗi phiếu)', { skip: BO_QUA }, async () => {
   const phieu = phieuCu();
   const ma = [];
-  for (let k = 0; k < 12; k++) ma.push((await goi('/gui-ma', { soDienThoai: sdtMoi(), phieuMoForm: phieu, deviceId: crypto.randomUUID() })).status);
+  for (let k = 0; k < 12; k++) ma.push((await goi('/gui-ma', { soDienThoai: sdtMoi(), phieuMoForm: phieu, deviceId: crypto.randomUUID(), huaTrungTinh: false })).status);
   assert.equal(daGui.length, 3, `một phiếu gửi được ${daGui.length} tin: ${ma.join(',')}`);
 });
 
@@ -280,7 +280,7 @@ const { guiQuaKenh } = await import('../src/lib/kenh-gui-ma.js');
 
 test('P89 — thiếu hoặc sai mã thiết bị thì không gửi mã (bot không bỏ trống để né giới hạn theo máy)', { skip: BO_QUA }, async () => {
   for (const deviceId of [undefined, '', 'abc', 'zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz', [crypto.randomUUID()], { a: 1 }]) {
-    const r = await goi('/gui-ma', { soDienThoai: sdtMoi(), phieuMoForm: phieuCu(), deviceId });
+    const r = await goi('/gui-ma', { soDienThoai: sdtMoi(), phieuMoForm: phieuCu(), deviceId, huaTrungTinh: false });
     assert.equal(r.status, 400, JSON.stringify(deviceId));
   }
   assert.equal(daGui.length, 0);

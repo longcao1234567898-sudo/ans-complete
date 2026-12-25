@@ -16,6 +16,8 @@
  *   POST /api/xac-minh-sdt/gui-ma   { soDienThoai, phieuMoForm, veVaoCua, deviceId, kenh?, xacNhanHienTen? }
  *        xacNhanHienTen: BUG-064 — đang hứa người gửi trung tính thì kênh hiện tên đơn vị
  *        chỉ gửi khi cờ này === true (giao diện đã cảnh báo tại nút)
+ *        huaTrungTinh: BUG-074 — trang đã hiện lời hứa "người gửi Verify" hay chưa. Chỉ
+ *        đúng giá trị false mới là "chưa hứa"; thiếu / sai kiểu = đã hứa (an toàn)
  *        kenh: người dân tự chọn ("Không nhận được Zalo? Gửi qua SMS") — chỉ nhận
  *        kênh ĐANG MỞ trong KENH_XAC_MINH_SDT; SMS chưa mở thì không gửi được SMS
  *        -> { phien }: mã phiên gắn với ĐÚNG lần gửi này — bước xác nhận bắt buộc có
@@ -235,6 +237,27 @@ export function kenhHienTenDonVi(ten, env = process.env) {
 
 const nguoiGuiTrungTinh = (tt) => tt.bat && tt.danhSach.length > 0 && !kenhHienTenDonVi(tt.danhSach[0]);
 
+/* BUG-074: lời hứa xét theo điều TRANG ĐÃ HIỆN, không chỉ theo cấu hình LÚC GỬI. Trang giữ
+   /trang-thai nhiều phút; trong lúc đó người vận hành khai brandname / đổi thứ tự kênh rồi khởi
+   động lại, hoặc lãnh đạo chọn kênh khác trên trang cán bộ (hiệu lực ngay). Giao diện gửi kèm
+   huaTrungTinh = lời hứa nó đã hiện. Allow-list: chỉ đúng boolean false mới là "trang chưa hứa
+   trung tính"; thiếu trường (giao diện cũ trong bộ nhớ đệm), sai kiểu -> coi như ĐÃ HỨA.
+   Đánh đổi đã chấp nhận: giao diện cũ gửi qua kênh hiện tên bị hỏi lại một lần dù có thể trang
+   chưa hứa gì — tốn bà con một lần tải lại trang, còn đoán ngược là lộ việc liên hệ công an
+   trên màn hình khoá. Máy chủ ĐANG hứa trung tính thì vẫn hỏi như BUG-064 (hợp hai điều kiện,
+   không thay). */
+const trangDaHuaTrungTinh = (body) => body.huaTrungTinh !== false;
+
+/**
+ * CHỐT XÁC NHẬN KÊNH HIỆN TÊN ĐƠN VỊ (BUG-064 + BUG-074) — một chỗ duy nhất, mọi đường gửi mã
+ * đi qua đây. true = phải hỏi lại (409), không gửi. Xét cả danh sách SẼ THỬ, không chỉ body.kenh.
+ */
+export function canHoiLaiHienTen(tt, danhSachGui, body) {
+  if (!danhSachGui.some((k) => kenhHienTenDonVi(k))) return false;
+  if (body.xacNhanHienTen === true) return false;
+  return nguoiGuiTrungTinh(tt) || trangDaHuaTrungTinh(body);
+}
+
 /* BUG-064: đang hứa người gửi trung tính mà bà con chọn kênh hiện tên đơn vị (nút "Gửi qua
    SMS") -> chỉ gửi khi yêu cầu kèm xacNhanHienTen === true, tức giao diện đã hiện cảnh báo
    ngay tại nút. Đúng kiểu boolean — chuỗi "true", số 1, mảng... coi như không có. Không nhớ
@@ -304,9 +327,10 @@ router.post('/gui-ma', async (req, res) => {
        (hết tiền...) KHÔNG được rơi sang Zalo / brandname hiện tên đơn vị trên màn hình khoá */
     danhSachGui = ['speedsms'];
   }
-  /* BUG-064: chốt chung cho MỌI đường vào — xét cả danh sách sẽ thử, không chỉ body.kenh.
-     Đặt TRƯỚC mọi bộ đếm: lượt bị hỏi lại không ăn hạn mức của số / máy / mạng. */
-  if (nguoiGuiTrungTinh(tt) && danhSachGui.some((k) => kenhHienTenDonVi(k)) && body.xacNhanHienTen !== true) {
+  /* BUG-064 + BUG-074: chốt chung cho MỌI đường vào — xét cả danh sách sẽ thử, không chỉ
+     body.kenh, và cả lời hứa trang đã hiện. Đặt TRƯỚC mọi bộ đếm: lượt bị hỏi lại không ăn
+     hạn mức của số / máy / mạng. */
+  if (canHoiLaiHienTen(tt, danhSachGui, body)) {
     return res.status(409).json(LOI_CAN_XAC_NHAN_HIEN_TEN);
   }
 

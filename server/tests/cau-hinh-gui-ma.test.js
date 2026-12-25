@@ -77,7 +77,7 @@ async function nguoiDan(duong, body, method = 'POST') {
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 const phieuCu = () => jwt.sign({ purpose: 'mo_form', iat: Math.floor(Date.now() / 1000) - 60 }, TEST_JWT_SECRET, { expiresIn: '2h', jwtid: crypto.randomUUID() });
-const guiMa = (so) => nguoiDan('/xac-minh-sdt/gui-ma', { soDienThoai: so, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID() });
+const guiMa = (so) => nguoiDan('/xac-minh-sdt/gui-ma', { soDienThoai: so, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false });
 const dong = () => Object.fromEntries(ctl.db.prepare('SELECT khoa, gia_tri FROM cau_hinh').all().map((r) => [r.khoa, r.gia_tri]));
 
 /* ---- 1. Quyền -------------------------------------------------------------- */
@@ -238,7 +238,7 @@ test('đã báo bà con người gửi là "Verify": SpeedSMS từ chối (hết
 test('trang còn giữ kênh cũ (speedsms) mà lãnh đạo vừa đổi sang Zalo: xin mã kèm kênh cũ -> 400 KENH_CHUA_MO, không gửi', { skip: BO_QUA }, async () => {
   process.env.KENH_XAC_MINH_SDT = 'speedsms,zalo';
   assert.equal((await canBo(TRUONG, 'PUT', { kenh: 'zalo' })).status, 200);
-  const r = await nguoiDan('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(1).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), kenh: 'speedsms' });
+  const r = await nguoiDan('/xac-minh-sdt/gui-ma', { soDienThoai: donCoTen(1).phone, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false, kenh: 'speedsms' });
   assert.equal(r.status, 400, JSON.stringify(r.body));
   assert.equal(r.body.code, 'KENH_CHUA_MO');
   assert.deepEqual(daGui, []);

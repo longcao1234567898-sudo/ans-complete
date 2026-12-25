@@ -61,7 +61,7 @@ async function goi(duong, body) {
   });
   return { status: r.status, body: await r.json().catch(() => null) };
 }
-const guiMa = (soDienThoai) => goi('/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID() });
+const guiMa = (soDienThoai) => goi('/gui-ma', { soDienThoai, phieuMoForm: phieuCu(), deviceId: crypto.randomUUID(), huaTrungTinh: false });
 const datLaiNhip = () => modXacMinh._datLaiNhipDonChoTest?.();
 const themMaCu = (phutTruoc) => ctl.db.prepare(
   "INSERT INTO ma_xac_minh_sdt (sdt_bam, ma_bam, kenh, het_han, tao_luc) VALUES ('cu', 'x', 'sms', ?, ?)",
