@@ -47,6 +47,8 @@ export function dungCsdl(sqlite, pool, { coCot = true } = {}) {
   const db = new sqlite.DatabaseSync(':memory:');
   const bayGio = () => norm(new Date());
   db.function('NOW', bayGio);
+  db.function('UNIX_TIMESTAMP', { varargs: true }, (...a) => (a.length === 0 ? Math.floor(Date.now() / 1000)   // BUG-077
+    : a[0] == null ? null : Math.floor(Date.parse(`${String(a[0]).replace(' ', 'T')}Z`) / 1000)));
   db.function('LEFT', (s, n) => (s == null ? null : String(s).slice(0, n)));
   db.function('FIELD', { varargs: true }, (v, ...ds) => ds.indexOf(v) + 1);
   db.function('DATEDIFF', (a, b) => (a == null || b == null ? null
@@ -54,7 +56,7 @@ export function dungCsdl(sqlite, pool, { coCot = true } = {}) {
 
   for (const q of [
     `CREATE TABLE categories (id INT PRIMARY KEY, code TEXT, name TEXT, sla_days INT)`,
-    `CREATE TABLE staff (id INT PRIMARY KEY, username TEXT, full_name TEXT, role TEXT, is_active INT DEFAULT 1)`,
+    `CREATE TABLE staff (id INT PRIMARY KEY, username TEXT, full_name TEXT, role TEXT, is_active INT DEFAULT 1, sessions_valid_from TEXT)`,
     `CREATE TABLE wards (id INT PRIMARY KEY, name TEXT)`,
     `CREATE TABLE report_messages (id INTEGER PRIMARY KEY, submission_id INT, sender_type TEXT, staff_id INT,
        message TEXT, created_at TEXT DEFAULT (NOW()), read_by_staff INT DEFAULT 0, read_by_reporter INT DEFAULT 0)`,

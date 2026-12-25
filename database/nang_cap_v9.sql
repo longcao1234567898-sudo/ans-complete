@@ -64,6 +64,10 @@ PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 -- 1.3. Mốc thu hồi phiên — mọi vé cấp TRƯỚC mốc này đều mất hiệu lực.
 --      Dùng khi nghi lộ mật khẩu: cập nhật mốc là buộc đăng nhập lại,
 --      không cần đổi khoá JWT của cả hệ thống.
+--      Máy chủ đọc mốc từ BUG-077 (middleware/auth.js, routes/auth.js /login và
+--      /refresh). Có hiệu lực trong ≤ 30 giây. Đặt bằng NOW() của kho. Mốc ở tương
+--      lai chặn đăng nhập tới khi qua mốc. Cách dùng: HUONG-DAN-TRIEN-KHAI.md mục C5.
+--      nang_cap_v45.sql đổi cột này sang TIMESTAMP (không phụ thuộc múi giờ phiên).
 SET @co := (SELECT COUNT(*) FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='staff'
               AND COLUMN_NAME='sessions_valid_from');

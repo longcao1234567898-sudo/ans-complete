@@ -88,7 +88,7 @@ function gaPool(hang) {
   cacTruyVan = [];
   pool.query = async (sql, params) => {
     cacTruyVan.push({ sql, params });
-    if (/SELECT is_active FROM staff/i.test(sql)) return [[{ is_active: 1 }]];
+    if (/SELECT is_active\b[^;]*FROM staff/i.test(sql)) return [[{ is_active: 1 }]];
     if (/information_schema\.columns/i.test(sql)) return [[{ 1: 1 }]];
     if (/WHERE s\.id = \?/.test(sql)) return [hoSo ? [chieu(sql, hoSo)] : []];
     /* SELECT trên bảng con của hồ sơ trả mảng như MySQL thật (ghi chú nội bộ,

@@ -30,6 +30,7 @@ export function sangSqlite(sql) {
   s = s.replace(/NOW\(\)\s*([-+])\s*INTERVAL\s+(\?|\d+)\s+(SECOND|MINUTE|HOUR|DAY)/gi,
     (_m, dau, n, d) => `datetime(NOW(), '${dau}' || ${n} || ' ${dv(d)}')`);
   s = s.replace(/DATE_ADD\(\?,\s*INTERVAL\s+(\d+)\s+DAY\)/gi, (_m, n) => `datetime(?, '+${n} days')`);
+  s = s.replace(/DATE_ADD\(([\w.]+),\s*INTERVAL\s+(\d+)\s+SECOND\)/gi, (_m, cot, n) => `datetime(${cot}, '+${n} seconds')`);
   s = s.replace(/DATE_SUB\(\?,\s*INTERVAL\s+\?\s+(MINUTE|HOUR|DAY)\)/gi,
     (_m, d) => `datetime(?, '-' || ? || ' ${d.toLowerCase()}s')`);
   s = s.replace(/DATEDIFF\(DATE_ADD\(s\.deleted_at,\s*INTERVAL\s+\?\s+DAY\),\s*NOW\(\)\)/gi,
@@ -62,7 +63,9 @@ function bungMang(sql, p) {
 /** Lược đồ tối thiểu, bám theo TRON_BO_DATABASE_V5.sql + các tệp nâng cấp tới bản mới nhất */
 const LUOC_DO = [
   `CREATE TABLE categories (id INT PRIMARY KEY, code TEXT, name TEXT, sla_days INT)`,
-  `CREATE TABLE staff (id INT PRIMARY KEY, username TEXT, full_name TEXT, role TEXT, is_active INT DEFAULT 1)`,
+  /* sessions_valid_from: mốc thu hồi phiên (nang_cap_v9.sql) — requireAuth đọc cùng is_active (BUG-077) */
+  `CREATE TABLE staff (id INT PRIMARY KEY, username TEXT, full_name TEXT, role TEXT, is_active INT DEFAULT 1,
+     sessions_valid_from TEXT)`,
   `CREATE TABLE wards (id INT PRIMARY KEY, name TEXT, display_order INT DEFAULT 0)`,
   `CREATE TABLE report_messages (id INTEGER PRIMARY KEY, submission_id INT, sender_type TEXT, staff_id INT,
      message TEXT, read_by_staff INT DEFAULT 0, created_at TEXT DEFAULT (NOW()))`,
@@ -146,6 +149,12 @@ export function dungCsdl(pool, { themCau = [] } = {}) {
     luc(phutTruoc) { return norm(new Date(ctl.dongHo - phutTruoc * 60_000)); },
   };
   db.function('NOW', () => norm(new Date(ctl.dongHo)));
+  /* UNIX_TIMESTAMP() = giờ kho (đồng hồ ảo); UNIX_TIMESTAMP(cột) đọc DATETIME như norm() ghi (UTC) */
+  db.function('UNIX_TIMESTAMP', { varargs: true }, (...a) => {
+    if (a.length === 0) return Math.floor(ctl.dongHo / 1000);
+    if (a[0] === null || a[0] === undefined) return null;
+    return Math.floor(Date.parse(`${String(a[0]).replace(' ', 'T')}Z`) / 1000);
+  });
   db.function('LEFT', (s, n) => (s == null ? null : String(s).slice(0, n)));
   db.function('COALESCE2', (a, b) => (a == null ? b : a));
   for (const q of [...LUOC_DO, ...themCau]) db.exec(q);

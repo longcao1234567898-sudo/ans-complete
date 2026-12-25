@@ -196,12 +196,18 @@ router.post('/login', loginLimiter, async (req, res) => {
        của JS hạ khác nhau (İ, Σ cuối từ…) thì không đăng nhập được — từ chối, không mở (ND-104). */
 
     /* Lấy thêm failed_attempts và locked_until. Dùng COALESCE để vẫn chạy
-       được khi database chưa nâng cấp v9 — không làm sập đăng nhập. */
+       được khi database chưa nâng cấp v9 — không làm sập đăng nhập.
+       dang_thu_hoi_phien (BUG-077): mốc thu hồi phiên chưa qua (tính theo giờ KHO, cộng 2 giây
+       cho khớp biên làm tròn của middleware/auth.js) -> chưa cho đăng nhập. Vé cấp lúc này
+       mang iat trước mốc, requireAuth sẽ từ chối ngay — cấp ra chỉ để giao diện báo đăng nhập
+       xong rồi đá ra. Đọc chung câu này, không thêm truy vấn. */
     let staff;
     try {
       const [rows] = await pool.query(
         `SELECT id, full_name, username, password_hash, role, is_active,
-                COALESCE(failed_attempts, 0) AS failed_attempts, locked_until
+                COALESCE(failed_attempts, 0) AS failed_attempts, locked_until,
+                (sessions_valid_from IS NOT NULL AND sessions_valid_from >= NOW() - INTERVAL 2 SECOND)
+                  AS dang_thu_hoi_phien
          FROM staff WHERE LOWER(username) COLLATE utf8mb4_bin IN (?, ?)`,
         [tenChuan, tenChuan.normalize('NFD')]
       );
@@ -267,6 +273,13 @@ router.post('/login', loginLimiter, async (req, res) => {
       return res.status(403).json({ error: 'Tài khoản đã bị khoá.' });
     }
 
+    if (Number(staff.dang_thu_hoi_phien)) {
+      await ghiThatBai(staff.id, username, ipKhoa);
+      return res.status(403).json({
+        error: 'Phiên đăng nhập của tài khoản này đang bị thu hồi. Vui lòng thử lại sau hoặc liên hệ quản trị viên.',
+      });
+    }
+
     // Đăng nhập đúng -> xoá bộ đếm sai (cả bộ đếm theo tên đã gõ, BUG-054)
     await pool.query('DELETE FROM dem_gioi_han WHERE khoa = ?', [khoaLanSai(tenChuan)]);
     await xoaDemDuPhongTheoTen(pool, bamTen(tenChuan));   // BUG-063: cùng nhịp với bộ đếm lần sai
@@ -308,13 +321,24 @@ router.post('/refresh', refreshLimiter, async (req, res) => {
 
   try {
     const hash = hashRefreshToken(raw);
+    /* truoc_moc_thu_hoi (BUG-077): phiên tạo trước mốc thu hồi của cán bộ (cộng 1 giây, cùng
+       biên với middleware/auth.js). So created_at với mốc NGAY TRONG KHO: cả hai đều ghi bằng
+       giờ kho, không có lệch giờ nào. created_at NULL mà có mốc -> coi là trước mốc (luật 1). */
     const [rows] = await pool.query(
-      `SELECT rt.id, rt.expires_at, s.id AS staff_id, s.full_name, s.username, s.role, s.is_active
+      `SELECT rt.id, rt.expires_at, s.id AS staff_id, s.full_name, s.username, s.role, s.is_active,
+              (s.sessions_valid_from IS NOT NULL
+               AND COALESCE(rt.created_at <= DATE_ADD(s.sessions_valid_from, INTERVAL 1 SECOND), 1)) AS truoc_moc_thu_hoi
        FROM refresh_tokens rt JOIN staff s ON s.id = rt.staff_id
        WHERE rt.token_hash = ? AND rt.revoked = FALSE`,
       [hash]
     );
     const row = rows[0];
+    /* Kiểm TRƯỚC hạn dùng và khoá tài khoản: phiên trước mốc bị THU HỒI hẳn ngay lần dùng
+       đầu, nên người vận hành xoá mốc (hay mở khoá) sau đó cũng không làm nó sống lại. */
+    if (row && Number(row.truoc_moc_thu_hoi)) {
+      await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE id = ?', [row.id]);
+      return res.status(401).json({ error: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' });
+    }
     if (!row || new Date(row.expires_at) < new Date() || !row.is_active) {
       return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.' });
     }
@@ -327,11 +351,25 @@ router.post('/refresh', refreshLimiter, async (req, res) => {
       return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.' });
     }
 
+    /* GHI PHIÊN MỚI CÓ ĐIỀU KIỆN (BUG-077, trọng tài P188 vòng 2): mốc đặt SAU câu SELECT trên
+       mà TRƯỚC câu này (kho chậm, lượt refresh đang chạy dở) thì phiên mới mang created_at sau
+       mốc — chuỗi xoay vòng từ một phiên gốc trước mốc sẽ sống tiếp 30 ngày. Nên câu ghi tự so
+       mốc HIỆN HÀNH với thời điểm tạo của phiên gốc, trong cùng một câu (đọc staff có khoá,
+       không lách bằng thứ tự được). Không ghi được dòng nào -> phiên gốc đã thu hồi ở trên, 401.
+       Không thêm truy vấn: vẫn là câu INSERT cũ. */
     const { raw: rawMoi, hash: hashMoi, expiresAt } = generateRefreshToken();
-    await pool.query(
-      'INSERT INTO refresh_tokens (staff_id, token_hash, expires_at) VALUES (?,?,?)',
-      [row.staff_id, hashMoi, expiresAt]
+    const [ghi] = await pool.query(
+      `INSERT INTO refresh_tokens (staff_id, token_hash, expires_at)
+       SELECT s.id, ?, ? FROM staff s
+       WHERE s.id = ? AND NOT EXISTS (
+         SELECT 1 FROM refresh_tokens g
+         WHERE g.id = ? AND s.sessions_valid_from IS NOT NULL
+           AND COALESCE(g.created_at <= DATE_ADD(s.sessions_valid_from, INTERVAL 1 SECOND), 1))`,
+      [hashMoi, expiresAt, row.staff_id, row.id]
     );
+    if (ghi.affectedRows !== 1) {
+      return res.status(401).json({ error: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' });
+    }
 
     const accessToken = signAccessToken({
       id: row.staff_id, full_name: row.full_name, username: row.username, role: row.role,
