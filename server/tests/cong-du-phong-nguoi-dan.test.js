@@ -233,7 +233,9 @@ describe('BUG-066 A1 (tin có tên khi BẮT BUỘC xác minh số): gửi mã x
       const don = donCoTen(6, { veVaoCua: ve.ve });
       const phieu = jwt.sign({ purpose: 'mo_form', iat: Math.floor(Date.now() / 1000) - 60 }, process.env.JWT_SECRET, { expiresIn: '2h', jwtid: crypto.randomUUID() });
       const g = await goi('/api/xac-minh-sdt', xm.default, '/gui-ma',
-        { soDienThoai: don.phone, phieuMoForm: phieu, veVaoCua: ve.ve, deviceId: crypto.randomUUID() }, { ip });
+        { soDienThoai: don.phone, phieuMoForm: phieu, veVaoCua: ve.ve, deviceId: crypto.randomUUID(),
+          /* Zalo hiện tên đơn vị: từ BUG-064 máy chủ đòi lời đồng ý của người dân (nút có cảnh báo) */
+          xacNhanHienTen: true }, { ip });
       assert.equal(g.status, 200, `gửi mã bằng vé dự phòng bị chặn: ${g.text}`);
       const x = await goi('/api/xac-minh-sdt', xm.default, '/xac-nhan', { soDienThoai: don.phone, ma: maZalo.get(don.phone), phien: g.body.phien }, { ip });
       assert.equal(x.status, 200, x.text);
