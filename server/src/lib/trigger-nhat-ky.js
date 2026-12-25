@@ -23,6 +23,16 @@
  *     nên số thứ tự nhật ký không có khoảng trống (khoảng trống trông như dòng bị xoá). Giao
  *     dịch không bao giờ COMMIT; kết nối bị huỷ sau khi xong (pool.chayRieng) — kho tự
  *     rollback nếu ROLLBACK không kịp chạy. Giao dịch rollback không vào binlog.
+ *   · autocommit = 0 trên kết nối dò, TRƯỚC mọi câu ghi (BUG-072): có lỗi khiến InnoDB tự
+ *     rollback CẢ giao dịch — 1213 deadlock (luôn luôn), 1205 khi innodb_rollback_on_timeout=ON.
+ *     Phiên đang autocommit=1 thì sau đó mỗi câu ghi tự COMMIT: dòng thử nằm lại vĩnh viễn trong
+ *     bảng chỉ ghi thêm (trigger chặn xoá) và sang bản sao qua binlog. Với autocommit = 0 thì
+ *     không câu nào của phép dò COMMIT được, dù giao dịch kết thúc ngầm vì lý do gì: câu sau
+ *     mở giao dịch mới, ROLLBACK cuối (hoặc huỷ kết nối) bỏ nó. Chọn cách này thay vì "dừng ở
+ *     lỗi đầu tiên" vì nó chặn ở gốc, không cần đoán trước lỗi nào kết thúc giao dịch; kết luận
+ *     vẫn là không đạt vì chính lỗi đó đã được ghi. Không tắt được autocommit (lỗi, cờ trạng
+ *     thái kho trả về vẫn báo bật, hoặc đọc lại @@session.autocommit không ra đúng 0) -> không
+ *     ghi thử câu nào, kết luận không kiểm được.
  *   · foreign_key_checks = 0 CHỈ trên kết nối riêng đó (kết nối bị huỷ, không quay lại pool):
  *     ghi chú nội bộ đòi hồ sơ và cán bộ có thật; kho mới dựng chưa có hồ sơ nào.
  *   · Bị từ chối vì QUYỀN (1142, 1143) KHÔNG tính là chặn (trọng tài P167): lỗi quyền chỉ nói về
@@ -50,6 +60,8 @@ const ER_SIGNAL_EXCEPTION = 1644;
 const LOI_QUYEN = new Set([1142, 1143]);
 /** DEFINER của trigger không còn tồn tại — kho chặn bằng lỗi, không phải bằng trigger chạy đúng */
 const ER_NO_SUCH_USER = 1449;
+/** Cờ SERVER_STATUS_AUTOCOMMIT trong gói OK của giao thức MySQL */
+const CO_AUTOCOMMIT = 0x0002;
 
 const CACH_SUA = 'Bằng tài khoản QUẢN TRỊ kho, chạy database/tao_lai_trigger_nhat_ky.sql (tạo lại đúng bốn '
   + 'trigger của nang_cap_v27.sql và nang_cap_v28.sql, chạy lại không hại). Báo ERROR 1419 thì kho bật '
@@ -81,7 +93,7 @@ const maLoi = (e) => `${e?.code || 'lỗi'}${e?.errno ? ` ${e.errno}` : ''}`;
 async function thu(q, sql, thamSo) {
   try {
     const [kq] = await q(sql, thamSo);
-    return { thanhCong: true, soDong: Number(kq?.affectedRows ?? 0) };
+    return { thanhCong: true, soDong: Number(kq?.affectedRows ?? 0), trangThai: kq?.serverStatus };
   } catch (e) {
     if (laLoiKhoTamNgung(e)) throw e;
     return { thanhCong: false, loi: e };
@@ -118,6 +130,25 @@ export async function kiemTriggerNhatKy(pool) {
       hong.push({ trigger: b.triggerSua, bang: b.bang, lyDo });
       hong.push({ trigger: b.triggerXoa, bang: b.bang, lyDo });
     };
+    /* BUG-072: tắt autocommit TRƯỚC mọi câu ghi — xem đầu tệp */
+    const ac = await thu(q, 'SET SESSION autocommit = 0');
+    /* Không tin riêng câu SET (proxy có thể nuốt nó, gói OK có thể không mang cờ): đọc lại, phải
+       thấy đúng 0. Thiếu, lạ, hay khác 0 đều là chưa tắt (luật 1). */
+    let docLai = null;
+    if (ac.thanhCong) {
+      try {
+        const [dong] = await q('SELECT @@session.autocommit AS ac');
+        docLai = Array.isArray(dong) && dong.length === 1 ? dong[0]?.ac : null;
+      } catch (e) {
+        if (laLoiKhoTamNgung(e)) throw e;
+      }
+    }
+    if (!ac.thanhCong || (typeof ac.trangThai === 'number' && (ac.trangThai & CO_AUTOCOMMIT))
+        || docLai === null || docLai === undefined || Number(docLai) !== 0) {
+      const lyDo = ac.thanhCong ? 'kho vẫn báo autocommit bật' : maLoi(ac.loi);
+      for (const b of BANG) hongCa(b, `không tắt được autocommit trên kết nối dò (${lyDo}) — không ghi thử, không kiểm được`);
+      return { ok: false, hong };
+    }
     const fk = await thu(q, 'SET SESSION foreign_key_checks = 0');
     const batDau = fk.thanhCong ? await thu(q, 'START TRANSACTION') : fk;
     if (!batDau.thanhCong) {
@@ -141,7 +172,8 @@ export async function kiemTriggerNhatKy(pool) {
         }
       }
     } finally {
-      /* Luôn ROLLBACK. Lỗi ở đây không đổi kết luận: kết nối bị huỷ ngay sau, kho tự rollback. */
+      /* Luôn ROLLBACK. Lỗi ở đây không đổi kết luận: kết nối bị huỷ ngay sau, kho tự rollback
+         (autocommit = 0 nên cả giao dịch mở ngầm sau một lần kho tự rollback cũng bị bỏ). */
       await q('ROLLBACK').catch(() => {});
     }
     return { ok: hong.length === 0, hong };

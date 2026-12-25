@@ -280,6 +280,8 @@ test('quét: không có đường sửa, xoá ghi chú nội bộ', async () => 
         const cau = nguon.match(/(UPDATE|DELETE\s+FROM)\s+ghi_chu_noi_bo[^"]*/gi) || [];
         assert.ok(cau.length > 0 && cau.every((c) => /WHERE id = \?$/.test(c)), cau.join(' | '));
         assert.doesNotMatch(nguon, /['"`]\s*COMMIT/i, 'không bao giờ gửi câu COMMIT');
+        /* BUG-072: COMMIT NGẦM — lỗi khiến kho tự rollback cả giao dịch đưa phiên về autocommit */
+        assert.match(nguon, /await thu\(q, 'SET SESSION autocommit = 0'\)/, 'kết nối dò phải tắt autocommit trước mọi câu ghi');
         continue;
       }
       if (/(UPDATE|DELETE\s+FROM)\s+ghi_chu_noi_bo/i.test(nguon)) sai.push(d.name);

@@ -56,6 +56,10 @@ test('quét: không mã nào trong máy chủ sửa, xoá hay làm rỗng nhật
         assert.ok(cau.length > 0 && cau.every((c) => /WHERE id = \?$/.test(c)), `${tep}: ${cau.join(' | ')}`);
         assert.doesNotMatch(nguon, /['"`]\s*COMMIT/i, 'không bao giờ gửi câu COMMIT');
         assert.match(nguon, /q\('ROLLBACK'\)/);
+        /* BUG-072: chuỗi COMMIT không phải đường duy nhất — lỗi khiến kho tự rollback cả giao dịch đưa
+           phiên về autocommit, câu ghi sau tự COMMIT. Kết nối dò phải tắt autocommit (hành vi kiểm ở
+           tests/trigger-nhat-ky-commit-ngam.test.js). */
+        assert.match(nguon, /await thu\(q, 'SET SESSION autocommit = 0'\)/, 'kết nối dò phải tắt autocommit trước mọi câu ghi');
         assert.match(nguon, /pool\.chayRieng\(/);
         continue;
       }

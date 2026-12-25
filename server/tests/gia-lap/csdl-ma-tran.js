@@ -66,6 +66,8 @@ async function chayRieng(viec) {
   if (HONG) throw Object.assign(new Error('ma-tran-quyen: CSDL giả đang hỏng'), { code: 'ECONNREFUSED' });
   return viec(async (sql) => {
     if (CAU_SUA_NHAT_KY.test(sql)) throw Object.assign(new Error('Nhat ky chi ghi them (ADR-003)'), { errno: 1644, sqlState: '45000' });
+    /* BUG-072: phép dò đọc lại autocommit sau khi tắt — trả lời như kho thật đã tắt */
+    if (/^SELECT @@session\.autocommit\b/i.test(sql)) return [[{ ac: 0 }]];
     return [{ affectedRows: 1 }];
   });
 }
