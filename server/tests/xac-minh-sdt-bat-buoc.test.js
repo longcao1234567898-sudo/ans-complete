@@ -169,7 +169,7 @@ for (const giaTri of ['true', 'co', 'tat', 'yes']) {
 /* ---- 6. Lời báo khi đang bắt buộc ------------------------------------------ */
 test('bật: trạng thái công khai báo batBuoc=true', { skip: BO_QUA }, async () => {
   const tt = (await goi('/xac-minh-sdt/trang-thai', null, { method: 'GET' })).body;
-  assert.deepEqual(tt, { bat: true, kenh: ['zalo'], batBuoc: true });
+  assert.deepEqual(tt, { bat: true, kenh: ['zalo'], batBuoc: true, kenhHienTen: ['zalo'] });   // BUG-064: thêm kenhHienTen
 });
 
 test('bật: lời báo bước gửi mã KHÔNG còn mời "gửi không cần xác minh"', { skip: BO_QUA }, async () => {

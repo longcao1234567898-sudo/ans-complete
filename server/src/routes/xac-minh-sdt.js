@@ -12,8 +12,10 @@
  * và nhà cung cấp tin nhắn — dấu vết ngoài tầm kiểm soát của hệ thống.
  *
  * Luồng:
- *   GET  /api/xac-minh-sdt/trang-thai            -> { bat, kenh: ['zalo', ...] }
- *   POST /api/xac-minh-sdt/gui-ma   { soDienThoai, phieuMoForm, veVaoCua, deviceId, kenh? }
+ *   GET  /api/xac-minh-sdt/trang-thai            -> { bat, kenh: ['zalo', ...], kenhHienTen: [...] }
+ *   POST /api/xac-minh-sdt/gui-ma   { soDienThoai, phieuMoForm, veVaoCua, deviceId, kenh?, xacNhanHienTen? }
+ *        xacNhanHienTen: BUG-064 — đang hứa người gửi trung tính thì kênh hiện tên đơn vị
+ *        chỉ gửi khi cờ này === true (giao diện đã cảnh báo tại nút)
  *        kenh: người dân tự chọn ("Không nhận được Zalo? Gửi qua SMS") — chỉ nhận
  *        kênh ĐANG MỞ trong KENH_XAC_MINH_SDT; SMS chưa mở thì không gửi được SMS
  *        -> { phien }: mã phiên gắn với ĐÚNG lần gửi này — bước xác nhận bắt buộc có
@@ -222,15 +224,37 @@ export function moTaXacMinhSdt(env = process.env) {
 /* P135: kênh đầu là SpeedSMS với brandname mặc định "Verify" -> người gửi KHÔNG phải tên
    công an. Giao diện nói điều đó với bà con, nên bước gửi mã PHẢI giữ đúng lời hứa (xem
    /gui-ma). Zalo OA, brandname riêng thì vẫn cảnh báo tên đơn vị. */
-const nguoiGuiTrungTinh = (tt) => tt.bat && tt.danhSach[0] === 'speedsms'
-  && !String(process.env.SPEEDSMS_SENDER || '').trim();
+/* BUG-064: xếp loại TỪNG kênh, không suy cả danh sách từ kênh đầu. Allow-list kênh TRUNG
+   TÍNH — chỉ SpeedSMS với brandname mặc định "Verify". Mọi kênh khác (Zalo OA, eSMS brandname
+   riêng, SpeedSMS có SPEEDSMS_SENDER, kênh mới thêm sau này chưa ai xếp loại) coi là HIỆN TÊN
+   ĐƠN VỊ: xếp nhầm kênh trung tính thành hiện tên chỉ tốn bà con một lần xác nhận; xếp ngược
+   lại là lộ việc làm việc với công an trên màn hình khoá. */
+export function kenhHienTenDonVi(ten, env = process.env) {
+  return !(ten === 'speedsms' && !String(env.SPEEDSMS_SENDER || '').trim());
+}
+
+const nguoiGuiTrungTinh = (tt) => tt.bat && tt.danhSach.length > 0 && !kenhHienTenDonVi(tt.danhSach[0]);
+
+/* BUG-064: đang hứa người gửi trung tính mà bà con chọn kênh hiện tên đơn vị (nút "Gửi qua
+   SMS") -> chỉ gửi khi yêu cầu kèm xacNhanHienTen === true, tức giao diện đã hiện cảnh báo
+   ngay tại nút. Đúng kiểu boolean — chuỗi "true", số 1, mảng... coi như không có. Không nhớ
+   qua lần gửi: mỗi lần gửi (kể cả "Gửi lại") đều phải kèm. Giao diện cũ trong bộ nhớ đệm
+   không biết cờ này -> bị từ chối, lời báo bảo tải lại trang. */
+const LOI_CAN_XAC_NHAN_HIEN_TEN = {
+  error: 'Tin nhắn qua cách gửi này hiện tên đơn vị công an trên màn hình điện thoại — ai cầm máy cũng đọc được. '
+    + 'Chưa gửi. Bà con tải lại trang, đọc cảnh báo ngay tại nút rồi mới bấm nếu vẫn muốn nhận mã theo cách này.',
+  code: 'CAN_XAC_NHAN_HIEN_TEN',
+};
 
 router.get('/trang-thai', (_req, res) => {
   const tt = trangThai();
+  const danhSach = tt.bat ? tt.danhSach : [];
   /* Chỉ gửi trường này khi đúng — giữ nguyên dạng trả lời cũ */
   const trungTinh = nguoiGuiTrungTinh(tt);
   res.json({
-    bat: tt.bat, kenh: tt.bat ? tt.danhSach : [], batBuoc: cheDoBatBuoc().batBuoc,
+    bat: tt.bat, kenh: danhSach, batBuoc: cheDoBatBuoc().batBuoc,
+    /* BUG-064: giao diện cảnh báo tại đúng nút của kênh hiện tên đơn vị */
+    kenhHienTen: danhSach.filter((k) => kenhHienTenDonVi(k)),
     ...(trungTinh ? { tenGuiTrungTinh: true } : {}),
   });
 });
@@ -279,6 +303,11 @@ router.post('/gui-ma', async (req, res) => {
     /* /security-review P135+P136: đã báo bà con người gửi là "Verify" thì SpeedSMS từ chối
        (hết tiền...) KHÔNG được rơi sang Zalo / brandname hiện tên đơn vị trên màn hình khoá */
     danhSachGui = ['speedsms'];
+  }
+  /* BUG-064: chốt chung cho MỌI đường vào — xét cả danh sách sẽ thử, không chỉ body.kenh.
+     Đặt TRƯỚC mọi bộ đếm: lượt bị hỏi lại không ăn hạn mức của số / máy / mạng. */
+  if (nguoiGuiTrungTinh(tt) && danhSachGui.some((k) => kenhHienTenDonVi(k)) && body.xacNhanHienTen !== true) {
+    return res.status(409).json(LOI_CAN_XAC_NHAN_HIEN_TEN);
   }
 
   try {
