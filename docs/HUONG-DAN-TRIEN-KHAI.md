@@ -820,7 +820,9 @@ thùng rác không tự xoá — chờ lãnh đạo khôi phục hoặc xoá tay
 xoá vĩnh viễn (báo rõ tên tệp), tin ở lại thùng rác.
 
 Tệp xoá dữ liệu hàng loạt (`xoa_ho_so_mau.sql`, `thiet_lap_chanh_hiep.sql`) xoá lịch sử trạng thái
-trước hồ sơ; hồ sơ đã có ghi chú nội bộ thì không tệp nào xoá được dòng hồ sơ đó (lỗi 1451) — đúng ý đồ.
+trước hồ sơ; hồ sơ đã có ghi chú nội bộ thì kho không cho xoá dòng hồ sơ đó — đúng ý đồ.
+`xoa_ho_so_mau.sql` bỏ qua hồ sơ mẫu có ghi chú (để nguyên cả lịch sử), vẫn xoá các hồ sơ mẫu khác;
+`thiet_lap_chanh_hiep.sql` chỉ dành cho database mới cài, gặp ghi chú thì dừng ở lỗi 1451.
 
 ### B10. Cập nhật mã nguồn về sau
 

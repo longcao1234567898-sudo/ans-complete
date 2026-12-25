@@ -427,7 +427,10 @@ tệp nâng cấp CSDL hay thay đổi nào đụng tới các bước dưới k
    ```
 
    Lệnh đầu không ra dòng nào → kho cũ không có hồ sơ mẫu, bỏ lệnh thứ hai. Có → lệnh thứ hai in
-   `so_ho_so_mau_da_xoa` bằng đúng số dòng vừa thấy. (Gửi Claude **số dòng**, không cần gửi tên.)
+   `so_ho_so_mau_da_xoa` bằng đúng số dòng vừa thấy — trừ hồ sơ mẫu nào đã có ghi chú nội bộ: tệp
+   để nguyên hồ sơ đó (ghi chú chỉ ghi thêm) — và cột `ket_qua` là `xong`. `ket_qua` báo đã huỷ thì
+   không có gì bị xoá; chạy lại sau ít phút. `ket_qua` báo không rõ (mất kết nối) thì chạy lại tệp.
+   (Gửi Claude **số dòng**, không cần gửi tên.)
 5. **Chặng 13 bước 2** — đổi DNS `@`, `www` sang `IP-MAY-VIETTEL`. Chờ `nslookup` ra IP mới.
 6. **Chặng 13 bước 3–4** — `certbot` cho trang chính; thêm `www.ten-mien.vn` vào Turnstile.
 7. **Chặng 13 bước 5** — kiểm đủ bốn việc, **bằng điện thoại 4G** (không dùng mạng cơ quan, để
