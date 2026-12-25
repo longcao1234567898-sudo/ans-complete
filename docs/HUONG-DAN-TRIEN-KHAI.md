@@ -1237,6 +1237,7 @@ mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS hop_thu_an_ninh
 Tệp báo `ERROR 1419` hoặc câu kiểm ra số nhỏ hơn 4: xem C2 Kiểm 3 (bật tham số, chạy lại đúng tệp đó,
 thiếu trigger nhật ký thì chạy thêm `database/tao_lai_trigger_nhat_ky.sql`). Không sửa xong thì máy
 chủ cán bộ từ chối khởi động lại — cố ý (luật 1).
+
 **`nang_cap_v46.sql` (BUG-081) — chạy TRƯỚC khi cập nhật mã máy chủ:** mã mới cần ba cột tệp này
 thêm vào bảng `refresh_tokens`; chưa chạy thì đăng nhập, làm mới phiên và đăng xuất cán bộ đều báo
 lỗi máy chủ. Chạy lại nhiều lần không sao. Phiên đăng nhập có từ trước khi chạy tệp được gộp theo
