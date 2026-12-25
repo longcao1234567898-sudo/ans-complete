@@ -11,7 +11,9 @@
  * kiểm nghiêm ngặt, có trần cứng theo mạng.
  */
 import { Loader2, ShieldCheck, Phone } from 'lucide-react';
+import { useState } from 'react';
 import Turnstile, { captchaEnabled } from '../common/Turnstile';
+import GiaiThuThachDuPhong from '../common/GiaiThuThachDuPhong';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import { UNIT } from '../../utils/constants';
 import LopPhu from '../common/LopPhu';
@@ -24,10 +26,23 @@ interface Props {
   /** Đang đổi mã lấy vé — ô GIỮ NGUYÊN (che trang, khoá nút Gửi) cho tới khi xong;
    *  "Để sau" lúc này là huỷ tự gửi (trọng tài P90) */
   dangXuLy?: boolean;
+  /** BUG-066 vòng 2: MÁY CHỦ vừa từ chối mã Turnstile của ô này (XAC_MINH_THEM_KHONG_QUA, hoặc
+   *  không đổi được mã lấy vé mới) -> hiện đường dự phòng, KHÔNG dựng ô Turnstile tự cấp mã
+   *  (tự cấp là tự gửi lại, lặp mãi). Nơi gọi giữ cờ này; máy chủ báo không cần dự phòng
+   *  (409) thì onKhongCanDuPhong để nơi gọi tắt cờ, ô Turnstile thường hiện lại. */
+  mayChuTuChoi?: boolean;
+  onKhongCanDuPhong?: () => void;
+  /** Lý do lần vừa rồi không qua (lời máy chủ) — hiện ngay trong ô */
+  loi?: string;
 }
 
-export default function XacMinhThem({ onToken, onDong, loai = 'mang', dangXuLy = false }: Props) {
+export default function XacMinhThem({ onToken, onDong, loai = 'mang', dangXuLy = false, mayChuTuChoi = false, onKhongCanDuPhong, loi = '' }: Props) {
   const { t } = useNgonNgu();
+  /* BUG-066: ô Turnstile không hiện được, hoặc máy chủ từ chối mã -> đường xác minh dự phòng. Lời
+     giải đi qua onToken như một mã thường: 'mang' -> trường xacMinhThem; 'het_ve' -> layVeMoi đổi
+     lấy vé dự phòng */
+  const [oLoi, setOLoi] = useState(false);
+  const duPhong = captchaEnabled && (oLoi || mayChuTuChoi);
   /* LopPhu: đưa ra document.body — trong <main> thì chân trang vẽ đè lên đáy ô */
   return (
     <LopPhu>
@@ -40,10 +55,21 @@ export default function XacMinhThem({ onToken, onDong, loai = 'mang', dangXuLy =
         <div className="mt-4 flex justify-center">
           {dangXuLy
             ? <p className="flex items-center gap-1.5 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> {t('xnm.dangXacMinh')}</p>
-            : captchaEnabled
-              ? <Turnstile onToken={(tk) => { if (tk) onToken(tk); }} />
-              : <p className="text-sm font-medium text-rose-600">{t('xmt.khongCo')}</p>}
+            : !captchaEnabled
+              ? <p className="text-sm font-medium text-rose-600">{t('xmt.khongCo')}</p>
+              : mayChuTuChoi
+                ? <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{t('dp.mayChuChuaKiem')}</p>
+                : <Turnstile onToken={(tk) => { if (tk) onToken(tk); }} onLoi={() => setOLoi(true)} />}
         </div>
+        {loi && !dangXuLy && <p role="alert" className="mt-2 text-sm font-medium text-rose-600">{loi}</p>}
+        {/* Không gỡ theo dangXuLy: gỡ ra là huỷ phép giải đang chạy (khoa chỉ khoá nút bấm) */}
+        {duPhong && (
+          <GiaiThuThachDuPhong
+            onXong={onToken}
+            khoa={dangXuLy}
+            onKhongCan={() => { setOLoi(false); onKhongCanDuPhong?.(); }}
+          />
+        )}
         <p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-rose-700 dark:text-rose-300">
           <Phone className="h-4 w-4" /> {t('xmt.gap')}{' '}
           <a href={`tel:${UNIT.emergency}`} className="font-extrabold underline">{UNIT.emergency}</a>

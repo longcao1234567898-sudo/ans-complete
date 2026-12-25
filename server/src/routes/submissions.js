@@ -17,6 +17,9 @@ import { coCotCo } from '../lib/pham-vi-ho-so.js';
 import { kiemTraNoiDungNham, kiemTraHoTenNham } from '../lib/noi-dung-nham.js';
 import { quaCongVao } from '../lib/cong-vao.js';
 import { turnstileEnabled, xacMinhNghiemNgat } from '../lib/turnstile.js';
+import {
+  tachXacMinhThem, xacMinhThemQuaDuPhong, giuLuotDuPhong, GHI_CHU_DU_PHONG, LOI_HET_LUOT_DU_PHONG,
+} from '../lib/cong-du-phong.js';
 import { capPhieuMoForm, danhGiaThoiGianDien } from '../lib/phieu-mo-form.js';
 import { xetDotBien } from '../lib/dot-bien.js';
 import { verifyOtpToken, verifyAnonToken } from './otp.js';
@@ -233,8 +236,12 @@ router.post('/', async (req, res) => {
     // 0) CỔNG VÀO: vé xác minh "không phải người máy" (ADR-003 việc 23).
     //    Mọi tin, có danh tính lẫn ẩn danh. Kiểm ở máy chủ: máy tự động gọi
     //    thẳng API, không đi qua màn hình xác minh.
-    const cong = await quaCongVao(body, ip);
+    /*    BUG-066: nhận cả VÉ DỰ PHÒNG (cấp qua thử thách proof-of-work lúc máy chủ không tới được
+          Cloudflare — lib/cong-du-phong.js). Đơn đi đường này bị đếm hạn mức riêng và mang dấu
+          "dự phòng" (quaDuPhong) tới tận cán bộ. */
+    const cong = await quaCongVao(body, ip, { choPhepDuPhong: true });
     if (!cong.ok) return res.status(403).json({ error: cong.error, code: cong.code });
+    let quaDuPhong = cong.duPhong === true;
 
     // 1) Ràng buộc cơ bản
     if (!content) return res.status(400).json({ error: 'Nội dung ý kiến không được để trống.' });
@@ -379,8 +386,13 @@ router.post('/', async (req, res) => {
        mất tới 8 giây — làm trong lúc giữ chỗ thì cả mạng 4G chung bị khoá theo
        (người khác cùng mạng nhận "đang nhận một ý kiến khác"). Chỉ gọi khi đơn có
        kèm mã — đơn thường không tốn lượt hỏi Cloudflare nào. */
+    /* BUG-066 (A5): lúc máy chủ không tới được Cloudflare, mã xác minh thêm có thể là lời giải thử
+       thách dự phòng ("du-phong:..."). Dạng mã chỉ chọn CÁCH KIỂM; mở hay không là do phép dò của
+       máy chủ (xacMinhThemQuaDuPhong) — Cloudflare trả lời thì lời giải không qua (B1, B2). */
     const coMaThem = typeof body.xacMinhThem === 'string' && body.xacMinhThem !== '';
-    const xacMinhThem = coMaThem ? await xacMinhNghiemNgat(body.xacMinhThem, ip) : { ok: false };
+    const xacMinhThem = !coMaThem ? { ok: false }
+      : tachXacMinhThem(body.xacMinhThem) ? await xacMinhThemQuaDuPhong(pool, body.xacMinhThem)
+        : await xacMinhNghiemNgat(body.xacMinhThem, ip);
 
     giu = await giuCho(pool, khoaCuaLanGui({ ipHash, phoneHash, contentHash }));
     if (!giu.ok) {
@@ -493,6 +505,14 @@ router.post('/', async (req, res) => {
           code: 'XAC_MINH_THEM_KHONG_QUA',
         });
       }
+      if (xacMinhThem.duPhong) quaDuPhong = true;
+    }
+
+    /* BUG-066 (B4): đơn đi qua đường dự phòng giành một lượt ở bộ đếm RIÊNG, atomic (theo mạng đã
+       băm miền riêng, theo vé). Đặt SAU mọi ngưỡng thường — lượt bị các ngưỡng đó chặn không tốn
+       hạn mức dự phòng — và TRƯỚC câu INSERT. */
+    if (quaDuPhong && !(await giuLuotDuPhong(pool, req, cong.maVe))) {
+      return res.status(429).json({ error: LOI_HET_LUOT_DU_PHONG, code: 'HET_LUOT_DU_PHONG' });
     }
 
     // 5) Sinh mã tra cứu không trùng
@@ -628,8 +648,11 @@ router.post('/', async (req, res) => {
         /* Cờ: nghi gửi hàng loạt (chống trùng gần đúng) HOẶC nghi máy tự động
            (thời gian điền đơn do máy chủ đo — ADR-003 việc 24). Chỉ gắn cờ,
            không từ chối; cán bộ thấy lý do ở trang chi tiết. */
-        trungLap.danhDau || thoiGianDien.nghiMay ? 1 : 0,
-        [trungLap.ghiChu, thoiGianDien.ghiChu].filter(Boolean).join(' · ') || null,
+        /* BUG-066: đơn qua cổng dự phòng luôn gắn cờ, ghi chú dự phòng đứng ĐẦU — cột VARCHAR(255)
+           cắt bớt thì phần đó còn nguyên. Hai cột có từ lược đồ gốc: không phụ thuộc tệp nâng cấp. */
+        trungLap.danhDau || thoiGianDien.nghiMay || quaDuPhong ? 1 : 0,
+        [quaDuPhong ? GHI_CHU_DU_PHONG : null, trungLap.ghiChu, thoiGianDien.ghiChu]
+          .filter(Boolean).join(' · ').slice(0, 255) || null,
         // 21-23: chặn spam theo thiết bị + mã PIN vào phòng chat.
         // Đơn ẩn danh KHÔNG mang mã máy (BUG-017, SEC-DEC-008 M-B): xetTruocKhiNhan
         // đã không đọc nó; chặn thêm ở đây vì đây là chỗ GHI vào CSDL.

@@ -48,9 +48,16 @@ function giaiNghiaLoi(ma: string): string {
 
 interface Props {
   onToken: (token: string) => void;
+  /** BUG-066: ô không hiện được (kịch bản Cloudflare không tải, treo, hoặc báo lỗi) — nơi
+   *  gọi hiện đường xác minh dự phòng. Chỉ là gợi ý cho giao diện; máy chủ mới quyết định. */
+  onLoi?: () => void;
 }
 
-export default function Turnstile({ onToken }: Props) {
+/* Kịch bản Cloudflare tải mãi không xong (gói tin bị nuốt, không có onerror) thì sau chừng
+   này giây coi như không tải được */
+const GIAY_CHO_TAI = 15;
+
+export default function Turnstile({ onToken, onLoi }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
@@ -72,6 +79,8 @@ export default function Turnstile({ onToken }: Props) {
      ------------------------------------------------------------------------ */
   const onTokenRef = useRef(onToken);
   useEffect(() => { onTokenRef.current = onToken; }, [onToken]);
+  const onLoiRef = useRef(onLoi);
+  useEffect(() => { onLoiRef.current = onLoi; }, [onLoi]);
   const [loi, setLoi] = useState<string>('');
   const [dangTai, setDangTai] = useState(true);
 
@@ -99,6 +108,7 @@ export default function Turnstile({ onToken }: Props) {
           onTokenRef.current('');
           setDangTai(false);
           setLoi(giaiNghiaLoi(ma));
+          onLoiRef.current?.();
           /* Ghi ra Console để quản trị viên xem được mã lỗi gốc */
           console.error('[Turnstile] mã lỗi:', ma, '· tên miền:', window.location.hostname);
         },
@@ -107,6 +117,7 @@ export default function Turnstile({ onToken }: Props) {
     } catch (e) {
       setDangTai(false);
       setLoi('Không dựng được ô xác minh.');
+      onLoiRef.current?.();
       console.error('[Turnstile]', e);
     }
   }, []);   // <- KHÔNG phụ thuộc gì: hàm ổn định, effect chỉ chạy một lần
@@ -118,6 +129,13 @@ export default function Turnstile({ onToken }: Props) {
 
     const id = 'cf-turnstile-script';
     let huy: number | undefined;
+    /* BUG-066: kịch bản treo (không onload, không onerror) — báo lỗi sau GIAY_CHO_TAI giây */
+    const choTai = window.setTimeout(() => {
+      if (window.turnstile) return;
+      setDangTai(false);
+      setLoi('Ô xác minh tải quá lâu. Bà con thử tải lại trang.');
+      onLoiRef.current?.();
+    }, GIAY_CHO_TAI * 1000);
 
     if (!document.getElementById(id)) {
       const sc = document.createElement('script');
@@ -128,8 +146,10 @@ export default function Turnstile({ onToken }: Props) {
       sc.onload = dungLen;
       /* Tải kịch bản thất bại thường do CSP chặn hoặc mạng bị chặn Cloudflare */
       sc.onerror = () => {
+        window.clearTimeout(choTai);
         setDangTai(false);
         setLoi('Không tải được ô xác minh từ Cloudflare. Kiểm tra kết nối mạng.');
+        onLoiRef.current?.();
       };
       document.head.appendChild(sc);
     } else {
@@ -137,17 +157,11 @@ export default function Turnstile({ onToken }: Props) {
         if (window.turnstile) { window.clearInterval(t); dungLen(); }
       }, 200);
       huy = t;
-      /* Chờ tối đa 15 giây rồi báo, không để người dùng đợi vô tận */
-      window.setTimeout(() => {
-        window.clearInterval(t);
-        if (!window.turnstile) {
-          setDangTai(false);
-          setLoi('Ô xác minh tải quá lâu. Bà con thử tải lại trang.');
-        }
-      }, 15000);
+      /* Chờ tối đa GIAY_CHO_TAI giây rồi báo (choTai ở trên), không để người dùng đợi vô tận */
     }
 
     return () => {
+      window.clearTimeout(choTai);
       if (huy) window.clearInterval(huy);
       /* DỌN Ô KHI RỜI TRANG.
          Thiếu bước này, Cloudflare vẫn giữ tham chiếu tới ô đã bị React gỡ

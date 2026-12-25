@@ -11,10 +11,11 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Phone, ShieldCheck } from 'lucide-react';
 import Turnstile from '../common/Turnstile';
+import GiaiThuThachDuPhong from '../common/GiaiThuThachDuPhong';
 import { useNgonNgu } from '../../i18n/useNgonNgu';
 import { useDonVi } from '../../services/donViService';
 import { layVe, SU_KIEN_CAN_XAC_MINH } from '../../utils/veVaoCua';
-import { canVeVaoCua, layVeMoi } from '../../services/congVaoService';
+import { canVeVaoCua, layVeMoi, TIEN_TO_DU_PHONG } from '../../services/congVaoService';
 import { useMatMang } from '../../hooks/useMatMang';
 
 /** Đã có vé còn hạn chưa (hoặc không cần vé). Máy chủ báo vé hết hạn thì tự về false */
@@ -36,6 +37,12 @@ export default function OXacMinhNguoiMay({ coVe, onCoVe }: { coVe: boolean; onCo
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState('');
   const [khoaO, setKhoaO] = useState(0);
+  /* BUG-066: đường xác minh dự phòng (máy chủ quyết định có cấp thử thách hay không).
+     'o_loi': ô Turnstile trên trình duyệt hỏng (Cloudflare sập toàn cầu, mạng chặn).
+     'may_chu_tu_choi' (vòng 2): ô vẫn cấp mã nhưng MÁY CHỦ không đổi được mã lấy vé — kịch bản
+     gốc: máy chủ không tới được Cloudflare. Lúc này KHÔNG dựng lại ô Turnstile: ô mới tự cấp
+     mã, nộp chồng lên phép giải dự phòng; trước đây còn gỡ luôn ô dự phòng (huỷ Worker). */
+  const [cheDo, setCheDo] = useState<'thuong' | 'o_loi' | 'may_chu_tu_choi'>('thuong');
   const matMang = useMatMang();
 
   if (!canVeVaoCua) return null;
@@ -67,7 +74,11 @@ export default function OXacMinhNguoiMay({ coVe, onCoVe }: { coVe: boolean; onCo
       onCoVe();
     } catch (e) {
       setLoi((e as Error).message || t('xnm.khongQua'));
-      setKhoaO((k) => k + 1);   // mã Turnstile chỉ dùng được một lần: dựng ô mới
+      /* Máy chủ từ chối mã Turnstile -> chuyển hẳn sang đường dự phòng, ô dự phòng đứng yên.
+         Máy chủ vẫn là nơi quyết định: phép dò của nó không thấy sự cố thì thử thách bị từ
+         chối (409) và onKhongCan đưa về ô thường. Lời giải dự phòng bị từ chối thì giữ nguyên
+         chế độ, bà con bấm thử lại. */
+      if (!token.startsWith(TIEN_TO_DU_PHONG)) setCheDo('may_chu_tu_choi');
     } finally {
       setDangGui(false);
     }
@@ -79,9 +90,21 @@ export default function OXacMinhNguoiMay({ coVe, onCoVe }: { coVe: boolean; onCo
         <ShieldCheck className="h-5 w-5 shrink-0 text-primary-600" /> {t('xnm.tieuDe')}
       </p>
       <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('xnm.moTa')}</p>
-      <div className="mt-3 flex justify-center">
-        <Turnstile key={khoaO} onToken={nhanToken} />
-      </div>
+      {cheDo === 'may_chu_tu_choi'
+        ? <p className="mt-3 text-center text-xs leading-relaxed text-slate-600 dark:text-slate-300">{t('dp.mayChuChuaKiem')}</p>
+        : (
+          <div className="mt-3 flex justify-center">
+            <Turnstile key={khoaO} onToken={nhanToken} onLoi={() => setCheDo((c) => (c === 'thuong' ? 'o_loi' : c))} />
+          </div>
+        )}
+      {/* Không phụ thuộc dangGui: gỡ ra là huỷ phép giải đang chạy (khoa chỉ khoá nút bấm) */}
+      {cheDo !== 'thuong' && (
+        <GiaiThuThachDuPhong
+          onXong={nhanToken}
+          khoa={dangGui}
+          onKhongCan={() => { setCheDo('thuong'); setLoi(''); setKhoaO((k) => k + 1); }}
+        />
+      )}
       {dangGui && (
         <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-slate-500">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('xnm.dangXacMinh')}
