@@ -11,12 +11,15 @@
  *   • Không cần OTP (cán bộ đã gặp mặt trực tiếp)
  *   • Xong là hiện MÃ TRA CỨU CỠ LỚN + nút IN PHIẾU
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Printer, RotateCcw, CheckCircle2, Loader2, Mic } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import VoiceInput from '../../components/common/VoiceInput';
 import { adminFetch } from '../../services/adminService';
 import { donViHienTai, useDonVi } from '../../services/donViService';
+import {
+  maChoLanGui, xuLyLoiKiosk, luuMaDangCho, docMaDangCho, xoaMaDangCho, type KioskResult,
+} from '../../services/kioskLanGui';
 
 const CATEGORIES = [
   { code: 'to_giac', label: 'Tố giác tin báo', desc: 'Báo tin tội phạm, vi phạm' },
@@ -25,13 +28,6 @@ const CATEGORIES = [
   { code: 'de_xuat', label: 'Đề xuất', desc: 'Góp ý, hiến kế' },
 ];
 
-
-interface KioskResult {
-  trackingCode: string;
-  chatPin?: string;
-  slaDays: number;
-  deadlineAt: string;
-}
 
 export default function AdminKioskPage() {
   /* Nạp sẵn số trực ban lãnh đạo đã sửa (P150) để phiếu in ra ghi đúng số */
@@ -43,10 +39,41 @@ export default function AdminKioskPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [result, setResult] = useState<KioskResult | null>(null);
+  /* Mã lần gửi của đơn đang nhập (BUG-067): giữ qua mọi lần bấm lại sau lỗi — máy chủ nhận
+     ra lần gửi lại, không tạo đơn thứ hai. Chỉ đổi khi gửi xong / bắt đầu đơn mới. */
+  const maLanGuiRef = useRef<string | null>(null);
+  /* dangCho: lần gửi vừa rồi lỗi mà máy chủ CÓ THỂ đã lưu -> khoá form: bấm lại chỉ gửi lại đúng
+     đơn này, không sửa thành đơn của người khác (trọng tài P172). coDonCho: có mã đang chờ
+     (kể cả sau khi tải lại trang — form trống, không khoá) -> hiện nút bỏ đơn đang chờ. */
+  const [dangCho, setDangCho] = useState(false);
+  const [coDonCho, setCoDonCho] = useState(false);
+
+  useEffect(() => {
+    const cho = docMaDangCho(sessionStorage);
+    if (!cho) return;
+    maLanGuiRef.current = cho.ma;
+    setCoDonCho(true);
+    setErr(`Có một đơn nhập lúc ${new Date(cho.luc).toLocaleTimeString('vi-VN')} chưa xác nhận đã lưu. Nhập lại ĐÚNG đơn đó `
+      + 'thì hệ thống trả đúng mã tra cứu; nhập đơn khác thì kiểm tra danh sách hồ sơ (nguồn ki-ốt) rồi bấm "Bỏ đơn đang chờ".');
+  }, []);
+
+  function quenDonCho() {
+    maLanGuiRef.current = null;
+    xoaMaDangCho(sessionStorage);
+    setDangCho(false); setCoDonCho(false);
+  }
 
   function reset() {
     setContent(''); setCategory(''); setFullName(''); setPhone('');
     setErr(''); setResult(null);
+    quenDonCho();
+  }
+
+  /** Bỏ đơn đang chờ để nhập đơn khác: đổi mã lần gửi. Đơn cũ có thể đã lưu -> dặn kiểm danh sách. */
+  function boDonDangCho() {
+    if (!window.confirm('Đơn đang chờ CÓ THỂ ĐÃ ĐƯỢC LƯU. Đồng chí đã kiểm tra danh sách hồ sơ (nguồn ki-ốt) chưa? '
+      + 'Bấm OK để bỏ đơn đang chờ và nhập đơn mới.')) return;
+    reset();
   }
 
   async function submit() {
@@ -57,14 +84,26 @@ export default function AdminKioskPage() {
     if (!/^0\d{9}$/.test(phone)) { setErr('Số điện thoại phải gồm 10 số, bắt đầu bằng 0.'); return; }
 
     setBusy(true);
+    const maLanGui = maChoLanGui(maLanGuiRef.current);
+    maLanGuiRef.current = maLanGui;
+    /* Lưu TRƯỚC khi gửi: tải lại trang giữa chừng cũng không mất mã */
+    luuMaDangCho(sessionStorage, maLanGui);
     try {
       const r = await adminFetch<KioskResult>('/api/admin/kiosk/submit', {
         method: 'POST',
-        body: JSON.stringify({ content, category, fullName, phone }),
+        body: JSON.stringify({ content, category, fullName, phone, maLanGui }),
       });
+      quenDonCho();
       setResult(r);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gửi thất bại, cán bộ thử lại giúp.');
+      const xl = xuLyLoiKiosk(e);
+      setErr(xl.thongBao);
+      if (xl.dangCho) {
+        setDangCho(true); setCoDonCho(true);
+      } else if (!coDonCho) {
+        /* Máy chủ từ chối trước khi lưu (thiếu ô...) — không có gì đang chờ */
+        xoaMaDangCho(sessionStorage);
+      }
     } finally {
       setBusy(false);
     }
@@ -205,12 +244,13 @@ export default function AdminKioskPage() {
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
+            readOnly={dangCho}
             rows={6}
             placeholder="Ghi lại lời bà con: thời gian, địa điểm, sự việc cụ thể..."
             className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base leading-relaxed transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
           />
           <div className="mt-2 flex items-center justify-between">
-            <VoiceInput onText={(t) => setContent((c) => (c ? c.trimEnd() + ' ' : '') + t)} />
+            <VoiceInput onText={(t) => { if (!dangCho) setContent((c) => (c ? c.trimEnd() + ' ' : '') + t); }} />
             <span className="text-xs text-slate-400">{content.length} ký tự (tối thiểu 20)</span>
           </div>
           <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-400">
@@ -234,6 +274,7 @@ export default function AdminKioskPage() {
                   name="cat"
                   checked={category === c.code}
                   onChange={() => setCategory(c.code)}
+                  disabled={dangCho}
                   className="h-5 w-5 shrink-0 accent-primary-600"
                 />
                 <span>
@@ -254,6 +295,7 @@ export default function AdminKioskPage() {
             <input
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
+              readOnly={dangCho}
               placeholder="Nguyễn Văn A"
               className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             />
@@ -265,6 +307,7 @@ export default function AdminKioskPage() {
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              readOnly={dangCho}
               inputMode="numeric"
               placeholder="0912345678"
               className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
@@ -290,8 +333,18 @@ export default function AdminKioskPage() {
           className="btn-shine flex min-h-[60px] w-full items-center justify-center gap-2 rounded-xl bg-primary-600 text-lg font-bold text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy && <Loader2 className="h-5 w-5 animate-spin" />}
-          {busy ? 'Đang lưu...' : 'Tiếp nhận và cấp mã tra cứu'}
+          {busy ? 'Đang lưu...' : dangCho ? 'Gửi lại đơn này' : 'Tiếp nhận và cấp mã tra cứu'}
         </button>
+
+        {coDonCho && (
+          <button
+            onClick={boDonDangCho}
+            disabled={busy}
+            className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-300 text-base font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RotateCcw className="h-5 w-5" /> Bỏ đơn đang chờ — nhập đơn mới
+          </button>
+        )}
 
         <p className="mt-3 text-center text-xs leading-relaxed text-slate-400">
           Ý kiến nhập tại ki-ốt được xác minh trực tiếp bởi cán bộ tiếp dân,
