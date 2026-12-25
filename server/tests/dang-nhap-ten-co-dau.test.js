@@ -62,7 +62,7 @@ function dung() {
     'ALTER TABLE staff ADD COLUMN locked_until TEXT',
     'ALTER TABLE staff ADD COLUMN last_login TEXT',
     `CREATE TABLE IF NOT EXISTS refresh_tokens (id INTEGER PRIMARY KEY, staff_id INT, token_hash TEXT,
-       expires_at TEXT, revoked INT DEFAULT 0)`,
+       expires_at TEXT, revoked INT DEFAULT 0, ho_token TEXT, xoay_luc TEXT, ho_da_thu_hoi INT NOT NULL DEFAULT 0)`,
   ] });
   ctl.db.function('GOP_MYSQL', gopNhuMysql);
   const goc = pool.query;

@@ -142,7 +142,20 @@ async function tryRefresh(): Promise<boolean> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
     try {
-      const res = await fetch(`${API_URL}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
+      const goi = () => fetch(`${API_URL}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
+      let res = await goi();
+      /* BUG-081: 409 PHIEN_VUA_XOAY = tab khác cùng trình duyệt vừa làm mới bằng đúng cookie này.
+         Thử lại sau 1 giây (hộp cookie đã có token mới của tab kia). Vẫn 409 thì thử lần cuối
+         SAU khoảng ân hạn máy chủ báo: lúc đó hoặc thành công, hoặc máy chủ coi là dùng lại token
+         cũ và thu hồi cả phiên — đúng điều cần khi kẻ khác đã làm mới bằng bản sao cookie. */
+      for (const choMs of [1000, null]) {
+        if (res.status !== 409) break;
+        const d = (await res.clone().json().catch(() => ({}))) as { code?: string; thuLaiSauGiay?: number };
+        if (d.code !== 'PHIEN_VUA_XOAY') break;
+        const doi = choMs ?? (Number(d.thuLaiSauGiay) || 10) * 1000 + 1000;
+        await new Promise((ok) => setTimeout(ok, doi));
+        res = await goi();
+      }
       /* Máy chủ từ chối: phiên đã hết, bỏ dấu để trang công khai thôi hỏi. Lỗi
          mạng (catch dưới) thì giữ dấu — phiên có thể vẫn còn. */
       if (!res.ok) { xoaDauPhien(); return false; }

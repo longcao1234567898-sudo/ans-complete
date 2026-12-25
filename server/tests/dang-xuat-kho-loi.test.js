@@ -79,7 +79,8 @@ const baoThanhCong = (r) => r.status === 200 && r.body?.ok === true;
 describe('lớp I — khung SQLite', { skip: BO_QUA }, () => {
   const THEM = [
     `CREATE TABLE refresh_tokens (id INTEGER PRIMARY KEY, staff_id INT, token_hash TEXT, expires_at TEXT,
-       revoked INT DEFAULT 0, created_at TEXT DEFAULT (NOW()))`,
+       revoked INT DEFAULT 0, created_at TEXT DEFAULT (NOW()),
+       ho_token TEXT, xoay_luc TEXT, ho_da_thu_hoi INT NOT NULL DEFAULT 0)`   /* v46, BUG-081 */,
   ];
   let ctl; let sv; let goc; let queryThat;
 

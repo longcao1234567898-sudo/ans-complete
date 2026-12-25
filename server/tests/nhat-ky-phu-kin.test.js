@@ -120,7 +120,8 @@ const THEM = [
   `CREATE TABLE qr_points (id INTEGER PRIMARY KEY, code TEXT UNIQUE, name TEXT, ward_id INT, note TEXT,
      is_active INT DEFAULT 1, created_by INT, created_at TEXT DEFAULT (NOW()))`,
   `CREATE TABLE refresh_tokens (id INTEGER PRIMARY KEY, staff_id INT, token_hash TEXT, expires_at TEXT,
-     revoked INT DEFAULT 0, created_at TEXT DEFAULT (NOW()))`,
+     revoked INT DEFAULT 0, created_at TEXT DEFAULT (NOW()),
+       ho_token TEXT, xoay_luc TEXT, ho_da_thu_hoi INT NOT NULL DEFAULT 0)`   /* v46, BUG-081 */,
 ];
 beforeEach(() => {
   if (BO_QUA) return;
