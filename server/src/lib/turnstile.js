@@ -108,6 +108,48 @@ export async function verifyTurnstile(token, ip) {
 }
 
 /**
+ * MÁY CHỦ TỰ DÒ: CLOUDFLARE CÓ ĐANG KHÔNG TRẢ LỜI KHÔNG? (BUG-063)
+ *
+ * Dùng DUY NHẤT để quyết định đường đăng nhập dự phòng cho cán bộ ở mạng cơ quan
+ * (lib/dang-nhap-du-phong.js). Không dùng kết quả xác minh mã của client để quyết định:
+ * client chọn được mã gửi lên, nên có thể tự gây ra một phản hồi lạ (mã dài bất thường ->
+ * trang lỗi HTML). Ở đây máy chủ gửi một gói CỐ ĐỊNH — mã thử cố định, không kèm remoteip —
+ * nên không trường, tiêu đề hay tham số nào của người dùng chạm được kết quả (B2).
+ *
+ * true  = "không gọi được": lỗi mạng, hết giờ, không phân giải tên, HTTP 5xx, hoặc 2xx mà
+ *         thân không phải JSON.
+ * false = Cloudflare có trả lời: mọi JSON (kể cả success:false) và MỌI 4xx kể cả trang HTML ->
+ *         KHÔNG phải sự cố, giữ nguyên từ chối như BUG-002 (B1). 4xx (429 giới hạn tần suất,
+ *         403...) người ngoài có thể gây ra cho cả máy chủ bằng cách dội siteverify qua các đường
+ *         công dân — tính là sự cố thì họ mở được dự phòng (trọng tài bước 5). Đánh đổi: một tường
+ *         lửa đường ra trả 403 trang HTML thay vì chặn gói tin thì không được tính (SEC-DEC-063).
+ *         Chưa khai khoá -> false (không có gì để dò).
+ */
+const MA_THU_DO_DUONG = 'kiem-duong-toi-cloudflare';
+
+export async function cloudflareKhongTraLoi() {
+  if (!turnstileEnabled()) return false;
+  try {
+    const form = new URLSearchParams();
+    form.append('secret', process.env.TURNSTILE_SECRET_KEY.trim());
+    form.append('response', MA_THU_DO_DUONG);
+    const r = await fetch(VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (r.status >= 500) return true;
+    if (r.status >= 400) return false;
+    await r.json();                  // thân không phải JSON -> ném -> catch -> true
+    return false;
+  } catch (e) {
+    console.warn('Turnstile: máy chủ tự dò KHÔNG tới được Cloudflare:', e?.cause?.code || e?.name || e?.message);
+    return true;
+  }
+}
+
+/**
  * XÁC MINH THÊM — KIỂM NGHIÊM NGẶT (P88, chặn mềm theo mạng).
  *
  * Từ BUG-002, verifyTurnstile cũng từ chối khi Cloudflare không trả lời được;
