@@ -27,6 +27,7 @@
  */
 import { pool } from '../db.js';
 import { laLanhDao } from './vai-tro.js';
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
 
 /* Nhớ khi CÓ cột. Chưa có thì hỏi lại lần sau: chạy v26 xong không phải khởi
    động lại máy chủ. Lỗi vì bất kỳ lý do gì thì coi như thiếu cột. Dò thẳng cột
@@ -37,7 +38,9 @@ export async function coCotCo() {
   try {
     await pool.query('SELECT to_giac_mat, ngoai_tham_quyen FROM submissions LIMIT 0');
     _coCot = true;
-  } catch {
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
     /* để false */
   }
   return _coCot;

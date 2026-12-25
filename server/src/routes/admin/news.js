@@ -21,6 +21,7 @@ import { authorize } from '../../middleware/authorize.js';
 import { LANH_DAO } from '../../lib/vai-tro.js';
 import { ghiNhatKy } from '../../lib/helpers.js';
 import { sanitizeText } from '../../lib/security.js';
+import { laLoiKhoTamNgung } from '../../lib/han-cho-kho.js';
 
 const router = Router();
 
@@ -64,7 +65,11 @@ async function coCotNoiBat() {
           AND column_name = 'is_featured' LIMIT 1`
     );
     _coNoiBat = r.length > 0;
-  } catch { _coNoiBat = false; }
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
+    _coNoiBat = false;
+  }
   return _coNoiBat;
 }
 

@@ -31,6 +31,7 @@
  */
 import { hashIdentifier } from './crypto.js';
 import { sha256 } from './helpers.js';
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
 
 export const SONG_GIO = 24;
 /** Lần đầu chưa lưu xong tệp mà đơn còn mới hơn chừng này -> "đang gửi", thử lại sau */
@@ -91,7 +92,12 @@ export async function coCotLanGui(pool) {
   try {
     await pool.query('SELECT lan_gui_bam, lan_gui_dau, lan_gui_xong FROM submissions LIMIT 0');
     coCot = true;
-  } catch { /* chưa chạy v40 */ }
+  } catch (err) {
+    /* Kho tạm ngưng (BUG-065) KHÔNG có nghĩa "chưa chạy v40": trả false thì route bỏ qua
+       bước nhận ra lần gửi lại -> lần gửi lại thành đơn thứ hai. Ném -> 503, gửi lại sau. */
+    if (laLoiKhoTamNgung(err)) throw err;
+    /* chưa chạy v40 */
+  }
   return coCot;
 }
 

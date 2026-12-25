@@ -6,6 +6,8 @@ import { decrypt, maskName } from '../../lib/crypto.js';
 import { dieuKienXem, dieuKienNhomXem } from '../../lib/pham-vi-ho-so.js';
 import { laLanhDao } from '../../lib/vai-tro.js';
 import { PHUT_CUA_SO } from '../../lib/dot-bien.js';
+/* BUG-065: xuất / thống kê được chờ kho lâu hơn yêu cầu web thường (lib/han-cho-kho.js) */
+import { choKhoLau } from '../../lib/han-cho-kho.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -32,7 +34,7 @@ async function nhomChuaXem(staff) {
 }
 
 /** GET /api/admin/dashboard/stats */
-router.get('/stats', async (req, res) => {
+router.get('/stats', choKhoLau, async (req, res) => {
   try {
     /* Mọi khối liệt kê hồ sơ, và các thẻ điều hành bấm sang danh sách, chỉ đếm
        và hiện hồ sơ người xem được đọc (BUG-009). Bỏ ở thẻ thì thẻ nói "3 việc

@@ -18,6 +18,7 @@ import { pool } from '../db.js';
 import { trichChu } from './trich-chu/index.js';
 import { dangTim } from './chuan-hoa-van-ban.js';
 import { kiemTraLinkCloudinary } from './anh-an-toan.js';
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
 
 export { NGON_NGU_OCR } from './trich-chu/index.js';
 
@@ -32,7 +33,9 @@ export async function coBangTrichChu() {
   try {
     await pool.query('SELECT tep_id FROM trich_chu_tep LIMIT 0');
     coBang = true;
-  } catch {
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
     coBang = false;
   }
   return coBang;

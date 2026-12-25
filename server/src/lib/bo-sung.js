@@ -3,6 +3,7 @@
  * (routes/chat.js) và route cán bộ (routes/admin/submissions.js).
  */
 import { pool } from '../db.js';
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
 
 /** Bổ sung được trong chừng ấy giờ, tính từ lúc gửi (ADR-003 §7.4) */
 export const GIO_BO_SUNG = 72;
@@ -19,7 +20,11 @@ export async function coBangBoSung() {
     await pool.query('SELECT id FROM bo_sung_thong_tin LIMIT 0');
     await pool.query('SELECT bo_sung_id FROM submission_images LIMIT 0');
     _co = true;
-  } catch { /* để false */ }
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
+    /* để false */
+  }
   return _co;
 }
 

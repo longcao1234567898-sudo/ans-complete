@@ -15,6 +15,7 @@
  * dân đặt, hay chứa họ tên — tin ẩn danh lộ tên qua đây là hỏng lời hứa ẩn danh.
  */
 import { pool } from '../db.js';
+import { laLoiKhoTamNgung } from './han-cho-kho.js';
 
 /** Câu báo khi máy chủ lưu tệp lỗi — không bao giờ đưa câu lỗi CSDL ra ngoài */
 export const LY_DO_LUU_LOI = 'Máy chủ gặp lỗi khi lưu tệp này. Bà con gửi lại tệp (chụp ảnh từng trang) '
@@ -57,7 +58,9 @@ export async function coBangTepKhongNhan() {
   try {
     await pool.query('SELECT id FROM tep_khong_nhan LIMIT 0');
     coBang = true;
-  } catch {
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
     coBang = false;
   }
   return coBang;

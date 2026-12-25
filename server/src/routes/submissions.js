@@ -33,6 +33,7 @@ import {
   docMaLanGui, lanGuiCua, pinTuMaLanGui, coCotLanGui, timDonTheoMaLanGui, trungMaLanGui, xoaMaLanGuiCu,
   danhDauXongLanGui, docTepKhongNhanChac,
 } from '../lib/lan-gui.js';
+import { laLoiKhoTamNgung } from '../lib/han-cho-kho.js';
 
 const router = Router();
 
@@ -48,7 +49,9 @@ async function kiemCotToaDo() {
           AND column_name = 'incident_lat' LIMIT 1`
     );
     _coCotToaDo = r.length > 0;
-  } catch {
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
     _coCotToaDo = false;
   }
   return _coCotToaDo;
@@ -63,7 +66,11 @@ async function kiemCotSdtXacMinh() {
   try {
     await pool.query('SELECT sdt_xac_minh FROM submissions LIMIT 0');
     _coCotSdtXacMinh = true;
-  } catch { /* chưa chạy v39 */ }
+  } catch (err) {
+    /* BUG-065: kho tạm ngưng KHÔNG có nghĩa "chưa nâng cấp" — ném (503), không nhớ nhầm là thiếu */
+    if (laLoiKhoTamNgung(err)) throw err;
+    /* chưa chạy v39 */
+  }
   return _coCotSdtXacMinh;
 }
 
