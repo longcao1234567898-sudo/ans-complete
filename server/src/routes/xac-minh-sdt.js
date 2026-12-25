@@ -523,6 +523,9 @@ router.post('/gui-ma', async (req, res) => {
     res.json({
       ok: true,
       kenh: gui.kenh,
+      /* BUG-083: tin VỪA GỬI có hiện tên đơn vị không — xếp loại ngay lúc gửi. Giao diện nhớ điều này
+         cho lời hứa về người gửi, không suy lại từ /trang-thai về sau (cấu hình có thể đã đổi) */
+      hienTen: kenhHienTenDonVi(gui.kenh),
       hetHanPhut: MA_SONG_PHUT,
       /* BUG-042: chỉ máy vừa xin mã mới cầm phiên — người ngoài không dò được số
          nào đang có mã chờ, không đốt được lượt nhập của người khác */

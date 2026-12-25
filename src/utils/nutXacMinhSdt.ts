@@ -30,6 +30,8 @@ export interface TrangThaiO {
   duPhong: boolean;
   /** BUG-074: lời hứa "Verify" đang/đã hiện (hoặc là tin chờ — không biết đã hứa gì) */
   huaDaHien: boolean;
+  /** BUG-083: tin vừa gửi mang (hoặc có thể đã mang) tên đơn vị — ghi LÚC GỬI, xem tinHienTenSauLuotGui */
+  tinHienTen?: boolean;
 }
 
 export function tinhNutXacMinh(tt: CauHinhGuiMa, o: TrangThaiO) {
@@ -52,9 +54,53 @@ export function tinhNutXacMinh(tt: CauHinhGuiMa, o: TrangThaiO) {
      BUG-082: câu này nói về TIN VỪA GỬI, nên xét kênh của chính tin đó (kenhDaGui, máy chủ báo) —
      không xét kênh lần "Gửi lại" sẽ dùng. Từ BUG-073 hai kênh đó khác nhau: tin dự phòng hiện tên
      vừa đi thì "Gửi lại" lại là kênh trung tính, nên lấy kênh gửi lại làm lời hứa là hứa sai. */
-  const tinVuaGuiHienTen = !!o.kenhDaGui && laHienTen(o.kenhDaGui);
+  /* BUG-083: điều ghi LÚC GỬI (tinHienTen) là chính; xếp loại lại kênh theo cấu hình hiện tại chỉ
+     được thêm cảnh báo, không được gỡ — cấu hình đổi sau khi tin đã đi không đổi được tin đã tới máy */
+  const tinVuaGuiHienTen = !!o.tinHienTen || (!!o.kenhDaGui && laHienTen(o.kenhDaGui));
   const huaTrungTinh = !!tt.tenGuiTrungTinh && !tinVuaGuiHienTen && !nutDauCanXacNhan;
   return { canXacNhan, kenhMacDinh, kenhDuPhong, kenhGuiLai, nutDauCanXacNhan, coSms, smsCanXacNhan, guiLaiCanXacNhan, huaTrungTinh };
+}
+
+/* BUG-083: mã lỗi máy chủ trả TRƯỚC mọi bước gửi tin (hoặc sau khi nhà cung cấp báo lỗi rõ) — chắc
+   chắn không có tin nào đi trong lượt đó. Allow-list (luật 5): mã lạ, lỗi không mã (mạng đứt, hết giờ
+   chờ, trang 502/504 của cổng mạng, 502/500 không mã của máy chủ) đều là MẬP MỜ — tin có thể đã đi. */
+const CHAC_CHUA_GUI = new Set([
+  'XAC_MINH_TAT', 'CAN_XAC_MINH', 'CHUA_DIEN_FORM', 'KENH_CHUA_MO', 'CAN_XAC_NHAN_HIEN_TEN',
+  'HIEN_TEN_CHI_DU_PHONG', 'QUA_NHIEU_MA', 'CHO_GUI_LAI', 'KENH_TRUNG_TINH_LOI',
+]);
+
+/** Một lượt bấm gửi mã: kênh ô xin, có gửi kèm xác nhận hiện tên không, và điều trang nhận về */
+export interface LuotGui {
+  kenh?: string;
+  xacNhanHienTen: boolean;
+  /** Lời hứa "Verify" đã hiện lúc bấm (gửi kèm là huaTrungTinh). Thiếu = chưa hứa (thận trọng) */
+  huaDaHien?: boolean;
+  ketQua:
+    | { ok: true; kenh: string; hienTen?: unknown }
+    | { ok: false; code?: string; tuMayChu?: boolean; status?: number };
+}
+
+/**
+ * BUG-083: sau mỗi lượt bấm, tin vừa gửi có mang tên đơn vị không — suy từ SỰ KIỆN LÚC GỬI, không
+ * suy lại từ cấu hình về sau (máy chủ hỏi lại /trang-thai có thể đã bỏ kênh đó, đổi SPEEDSMS_SENDER).
+ * · Thành công: máy chủ báo `hienTen` (xếp loại lúc gửi) thì tin theo; máy chủ cũ không báo thì xếp
+ *   loại kênh máy chủ báo theo trạng thái trang đang giữ — ngay lúc này, rồi ô nhớ.
+ * · Lỗi máy chủ báo rõ là chưa gửi: không đổi (tin cuối tới máy vẫn là tin trước).
+ * · Lỗi mập mờ sau khi bấm nút có thể đi kênh hiện tên (nút mang cảnh báo, hoặc kênh hiện tên theo
+ *   trạng thái trang): coi như tin ĐÃ mang tên (luật 1). Chiều thận trọng: ô nói "tên đơn vị" cho một
+ *   tin có khi không tới — chấp nhận; chiều ngược lại là hứa "Verify" cho tin mang tên công an.
+ */
+export function tinHienTenSauLuotGui(tt: CauHinhGuiMa, truoc: boolean, luot: LuotGui): boolean {
+  const laHienTen = (k: string) => (tt.kenhHienTen ?? []).includes(k);
+  const kq = luot.ketQua;
+  if (kq.ok) return typeof kq.hienTen === 'boolean' ? kq.hienTen : laHienTen(kq.kenh);
+  if (kq.tuMayChu && kq.code && CHAC_CHUA_GUI.has(kq.code)) return truoc;
+  /* Trạng thái trang có thể đã cũ so với máy chủ lúc gửi. Trang ĐÃ hứa "Verify" thì máy chủ không gửi
+     kênh hiện tên khi thiếu xác nhận (BUG-064/074: 409) — chỉ xét nút và kênh. Trang CHƯA hứa thì máy
+     chủ có thể vừa đổi sang tên đơn vị mà không hỏi lại -> mọi lượt mập mờ đều có thể đã mang tên */
+  const coTheHienTen = luot.xacNhanHienTen || !luot.huaDaHien
+    || (luot.kenh ? laHienTen(luot.kenh) : (tt.kenhHienTen ?? []).length > 0);
+  return truoc || coTheHienTen;
 }
 
 /** Câu đầu ô nói về người gửi tin */

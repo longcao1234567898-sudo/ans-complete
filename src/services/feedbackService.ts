@@ -183,7 +183,7 @@ export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
    máy chủ xét theo điều trang đã nói, không chỉ theo cấu hình lúc gửi (cấu hình có thể vừa đổi).
    Luôn gửi đúng boolean; máy chủ coi thiếu trường là "đã hứa" (an toàn) */
 export function guiMaSdt(soDienThoai: string, kenh: string | undefined, phieu: string | undefined, xacNhanHienTen: boolean, huaTrungTinh: boolean) {
-  return apiFetch<{ ok: true; kenh: string; hetHanPhut: number; phien: string; maThu?: string }>('/api/xac-minh-sdt/gui-ma', {
+  return apiFetch<{ ok: true; kenh: string; hienTen?: unknown; hetHanPhut: number; phien: string; maThu?: string }>('/api/xac-minh-sdt/gui-ma', {
     method: 'POST',
     body: JSON.stringify({
       soDienThoai: soDienThoai.trim(),
