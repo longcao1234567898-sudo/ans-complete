@@ -11,7 +11,9 @@
 Ba commit sửa do gộp (không đổi mã chạy): `393d9b1` thêm dòng trống ở mục C4; `3ecc95c` test BUG-066 gửi thêm lời đồng ý
 hiện tên (chốt của BUG-064); `040c596` bảng `staff` giả của test BUG-068 thêm cột `sessions_valid_from` (BUG-077 đọc cột này).
 Kiểm sau gộp: `npm test` toàn bộ đạt, `npm run build` đạt, ba biến thể máy chủ chạy trên kho cài tới v46.
-Tệp cài mới tới v46 và tệp nâng cấp v44–v46 chạy một lượt: nhánh `claude/cai-moi-csdl-va-tao-tai-khoan`.
+Tệp cài mới tới v46 (`database/CAI_MOI_TRON_GOI.sql`), tệp nâng cấp v44–v46 (`database/NANG_CAP_V44_DEN_V46.sql`) và trang
+`database/tao-tai-khoan-can-bo.html` đã lên `master` (`606f4d6`). Tài liệu cần viết: README mục 3 nhắc ba tệp này; ghi rõ
+`tao_tai_khoan_can_bo.sql` không dùng cho máy chạy thật (sổ nội bộ "Việc mới" 46).
 Bảng dưới giữ lại để tra thứ tự triển khai từng phần.
 
 | PR | Mã | Gộp sau | Ghi chú |
