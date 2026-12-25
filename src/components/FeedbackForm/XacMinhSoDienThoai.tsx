@@ -16,6 +16,9 @@
  * hình vừa đổi sang kênh hiện tên) không được âm thầm xoá lời hứa; nút nào giờ hiện tên đơn vị
  * thì mang cảnh báo tại nút và gửi kèm xác nhận. Mỗi lượt gửi kèm lời hứa đã hiện (huaTrungTinh)
  * để máy chủ hỏi lại khi cấu hình đổi giữa chừng.
+ * BUG-073: máy chủ có kênh trung tính (`hienTenChiDuPhong`) thì kênh hiện tên đơn vị CHỈ là dự
+ * phòng — chỉ mời (nút + cảnh báo tại nút) sau khi máy chủ báo kênh trung tính lỗi cho đúng số này
+ * (KENH_TRUNG_TINH_LOI); "Gửi lại" luôn đi kênh trung tính. Máy chủ là nơi chốt (luật 2).
  * Mọi giới hạn (3 mã/giờ cho mỗi máy, mỗi số) do máy chủ kiểm; đếm ngược 60 giây
  * ở đây chỉ để bà con khỏi bấm phí lượt (luật 2).
  */
@@ -71,6 +74,8 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const [demNguoc, setDemNguoc] = useState(0);
+  /* BUG-073: máy chủ vừa báo kênh trung tính lỗi cho số này — mới mời gửi qua kênh hiện tên */
+  const [duPhong, setDuPhong] = useState(false);
   /* BUG-074: đã hiện lời hứa "người gửi là Verify" một lần thì giữ — không đặt lại khi đổi số */
   const [daHuaTrungTinh, setDaHuaTrungTinh] = useState(docDaHua);
   useEffect(() => {
@@ -79,7 +84,7 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
 
   /* Đổi số -> mã đã gửi là của số cũ, bắt đầu lại (ContactInfo đã huỷ vé) */
   useEffect(() => {
-    setKenhDaGui(''); setMa(''); setPhien(''); setMaThu(''); setLoi(''); setDemNguoc(0);
+    setKenhDaGui(''); setMa(''); setPhien(''); setMaThu(''); setLoi(''); setDemNguoc(0); setDuPhong(false);
   }, [soDienThoai]);
 
   useEffect(() => {
@@ -115,14 +120,15 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
   /* Luôn gửi ĐÚNG kênh trang đang hiện (/security-review P135+P136): máy chủ không tự đổi sang
      kênh khác với điều đã nói cho bà con (vd "người gửi là Verify"). Lãnh đạo vừa đổi kênh thì
      máy chủ trả KENH_CHUA_MO -> hỏi lại trạng thái, bà con bấm gửi lại */
-  async function gui(kenh?: string) {
+  async function gui(kenh?: string, nutDuPhong = false) {
     if (!soHopLe) { setLoi(t('xms.nhapSoTruoc')); return; }
     if (!tt) return;
-    const k = kenh ?? tt.kenh[0];
+    const k = kenh ?? kenhMacDinh;
     setDang(true); setLoi('');
     try {
-      /* Chỉ nút đang hiện cảnh báo tại chỗ (canXacNhan) mới gửi cờ xác nhận */
-      const r = await guiMaSdt(soDienThoai, k, phieuMoForm, canXacNhan(k), huaDaHien);
+      /* Chỉ nút đang hiện cảnh báo tại chỗ (canXacNhan, nút dự phòng luôn có) mới gửi cờ xác nhận */
+      const r = await guiMaSdt(soDienThoai, k, phieuMoForm, nutDuPhong || canXacNhan(k), huaDaHien);
+      setDuPhong(false);
       setKenhDaGui(r.kenh);
       setPhien(r.phien);
       setMaThu(r.maThu ?? '');
@@ -134,6 +140,15 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
       if (code === 'KENH_CHUA_MO') {
         qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
         setLoi(t('xms.kenhVuaDoi'));
+      } else if (code === 'KENH_TRUNG_TINH_LOI') {
+        /* BUG-073: kênh trung tính báo lỗi cho số này -> mời kênh dự phòng (máy chủ chặn 1 phút/số) */
+        setDuPhong(true);
+        setDemNguoc(60);
+        setLoi(t('xms.trungTinhLoi'));
+      } else if (code === 'HIEN_TEN_CHI_DU_PHONG') {
+        setDuPhong(false);
+        qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
+        setLoi(t('xms.chiDuPhong'));
       } else if (code === 'CAN_XAC_NHAN_HIEN_TEN') {
         /* Trạng thái trang đã cũ (cách gửi vừa đổi): hỏi lại máy chủ để nút hiện cảnh báo */
         qc.invalidateQueries({ queryKey: ['xac-minh-sdt'] });
@@ -167,14 +182,40 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
   function canXacNhan(k: string) {
     return huaDaHien && (tt?.kenhHienTen ?? []).includes(k);
   }
+  /* BUG-073: máy chủ có kênh trung tính -> kênh hiện tên chỉ là dự phòng: nút đầu và "Gửi lại"
+     đi kênh trung tính; nút kênh hiện tên chỉ hiện sau khi máy chủ báo kênh trung tính lỗi */
+  const chiDuPhong = !!tt.hienTenChiDuPhong;
+  const laHienTen = (k: string) => (tt.kenhHienTen ?? []).includes(k);
+  const kenhMacDinh = (chiDuPhong && tt.kenh.find((k) => !laHienTen(k))) || tt.kenh[0];
+  const kenhDuPhong = chiDuPhong && duPhong ? tt.kenh.find(laHienTen) : undefined;
+  const kenhGuiLai = chiDuPhong && kenhDaGui && laHienTen(kenhDaGui) ? kenhMacDinh : kenhDaGui;
   /* BUG-074: kênh mặc định cũng có thể vừa đổi sang kênh hiện tên -> cảnh báo ngay tại nút đầu */
-  const nutDauCanXacNhan = canXacNhan(tt.kenh[0]);
-  const coSms = tt.kenh.includes('sms') && kenhDaGui !== 'sms';
+  const nutDauCanXacNhan = canXacNhan(kenhMacDinh);
+  const coSms = tt.kenh.includes('sms') && kenhDaGui !== 'sms' && !(chiDuPhong && laHienTen('sms'));
   const smsCanXacNhan = canXacNhan('sms');
-  const guiLaiCanXacNhan = !!kenhDaGui && canXacNhan(kenhDaGui);
+  const guiLaiCanXacNhan = !!kenhGuiLai && canXacNhan(kenhGuiLai);
   /* Câu "người gửi Verify" chỉ đúng khi mã đi qua kênh trung tính — đã gửi qua kênh hiện
      tên thì quay về câu cảnh báo tên đơn vị */
   const huaTrungTinh = !!tt.tenGuiTrungTinh && !guiLaiCanXacNhan && !nutDauCanXacNhan;
+
+  /* BUG-073: nút gửi qua kênh hiện tên — chỉ sau khi kênh trung tính báo lỗi, luôn kèm cảnh báo
+     của BUG-064 ngay tại nút, gửi kèm xác nhận */
+  function nutDuPhong() {
+    if (!kenhDuPhong) return null;
+    return (
+      <div className="mt-2 space-y-2">
+        <CanhBaoHienTen chu={t('xms.canhBaoHienTen')} />
+        <button
+          type="button"
+          onClick={() => gui(kenhDuPhong, true)}
+          disabled={demNguoc > 0 || dang}
+          className="min-h-[44px] w-full rounded-xl border border-primary-300 px-4 py-2 text-xs font-bold text-primary-700 transition hover:bg-primary-50 disabled:opacity-50 dark:border-primary-700 dark:text-primary-300"
+        >
+          {demNguoc > 0 ? `${t('xms.guiLaiSau')} ${demNguoc} ${t('xms.giay')}` : <>{t('xms.guiHienTen')} ({tenKenh(kenhDuPhong)})</>}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border-2 border-primary-200 bg-primary-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
@@ -213,8 +254,9 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {dang ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          {nutDauCanXacNhan ? t('xms.guiHienTen') : <>{t('xms.guiQua')} {tenKenh(tt.kenh[0])}</>}
+          {nutDauCanXacNhan ? t('xms.guiHienTen') : <>{t('xms.guiQua')} {tenKenh(kenhMacDinh)}</>}
         </button>
+        {kenhDuPhong && nutDuPhong()}
         </>
       ) : (
         <div className="space-y-3">
@@ -253,12 +295,13 @@ export default function XacMinhSoDienThoai({ soDienThoai, soHopLe, veSdt, onXacM
           {guiLaiCanXacNhan && <CanhBaoHienTen chu={t('xms.canhBaoHienTen')} />}
           <button
             type="button"
-            onClick={() => gui(kenhDaGui)}
+            onClick={() => gui(kenhGuiLai)}
             disabled={demNguoc > 0 || dang}
             className="min-h-[44px] w-full text-xs font-semibold text-primary-600 transition hover:underline disabled:text-slate-400 disabled:no-underline dark:text-primary-300"
           >
             {demNguoc > 0 ? `${t('xms.guiLaiSau')} ${demNguoc} ${t('xms.giay')}` : t(guiLaiCanXacNhan ? 'xms.guiLaiHienTen' : 'xms.guiLai')}
           </button>
+          {kenhDuPhong && nutDuPhong()}
           {coSms && (
             <div className="space-y-2">
               {smsCanXacNhan && <CanhBaoHienTen chu={t('xms.canhBaoHienTen')} />}

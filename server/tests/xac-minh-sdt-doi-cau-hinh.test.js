@@ -103,8 +103,11 @@ test('A2 (RS2-b): hứa Verify -> lãnh đạo chọn zalo trên trang cán bộ
   const cu = await guiMa(sdtMoi(), { kenh: 'speedsms', huaTrungTinh: true });
   assert.equal(cu.status, 400); assert.equal(cu.body.code, 'KENH_CHUA_MO');
   assert.deepEqual(daGui, []);
-  assert.equal((await guiMa(sdtMoi(), { kenh: 'zalo', huaTrungTinh: true, xacNhanHienTen: true })).status, 200);
-  assert.deepEqual(daGui, ['zalo']);
+  /* BUG-073: máy chủ có kênh trung tính -> zalo chỉ là dự phòng, lãnh đạo chọn cũng không mở (xác nhận cũng vậy) */
+  const r = await guiMa(sdtMoi(), { kenh: 'zalo', huaTrungTinh: true, xacNhanHienTen: true });
+  assert.equal(r.status, 403, JSON.stringify(r.body));
+  assert.equal(r.body.code, 'HIEN_TEN_CHI_DU_PHONG');
+  assert.deepEqual(daGui, []);
 });
 
 test('A3: như A2 nhưng lãnh đạo chọn sms (eSMS brandname)', { skip: BO_QUA }, async () => {
@@ -195,9 +198,12 @@ test('B1: trang tải SAU khi đổi cấu hình (không hứa trung tính) -> g
   const tt = await trangThai();
   assert.equal(tt.tenGuiTrungTinh, undefined);
   assert.deepEqual(tt.kenhHienTen, ['zalo']);
+  /* BUG-073: không còn hỏi lại (đúng BUG-074), nhưng máy chủ có kênh trung tính nên zalo chỉ là dự
+     phòng — trước đây 200 ở đây; nay từ chối rõ, không gửi */
   const r = await guiMa(sdtMoi(), { kenh: 'zalo', huaTrungTinh: false });
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(daGui, ['zalo']);
+  assert.equal(r.status, 403, JSON.stringify(r.body));
+  assert.equal(r.body.code, 'HIEN_TEN_CHI_DU_PHONG');
+  assert.deepEqual(daGui, []);
 });
 
 test('B2: đổi chiều ngược (hiện tên -> Verify) không chặn oan', { skip: BO_QUA }, async () => {

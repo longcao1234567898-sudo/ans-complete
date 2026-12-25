@@ -150,12 +150,14 @@ export interface TrangThaiXacMinhSdt {
   tenGuiTrungTinh?: boolean;
   /** BUG-064: kênh hiện tên đơn vị công an trên màn hình khoá — cảnh báo tại nút, gửi kèm xác nhận */
   kenhHienTen: string[];
+  /** BUG-073: máy chủ có kênh trung tính — kênh hiện tên chỉ mở sau khi kênh trung tính báo lỗi cho số đó */
+  hienTenChiDuPhong?: boolean;
 }
 
 export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
   if (!hasBackend) return { bat: false, kenh: [], batBuoc: false, kenhHienTen: [] };
   try {
-    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean; tenGuiTrungTinh?: boolean; kenhHienTen?: unknown }>('/api/xac-minh-sdt/trang-thai');
+    const r = await apiFetch<{ bat?: boolean; kenh?: unknown; batBuoc?: boolean; tenGuiTrungTinh?: boolean; kenhHienTen?: unknown; hienTenChiDuPhong?: boolean }>('/api/xac-minh-sdt/trang-thai');
     const kenh = Array.isArray(r.kenh) ? r.kenh.filter((k): k is string => typeof k === 'string') : [];
     return {
       bat: r.bat === true,
@@ -164,6 +166,7 @@ export async function trangThaiXacMinhSdt(): Promise<TrangThaiXacMinhSdt> {
       tenGuiTrungTinh: r.tenGuiTrungTinh === true,
       /* Máy chủ cũ chưa báo trường này: coi MỌI kênh là hiện tên — cảnh báo thừa còn hơn thiếu */
       kenhHienTen: Array.isArray(r.kenhHienTen) ? r.kenhHienTen.filter((k): k is string => typeof k === 'string') : kenh,
+      hienTenChiDuPhong: r.hienTenChiDuPhong === true,
     };
   } catch {
     /* Không hỏi được: không chặn ở giao diện — máy chủ vẫn chốt lúc gửi (403/503 có lời rõ) */
