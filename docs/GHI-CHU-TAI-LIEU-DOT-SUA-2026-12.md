@@ -28,7 +28,7 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 | #22 | BUG-082 | #21 | gộp **cùng đợt** với #21 (hoặc trước mọi lần triển khai có #21) |
 | #26 | BUG-083 | #22 | triển khai **máy chủ trước hoặc cùng lúc** giao diện (máy chủ trả thêm một trường; giao diện cũ trong bộ nhớ đệm vẫn chạy) |
 | #18 | BUG-076 | #13 | phải chạy `database/nang_cap_v44.sql` (mục B9g); người vận hành đã xác nhận đánh đổi; bản vá sinh BUG-080 (Low, đã duyệt vá — PR riêng gộp sau #18) |
-| #24 | BUG-080 | #18 | bản vá sinh BUG-084 (Low, chưa vá) |
+| #24 | BUG-080 | #18 | bản vá sinh BUG-084 (Low, để sau) |
 | #15 | BUG-070 | — | chưa kiểm trên Bizfly thật (mục 3) |
 
 - Mọi PR cùng thêm dòng vào cuối bảng `docs/TIEN-DO.md`, và nhiều PR cùng thêm mục vào cuối `docs/NO-KY-THUAT.md`, nên PR
@@ -112,9 +112,9 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 
 Người vận hành duyệt vá thêm BUG-073, BUG-074, BUG-075, BUG-076, BUG-077 (BUG-076 đã có PR #18, BUG-074 đã có PR #19, BUG-075 đã có PR #20, BUG-073 đã có PR #21). Ngày 24/12 người vận hành duyệt
 thêm BUG-080 và BUG-082 (đang vá, mỗi lỗi một PR riêng); BUG-077 vá theo hướng cài thật cơ chế người vận hành cần, PR sẽ
-gộp sau #10 và #20; BUG-077 đã có PR #23. BUG-081 đã có PR #25 (gộp sau #23); BUG-085 và BUG-086 (có từ trước, phát hiện khi retest BUG-081) chờ người vận hành quyết; BUG-078, BUG-079 để sau. BUG-082 đã có PR #22. BUG-083
+gộp sau #10 và #20; BUG-077 đã có PR #23. BUG-081 đã có PR #25 (gộp sau #23); BUG-085 và BUG-086 (có từ trước, phát hiện khi retest BUG-081) để sau; BUG-078, BUG-079 để sau. BUG-082 đã có PR #22. BUG-083
 (mở từ ND-166, ND-167; có từ trước) đã có PR #26 (gộp sau #22). BUG-080 đã có PR #24; BUG-084 (do bản vá BUG-080
-sinh ra) chờ người vận hành quyết. Các lỗi này
+sinh ra) để sau. Ngày 25/12 người vận hành chọn để sau cả ba lỗi Low BUG-084, BUG-085, BUG-086; đợt vá 24/12 hết việc vá. Các lỗi này
 còn mở nên ở đây chỉ ghi mã (luật 10). Khi từng bản vá qua RETEST: thêm dòng PR vào bảng mục 1 và ghi tài liệu cần viết vào
 mục 2.2.
 
