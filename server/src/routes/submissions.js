@@ -22,6 +22,8 @@ import {
 } from '../lib/cong-du-phong.js';
 import { capPhieuMoForm, danhGiaThoiGianDien } from '../lib/phieu-mo-form.js';
 import { xetDotBien } from '../lib/dot-bien.js';
+import { ghiChamTran } from '../lib/cham-tran-mang.js';
+import { giuLuot } from '../lib/dem-gioi-han.js';
 import { verifyOtpToken, verifyAnonToken } from './otp.js';
 import { veSdtHopLe, chanTinChuaXacMinh } from './xac-minh-sdt.js';
 import { kiemTraTrungLapGanDung, timSuKienTrung } from '../lib/duplicate.js';
@@ -80,12 +82,43 @@ const ANON_MIN_LENGTH = 50;            // nội dung tối thiểu 50 ký tự (
  * Trên 4G hàng trăm thuê bao dùng chung một IP — các ngưỡng theo MẠNG ở trên
  * (chờ giữa hai lần gửi, 5 tin/giờ, 2 tin ẩn danh/ngày) đếm cả người lạ chung IP.
  * Vượt ngưỡng mạng thì không chặn ngay mà đòi xác minh "không phải người máy" THÊM
- * MỘT LẦN (mã Turnstile tươi, dùng một lần, kiểm nghiêm ngặt); tới trần dưới đây
- * thì chặn hẳn. Ngưỡng theo SỐ ĐIỆN THOẠI vẫn cứng — đó là cùng một người.
- * Chưa bật Turnstile thì không có lối mở thêm: ngưỡng mạng cứng như cũ.
+ * MỘT LẦN (mã Turnstile tươi, dùng một lần, kiểm nghiêm ngặt). Ngưỡng theo SỐ ĐIỆN
+ * THOẠI vẫn cứng — đó là cùng một người. Chưa bật Turnstile thì không có lối mở
+ * thêm: ngưỡng mạng cứng như cũ.
+ *
+ * BUG-071: TRẦN theo mạng không còn chặn hẳn. Dưới CGNAT, một IP công cộng của 4G
+ * chung cho rất nhiều thuê bao — sau 6 tố giác ẩn danh trong ngày từ một IP nhà
+ * mạng, mọi người dùng IP đó bị từ chối tới hết 24 giờ. Chạm trần thì vẫn chỉ đòi
+ * xác minh thêm (mỗi tin một mã tươi — bot vẫn phải qua xác minh mỗi lần), và ĐẾM
+ * lượt chạm (lib/cham-tran-mang.js) để người vận hành biết trần có hợp địa bàn không.
+ * Chặn hẳn chỉ còn ở TRẦN LŨ, đặt xa trên mức CGNAT bình thường: tới đó thì một mạng
+ * đã gửi lượng tin mà không địa bàn cấp xã nào có thật, và mỗi tin trên trần đã phải
+ * giải một lần xác minh — còn tới nữa là lũ có người giải hộ, không phải bà con.
  */
-const MANG_TRAN_GIO = 20;              // trần cứng theo mạng / giờ (kể cả đã xác minh thêm)
-const ANON_MANG_TRAN_NGAY = 6;         // trần cứng tin ẩn danh theo mạng / ngày
+const MANG_TRAN_GIO = 20;              // mốc đếm chạm trần theo mạng / giờ (BUG-071: không chặn)
+const ANON_MANG_TRAN_NGAY = 6;         // mốc đếm chạm trần tin ẩn danh theo mạng / ngày (không chặn)
+const MANG_LU_GIO = 120;               // trần lũ: chặn hẳn theo mạng / giờ (6 lần trần cũ)
+const ANON_MANG_LU_NGAY = 200;         // trần lũ: chặn hẳn tin ẩn danh theo mạng / ngày
+const HAN_MA_XAC_MINH_THEM_GIAY = 15 * 60;  // mã Turnstile sống 5 phút; giữ dấu "đã dùng" lâu hơn
+/**
+ * BUG-071 (A3): giành quyền dùng DUY NHẤT của một mã Turnstile "xác minh thêm" TRƯỚC khi hỏi
+ * Cloudflare — atomic (luật 6), không dựa vào phía Cloudflare tự từ chối lần thứ hai. N yêu cầu
+ * song song cùng một mã: đúng một yêu cầu được hỏi tiếp, các yêu cầu khác XAC_MINH_THEM_KHONG_QUA.
+ * Khoá là bản băm của mã (không có IP, không có mã thô). Mã quá dài / không phải chuỗi thì
+ * không tốn một dòng — xacMinhNghiemNgat cũng sẽ từ chối.
+ */
+async function giuMaXacMinhThem(ma) {
+  if (typeof ma !== 'string' || !ma || ma.length > 2048) return false;
+  const bam = crypto.createHash('sha256').update(`xac-minh-them|${ma}`).digest('hex').slice(0, 40);
+  try {
+    return await giuLuot(pool, `xmt-da-dung:${bam}`, 1, HAN_MA_XAC_MINH_THEM_GIAY);
+  } catch (e) {
+    /* Không giữ được dấu "một lần" -> không mở (fail-safe) */
+    console.warn('[xác minh thêm] không ghi được dấu đã dùng — giữ nguyên giới hạn:', e.message);
+    return false;
+  }
+}
+
 const CAT_CODE_TO_ID = { to_giac: 1, khieu_nai: 2, phan_anh: 3, de_xuat: 4 };
 
 /** GET /api/submissions/wards — danh sách địa bàn cho ô chọn ở form */
@@ -392,7 +425,8 @@ router.post('/', async (req, res) => {
     const coMaThem = typeof body.xacMinhThem === 'string' && body.xacMinhThem !== '';
     const xacMinhThem = !coMaThem ? { ok: false }
       : tachXacMinhThem(body.xacMinhThem) ? await xacMinhThemQuaDuPhong(pool, body.xacMinhThem)
-        : await xacMinhNghiemNgat(body.xacMinhThem, ip);
+        : (await giuMaXacMinhThem(body.xacMinhThem)) ? await xacMinhNghiemNgat(body.xacMinhThem, ip)
+          : { ok: false };
 
     giu = await giuCho(pool, khoaCuaLanGui({ ipHash, phoneHash, contentHash }));
     if (!giu.ok) {
@@ -472,18 +506,22 @@ router.post('/', async (req, res) => {
         ? `Mỗi thiết bị chỉ được gửi tối đa ${ANON_MAX_PER_DAY} ý kiến ẩn danh trong 24 giờ. Nếu vụ việc gấp, bà con vui lòng gửi có danh tính hoặc gọi 113.`
         : soMang >= MAX_PER_HOUR ? `Mỗi thiết bị chỉ được gửi tối đa ${MAX_PER_HOUR} ý kiến trong 1 giờ.` : null;
     if (loiMang) {
-      const tranGio = soMang >= MANG_TRAN_GIO;
-      const tranAnDanh = isAnonymous && anDanhTrongNgay >= ANON_MANG_TRAN_NGAY;
       /* Không có Turnstile: chặn cứng như cũ */
       if (!turnstileEnabled()) return res.status(429).json({ error: loiMang });
-      /* Đã chạm trần: chặn hẳn, nói đúng con số trần (không dẫn sai về ngưỡng mềm) */
-      if (tranGio || tranAnDanh) {
+      /* BUG-071: chạm trần -> chỉ đếm, vẫn đi đường xác minh thêm như ngưỡng mềm */
+      const tran = isAnonymous && anDanhTrongNgay >= ANON_MANG_TRAN_NGAY ? 'an_danh_ngay'
+        : soMang >= MANG_TRAN_GIO ? 'gio' : null;
+      /* Trần lũ: chặn hẳn, kể cả có mã. Mã lỗi riêng: giao diện KHÔNG mở ô xác minh (mở là lặp) */
+      const luAnDanh = isAnonymous && anDanhTrongNgay >= ANON_MANG_LU_NGAY;
+      if (luAnDanh || soMang >= MANG_LU_GIO) {
+        await ghiChamTran(pool, tran, 'chan_lu');
         return res.status(429).json({
-          error: tranAnDanh
-            ? `Mạng bà con đang dùng đã gửi quá nhiều ý kiến ẩn danh trong 24 giờ (tối đa ${ANON_MANG_TRAN_NGAY}). `
-              + 'Bà con vui lòng gửi lại sau hoặc gửi có danh tính. Việc khẩn cấp xin gọi ngay 113.'
-            : `Mạng bà con đang dùng đã gửi quá nhiều ý kiến trong 1 giờ (tối đa ${MANG_TRAN_GIO}). `
-              + 'Bà con vui lòng gửi lại sau. Việc khẩn cấp xin gọi ngay 113.',
+          error: (luAnDanh
+            ? 'Mạng bà con đang dùng đang có lượng ý kiến ẩn danh gửi lên bất thường trong 24 giờ qua, '
+            : 'Mạng bà con đang dùng đang có lượng ý kiến gửi lên bất thường trong 1 giờ qua, ')
+            + 'hệ thống tạm ngừng nhận từ mạng này. Bà con thử lại sau, hoặc đổi sang mạng khác (wifi, 4G khác), '
+            + 'hoặc tới trụ sở Công an. Việc khẩn cấp xin gọi ngay 113.',
+          code: 'MANG_QUA_TAI',
         });
       }
       /* Mã tươi đi trong trường RIÊNG (xacMinhThem) — không lẫn với vé cổng vào
@@ -491,6 +529,7 @@ router.post('/', async (req, res) => {
          KHÁC nhau: "chưa có mã" thì giao diện mở ô xác minh; "có mã mà không qua"
          thì báo lỗi — dùng chung một mã là giao diện mở lại ô, gửi lại, mãi mãi. */
       if (!coMaThem) {
+        if (tran) await ghiChamTran(pool, tran, 'doi');
         return res.status(429).json({
           error: 'Mạng bà con đang dùng vừa có nhiều ý kiến gửi lên (thường do dùng chung mạng 4G hoặc wifi '
             + 'công cộng). Bà con bấm xác minh "không phải người máy" thêm một lần để gửi. '
@@ -506,6 +545,7 @@ router.post('/', async (req, res) => {
         });
       }
       if (xacMinhThem.duPhong) quaDuPhong = true;
+      if (tran) await ghiChamTran(pool, tran, 'qua');
     }
 
     /* BUG-066 (B4): đơn đi qua đường dự phòng giành một lượt ở bộ đếm RIÊNG, atomic (theo mạng đã
