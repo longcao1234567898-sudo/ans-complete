@@ -28,6 +28,7 @@ import { taoApp, ganDuoi, ganDocThan, diaChiNghe, inTrangThaiKhoiDong } from './
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
 import { batKiemGioKho } from './lib/gio-vn.js';
+import { batKiemTriggerNhatKy } from './lib/trigger-nhat-ky.js';
 import trackingRouter from './routes/tracking.js';
 import chatRouter from './routes/chat.js';
 import newsRouter from './routes/news.js';
@@ -110,6 +111,10 @@ async function start() {
      được (không sửa lại được). Máy chủ cán bộ dùng chung máy, chung kho thì đã từ chối
      chạy — cán bộ không vào được là người vận hành biết ngay mà sửa. */
   await batKiemGioKho(pool, { ten: 'công khai', tuChoi: false });
+  /* BUG-069: CHỈ BÁO ĐỎ, không từ chối chạy. Bốn trigger giữ nhật ký của CÁN BỘ; máy chủ này
+     không có route cán bộ nào. Tắt kênh nhận tin thì người tố giác không báo được (không sửa
+     lại được); máy chủ cán bộ dùng chung kho thì đã từ chối chạy — người vận hành biết ngay. */
+  await batKiemTriggerNhatKy(pool, { ten: 'công khai', tuChoi: false });
   app.listen(PORT, diaChiNghe(), () => {
     console.log(`🌐 Máy chủ CÔNG KHAI chạy ở cổng ${PORT}`);
     console.log(moTaCheDoEmail());

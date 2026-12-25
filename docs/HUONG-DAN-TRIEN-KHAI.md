@@ -942,8 +942,11 @@ thấy** khôi phục về từng phút. Khách được giao **tài khoản roo
 - [ ] Kho **Private Access** và máy CS1 phải **cùng khu vực, cùng VPC** — hỏi rõ khi đăng ký cả hai.
 - [ ] Có **mã hoá đường nối (TLS)** và cấp **tệp chứng chỉ CA** không. Không có vẫn dùng được, vì
       đường nối không đi qua Internet — nhưng ghi lại, hỏi khi nào có.
-- [ ] Cho chỉnh tham số **`log_bin_trust_function_creators = 1`** không. Bản sao dữ liệu có trigger
-      (nhật ký chỉ ghi thêm) và thủ tục; thiếu tham số này thì không nhập được (đã thử: `ERROR 1419`).
+- [ ] Cho chỉnh tham số **`log_bin_trust_function_creators = 1`** không — **bắt buộc**, trừ khi Viettel
+      cấp cho tài khoản root kho quyền `SUPER` (quyền tương đương; kho thuê thường không cấp). Kho bật
+      binlog mà thiếu cả hai thì mọi câu tạo trigger, hàm báo `ERROR 1419`: bản sao không nhập được,
+      tệp nâng cấp tạo trigger (v27, v28) dừng giữa chừng. Bốn trigger "nhật ký chỉ ghi thêm" (ADR-003)
+      không có thì **máy chủ cán bộ từ chối chạy** (BUG-069) — cố ý, đừng tìm cách cho nó chạy.
 - [ ] Cấp được quyền **`SHOW_ROUTINE`** cho một tài khoản chỉ đọc không — cần cho sao lưu sang
       Bizfly (Phần G, G2 bước 2).
 - [ ] Có bật chế độ **bắt buộc khoá chính** (`sql_require_primary_key`) không — có thì xin tắt.
@@ -1026,6 +1029,14 @@ mysql -h DIA-CHI-KHO -P CONG-KHO -u root -p $KHO_TLS -e "SHOW VARIABLES LIKE 'lo
 | Giá trị `ON` | **Đã bật sẵn**, chép dữ liệu cũ sang được |
 | Giá trị `OFF` | Trang quản trị vDBS → mục **tham số / cấu hình (parameter)** của kho → đặt `log_bin_trust_function_creators` = `1`, khởi động lại kho nếu trang yêu cầu, chạy lại lệnh trên phải ra `ON`. Không có mục đó thì nhờ Viettel bật. **Không bật được thì dừng, chưa trả tiền** — báo Claude |
 
+Giữ tham số này `ON` **suốt thời gian dùng kho**, không chỉ lúc chép dữ liệu: tệp nâng cấp về sau (C4)
+có thể tạo trigger. Gặp `ERROR 1419 ... You do not have the SUPER privilege and binary logging is
+enabled` ở bất kỳ tệp SQL nào: tệp đó **đã dừng ở đúng dòng báo lỗi**, các câu sau dòng đó chưa
+chạy. Bật tham số, rồi: lỗi lúc nhập bản sao (C3) → xoá CSDL dở dang và nhập lại từ bước 5b; lỗi
+ở tệp nâng cấp (C4) → chạy lại đúng tệp đó; chỉ thiếu trigger nhật ký (máy chủ cán bộ báo đỏ
+"TRIGGER NHẬT KÝ CHỈ GHI THÊM KHÔNG CHẶN") → chạy `database/tao_lai_trigger_nhat_ky.sql` (Kiểm
+trigger ở C3). **Không chạy tệp SQL bằng `mysql --force`**: cờ đó nuốt luôn `ERROR 1419`.
+
 **Kiểm 4 — giờ của kho** (BUG-068)
 
 ```bash
@@ -1081,6 +1092,11 @@ sed -E 's/DEFINER=`[^`]+`@`[^`]+`//g' /root/sao-luu-aiven.sql > /root/sao-luu-sa
 mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS \
   -e "DROP DATABASE hop_thu_an_ninh_so"
 
+# Câu kiểm trigger dùng ở bước 6a và ở C4 (gõ một lần cho phiên làm việc)
+KIEM_TRIGGER="SELECT COUNT(*) AS so_trigger_nhat_ky FROM information_schema.TRIGGERS
+  WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN
+  ('trg_nhat_ky_khong_sua','trg_nhat_ky_khong_xoa','trg_ghi_chu_khong_sua','trg_ghi_chu_khong_xoa')"
+
 # 5b. Tạo CSDL rỗng trên vDBS rồi nhập
 mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS \
   -e "CREATE DATABASE IF NOT EXISTS hop_thu_an_ninh_so CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
@@ -1088,7 +1104,13 @@ mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS \
 mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS \
   --default-character-set=utf8mb4 hop_thu_an_ninh_so < /root/sao-luu-sach.sql
 
-# 6. Đối chiếu — chạy câu này ở CẢ HAI bên (Aiven và vDBS), bốn số phải bằng nhau
+# 6a. Kiểm trigger nhật ký chỉ ghi thêm (BUG-069) — phải ra so_trigger_nhat_ky = 4.
+#     Ra số nhỏ hơn: lúc nhập có ERROR 1419 (xem C2 Kiểm 3). Bật tham số rồi chạy
+#     database/tao_lai_trigger_nhat_ky.sql bằng root kho, kiểm lại. Không có đủ 4 thì
+#     máy chủ cán bộ từ chối chạy ở bước 7 (cố ý).
+mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS hop_thu_an_ninh_so -e "$KIEM_TRIGGER"
+
+# 6b. Đối chiếu — chạy câu này ở CẢ HAI bên (Aiven và vDBS), bốn số phải bằng nhau
 SQL="SELECT (SELECT COUNT(*) FROM submissions) y_kien, (SELECT COUNT(*) FROM submission_images) tep,
             (SELECT COUNT(*) FROM staff) can_bo, (SELECT COUNT(*) FROM staff_activity_logs) nhat_ky"
 mysql --host=HOST-AIVEN  --port=PORT-AIVEN --user=avnadmin -p --ssl-ca=/root/ca-aiven.pem hop_thu_an_ninh_so -e "$SQL"
@@ -1123,7 +1145,8 @@ service**. Đây là bản sao đầy đủ dữ liệu người dân: không xo
 | Lệnh `mysql` báo `ERROR 2026 ... certificate verify failed` | Dùng IP thay cho tên máy, hoặc sai tệp CA | Dùng đúng tên trên chứng chỉ (C2 Kiểm 1b), đúng tệp CA Viettel cấp |
 | Máy chủ báo `HANDSHAKE_SSL_ERROR` ... `self-signed certificate` / `unable to verify` | Tệp `ca-db.pem` không phải CA của kho vDBS | Dán lại đúng tệp CA |
 | Máy chủ báo `HANDSHAKE_SSL_ERROR` ... `Hostname/IP does not match` | `DB_HOST` không phải tên ghi trên chứng chỉ (thường là ghi địa chỉ IP) | Ghi đúng tên máy — C2 Kiểm 1b |
-| `ERROR 1419 ... You do not have the SUPER privilege and binary logging is enabled` khi nhập | Tham số `log_bin_trust_function_creators` chưa bật | Làm C2 Kiểm 3. Rồi xoá CSDL dở dang **trên vDBS** (lệnh bước 5a — kiểm kỹ địa chỉ trước khi gõ) và làm lại từ bước 5b |
+| `ERROR 1419 ... You do not have the SUPER privilege and binary logging is enabled` khi nhập | Tham số `log_bin_trust_function_creators` chưa bật | Làm C2 Kiểm 3. Rồi xoá CSDL dở dang **trên vDBS** (lệnh bước 5a — kiểm kỹ địa chỉ trước khi gõ) và làm lại từ bước 5b. Bước 6a phải ra 4 |
+| Máy chủ cán bộ không chạy, nhật ký có dòng `🔴 TRIGGER NHẬT KÝ CHỈ GHI THÊM KHÔNG CHẶN` (BUG-069) | Kho thiếu (hoặc sai) trigger chặn sửa, xoá nhật ký — thường do `ERROR 1419` bị bỏ sót | Bật tham số (C2 Kiểm 3), chạy `database/tao_lai_trigger_nhat_ky.sql` bằng root kho, bước 6a ra 4, rồi `systemctl restart hop-thu-can-bo`. Máy chủ công khai vẫn nhận tin trong lúc đó |
 | `Access denied ... SUPER privilege` / `DEFINER` khi nhập | Còn dòng DEFINER | Chạy lại bước 4 |
 | `Unable to create or change a table without a primary key` | Kho bật chế độ bắt buộc khoá chính | Nhờ Viettel tắt `sql_require_primary_key` trong lúc nhập |
 | Tiếng Việt thành `Ã¡Ã ` | Thiếu `--default-character-set=utf8mb4` hoặc làm trên PowerShell | Làm lại trên máy Linux, đủ tham số |
@@ -1174,7 +1197,17 @@ có quyền đổi cấu trúc (B7). Trước khi chạy: trang quản trị vDB
 mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS \
   --default-character-set=utf8mb4 \
   hop_thu_an_ninh_so < /opt/hop-thu/database/nang_cap_vXX.sql
+
+# Sau MỖI tệp: kiểm trigger nhật ký chỉ ghi thêm (BUG-069) — phải ra so_trigger_nhat_ky = 4
+mysql --host=DIA-CHI-KHO --port=CONG-KHO --user=root -p $KHO_TLS hop_thu_an_ninh_so -e "
+  SELECT COUNT(*) AS so_trigger_nhat_ky FROM information_schema.TRIGGERS
+   WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN
+   ('trg_nhat_ky_khong_sua','trg_nhat_ky_khong_xoa','trg_ghi_chu_khong_sua','trg_ghi_chu_khong_xoa')"
 ```
+
+Tệp báo `ERROR 1419` hoặc câu kiểm ra số nhỏ hơn 4: xem C2 Kiểm 3 (bật tham số, chạy lại đúng tệp đó,
+thiếu trigger nhật ký thì chạy thêm `database/tao_lai_trigger_nhat_ky.sql`). Không sửa xong thì máy
+chủ cán bộ từ chối khởi động lại — cố ý (luật 1).
 
 ---
 

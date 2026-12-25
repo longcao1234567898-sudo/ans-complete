@@ -272,7 +272,17 @@ test('quét: không có đường sửa, xoá ghi chú nội bộ', async () => 
     for (const d of await readdir(thuMuc, { withFileTypes: true })) {
       const u = new URL(d.name + (d.isDirectory() ? '/' : ''), thuMuc);
       if (d.isDirectory()) { await duyet(u); continue; }
-      if (d.name.endsWith('.js') && /(UPDATE|DELETE\s+FROM)\s+ghi_chu_noi_bo/i.test(await readFile(u, 'utf8'))) sai.push(d.name);
+      if (!d.name.endsWith('.js')) continue;
+      const nguon = await readFile(u, 'utf8');
+      /* Ngoại lệ DUY NHẤT (BUG-069): phép kiểm trigger lúc khởi động thử sửa / xoá đúng dòng nó
+         vừa ghi, trong giao dịch luôn ROLLBACK — xem tests/nhat-ky-chi-ghi-them.test.js */
+      if (u.pathname.endsWith('/src/lib/trigger-nhat-ky.js')) {
+        const cau = nguon.match(/(UPDATE|DELETE\s+FROM)\s+ghi_chu_noi_bo[^"]*/gi) || [];
+        assert.ok(cau.length > 0 && cau.every((c) => /WHERE id = \?$/.test(c)), cau.join(' | '));
+        assert.doesNotMatch(nguon, /['"`]\s*COMMIT/i, 'không bao giờ gửi câu COMMIT');
+        continue;
+      }
+      if (/(UPDATE|DELETE\s+FROM)\s+ghi_chu_noi_bo/i.test(nguon)) sai.push(d.name);
     }
   };
   await duyet(new URL('../src/', import.meta.url));

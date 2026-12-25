@@ -58,9 +58,22 @@ const ketNoi = {
   release() {},
 };
 
+/* Phép kiểm trigger nhật ký lúc khởi động (BUG-069, src/lib/trigger-nhat-ky.js): trả lời như
+   một kho có đủ bốn trigger — UPDATE / DELETE trên hai bảng chỉ ghi thêm bị SIGNAL chặn.
+   Không có hàm này thì phép kiểm (đúng ra) coi là không kiểm được và máy chủ cán bộ từ chối chạy. */
+const CAU_SUA_NHAT_KY = /^\s*(UPDATE|DELETE\s+FROM)\s+(staff_activity_logs|ghi_chu_noi_bo)\b/i;
+async function chayRieng(viec) {
+  if (HONG) throw Object.assign(new Error('ma-tran-quyen: CSDL giả đang hỏng'), { code: 'ECONNREFUSED' });
+  return viec(async (sql) => {
+    if (CAU_SUA_NHAT_KY.test(sql)) throw Object.assign(new Error('Nhat ky chi ghi them (ADR-003)'), { errno: 1644, sqlState: '45000' });
+    return [{ affectedRows: 1 }];
+  });
+}
+
 export const pool = {
   query,
   execute: query,
+  chayRieng,
   async getConnection() { return ketNoi; },
   async end() {},
   on() {},

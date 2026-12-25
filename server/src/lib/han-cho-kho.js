@@ -205,9 +205,9 @@ function trongHan(hua, ms, nguyenNhan, donDep) {
 
 /**
  * Bọc pool mysql2/promise: mọi truy vấn có hạn chờ; quá hạn -> huỷ kết nối, ném lỗi
- * "kho tạm ngưng". Chỉ mở query / execute / end — KHÔNG mở getConnection: giao dịch nhiều
- * câu trên một kết nối riêng mà đi vòng qua hạn chờ thì treo lại đúng như cũ. Cần giao
- * dịch thì thêm vào đây, có hạn chờ cho từng câu và huỷ kết nối khi quá hạn.
+ * "kho tạm ngưng". Chỉ mở query / execute / end / chayRieng — KHÔNG mở getConnection: giao
+ * dịch nhiều câu trên một kết nối riêng mà đi vòng qua hạn chờ thì treo lại đúng như cũ.
+ * Cần giao dịch thì dùng chayRieng (có hạn chờ cho từng câu, luôn huỷ kết nối khi xong).
  *
  * Trả về object thường (thuộc tính ghi được): test cũ gán pool.query = ... vẫn chạy.
  */
@@ -291,9 +291,43 @@ export function boHanCho(goc, {
       if (so && --so.dangCho === 0) so.daCho += Date.now() - so.moc;
     }
   }
+  /**
+   * BUG-069: việc cần NHIỀU câu trên CÙNG một kết nối (giao dịch rồi ROLLBACK — phép kiểm
+   * trigger lúc khởi động). Chỉ dùng cho việc nền: tính vào chỗ việc nền, mỗi câu có hạn chờ
+   * như yêu cầu web. Kết nối LUÔN bị huỷ khi xong, không trả về pool: biến phiên viec() đặt
+   * (foreign_key_checks…) hay giao dịch dở không bao giờ lọt sang yêu cầu khác — kho tự
+   * rollback giao dịch còn mở khi kết nối đóng.
+   * @param {(q: (sql: string, thamSo?: any[]) => Promise<any>) => Promise<any>} viec
+   */
+  async function chayRieng(viec) {
+    await layChoNen(hanWebMs);
+    let conn;
+    try {
+      conn = await trongHan(goc.getConnection(), hanWebMs, 'lấy kết nối quá hạn', (c) => c.destroy());
+    } catch (e) {
+      traChoNen();
+      if (laLoiKhoTamNgung(e)) e.khoTamNgung = true;
+      throw e;
+    }
+    const q = (sql, thamSo) => {
+      const hua = conn.query(sql, thamSo);
+      hua.catch(() => {});
+      return trongHan(hua, hanWebMs, 'truy vấn quá hạn');
+    };
+    try {
+      return await viec(q);
+    } catch (e) {
+      if (laLoiKhoTamNgung(e)) e.khoTamNgung = true;
+      throw e;
+    } finally {
+      try { conn.destroy(); } catch { /* đã đóng */ }
+      traChoNen();
+    }
+  }
   return {
     query: (sql, thamSo) => chay('query', sql, thamSo),
     execute: (sql, thamSo) => chay('execute', sql, thamSo),
+    chayRieng,
     end: () => goc.end(),
   };
 }

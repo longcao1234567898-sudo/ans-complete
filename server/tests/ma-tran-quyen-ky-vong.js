@@ -203,6 +203,7 @@ export const LOP_GIUA = Object.freeze({
     ...DAU_CHUNG,
     'USE /api/auth <an-danh>', 'USE /api/admin <an-danh>', // chanTheoIpPhanCanBo (ND-086)
     'USE /api/auth chanKhiChuaKiemGio', 'USE /api/admin chanKhiChuaKiemGio', // 503 tới khi giờ kho đã kiểm (BUG-068)
+    'USE /api/auth chanKhiChuaKiemTrigger', 'USE /api/admin chanKhiChuaKiemTrigger', // 503 tới khi trigger nhật ký đã kiểm (BUG-069)
     ...DOC_THAN,
     'USE /api/otp <an-danh>',
     'USE /api/ai <an-danh>',
@@ -215,6 +216,8 @@ export const LOP_GIUA = Object.freeze({
     ...DOC_THAN,
     // 503 tới khi giờ kho đã kiểm (BUG-068)
     'USE /api/auth chanKhiChuaKiemGio', 'USE /api/cong-vao chanKhiChuaKiemGio', 'USE /api/admin chanKhiChuaKiemGio',
+    // 503 tới khi trigger nhật ký chỉ ghi thêm đã kiểm (BUG-069)
+    'USE /api/auth chanKhiChuaKiemTrigger', 'USE /api/cong-vao chanKhiChuaKiemTrigger', 'USE /api/admin chanKhiChuaKiemTrigger',
     ...LOP_ADMIN,
     ...DUOI,
   ],

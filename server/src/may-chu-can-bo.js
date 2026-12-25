@@ -34,6 +34,7 @@ import authRouter from './routes/auth.js';
 import congVaoRouter from './routes/cong-vao.js';
 import { kiemKhoaTurnstileKhiKhoiDong } from './lib/turnstile.js';
 import { batKiemGioKho, chanKhiChuaKiemGio } from './lib/gio-vn.js';
+import { batKiemTriggerNhatKy, chanKhiChuaKiemTrigger } from './lib/trigger-nhat-ky.js';
 
 /* CORS: chỉ cho origin của TRANG CÁN BỘ, khai riêng qua biến ADMIN_CORS_ORIGIN
    — tách khỏi origin trang công khai. Trang cán bộ khi vào nội bộ sẽ có địa chỉ
@@ -52,6 +53,8 @@ ganDocThan(app, { duongGoiLon: [] });
 
 /* BUG-068: chưa kiểm xong giờ kho (kho lên sau máy chủ) -> 503, không phục vụ cán bộ */
 app.use(['/api/auth', '/api/cong-vao', '/api/admin'], chanKhiChuaKiemGio);
+/* BUG-069: chưa kiểm xong trigger nhật ký chỉ ghi thêm (kho lên sau máy chủ) -> 503 */
+app.use(['/api/auth', '/api/cong-vao', '/api/admin'], chanKhiChuaKiemTrigger);
 app.use('/api/auth', authRouter);
 /* Cổng vào (ADR-003 việc 23) — vé xác minh cho đăng nhập cán bộ */
 app.use('/api/cong-vao', congVaoRouter);
@@ -82,6 +85,9 @@ async function start() {
   /* BUG-068: đồng hồ / múi giờ kho sai thì hạn xử lý, "quá hạn", thống kê theo ngày cán bộ
      đọc đều sai -> TỪ CHỐI chạy (luật 1). Kho chưa lên: tự kiểm lại tới khi kho trả lời. */
   await batKiemGioKho(pool, { ten: 'cán bộ', tuChoi: true });
+  /* BUG-069: trigger nhật ký chỉ ghi thêm (ADR-003) thiếu hoặc không còn chặn thì cán bộ xoá
+     được dấu vết của mình -> TỪ CHỐI chạy (luật 1). Kho chưa lên: tự kiểm lại như trên. */
+  await batKiemTriggerNhatKy(pool, { ten: 'cán bộ', tuChoi: true });
   const dsIp = (process.env.ADMIN_ALLOWED_IPS || '').trim();
   console.log(dsIp
     ? `🔒 Giới hạn IP: BẬT (chỉ cho ${dsIp})`
