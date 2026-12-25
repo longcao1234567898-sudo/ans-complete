@@ -3,10 +3,10 @@
 -- ============================================================================
 --
 -- Tệp này GỘP SẴN mọi bước cài một cơ sở dữ liệu mới, từ đầu tới bản mã hiện
--- tại (nhánh master, commit 54acddb), để chạy MỘT LƯỢT:
+-- tại (nhánh master, commit 040c596), để chạy MỘT LƯỢT trên kho TRỐNG:
 --   1. Tạo database hop_thu_an_ninh_so (nếu chưa có)
 --   2. TRON_BO_DATABASE_V5.sql       — nền: bảng gốc + nâng cấp V2–V5
---   3. nang_cap_v6.sql … nang_cap_v43.sql — 38 bản nâng cấp, đúng thứ tự
+--   3. nang_cap_v6.sql … nang_cap_v46.sql — 41 bản nâng cấp, đúng thứ tự
 --   4. doi_dia_ban_chanh_hiep.sql    — 8 khu phố của phường Chánh Hiệp
 --   5. xoa_ho_so_mau.sql             — xoá 4 hồ sơ mẫu DEMO01–DEMO04
 -- Nội dung từng tệp được chép NGUYÊN VĂN từ thư mục database/, không sửa chữ nào.
@@ -25,6 +25,8 @@
 --   Chạy hỏng giữa chừng: chụp lỗi, rồi xoá database vừa tạo và chạy lại từ đầu:
 --       DROP DATABASE hop_thu_an_ninh_so;
 --   (Chỉ làm vậy khi database này MỚI TẠO, chưa có dữ liệu thật.)
+--
+-- Kho ĐÃ cài bản cũ (dừng ở v43) thì KHÔNG chạy tệp này: chạy NANG_CAP_V44_DEN_V46.sql.
 --
 -- SAU KHI CHẠY: tài khoản admin CHƯA đăng nhập được (mật khẩu giữ chỗ). Đặt mật
 -- khẩu bằng database/tao-tai-khoan-can-bo.html (mở bằng trình duyệt, chạy câu
@@ -45,7 +47,7 @@ USE hop_thu_an_ninh_so;
 
 
 -- ############################################################################
--- ## TỆP 1/41: database/TRON_BO_DATABASE_V5.sql
+-- ## TỆP 1/44: database/TRON_BO_DATABASE_V5.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1028,7 +1030,7 @@ UNION ALL SELECT 'bảng otp_codes (phải 1)',
 
 
 -- ############################################################################
--- ## TỆP 2/41: database/nang_cap_v6.sql
+-- ## TỆP 2/44: database/nang_cap_v6.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1055,7 +1057,7 @@ WHERE TABLE_SCHEMA='hop_thu_an_ninh_so' AND TABLE_NAME='submissions' AND COLUMN_
 
 
 -- ############################################################################
--- ## TỆP 3/41: database/nang_cap_v7.sql
+-- ## TỆP 3/44: database/nang_cap_v7.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1123,7 +1125,7 @@ SELECT COUNT(*) AS so_tin_trong_thung_rac FROM vw_trash;
 
 
 -- ############################################################################
--- ## TỆP 4/41: database/nang_cap_v8.sql
+-- ## TỆP 4/44: database/nang_cap_v8.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1288,7 +1290,7 @@ SELECT
 
 
 -- ############################################################################
--- ## TỆP 5/41: database/nang_cap_v9.sql
+-- ## TỆP 5/44: database/nang_cap_v9.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1358,6 +1360,10 @@ PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 -- 1.3. Mốc thu hồi phiên — mọi vé cấp TRƯỚC mốc này đều mất hiệu lực.
 --      Dùng khi nghi lộ mật khẩu: cập nhật mốc là buộc đăng nhập lại,
 --      không cần đổi khoá JWT của cả hệ thống.
+--      Máy chủ đọc mốc từ BUG-077 (middleware/auth.js, routes/auth.js /login và
+--      /refresh). Có hiệu lực trong ≤ 30 giây. Đặt bằng NOW() của kho. Mốc ở tương
+--      lai chặn đăng nhập tới khi qua mốc. Cách dùng: HUONG-DAN-TRIEN-KHAI.md mục C5.
+--      nang_cap_v45.sql đổi cột này sang TIMESTAMP (không phụ thuộc múi giờ phiên).
 SET @co := (SELECT COUNT(*) FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='staff'
               AND COLUMN_NAME='sessions_valid_from');
@@ -1432,7 +1438,7 @@ SELECT 'HOAN TAT - thay du DAT o tren la thanh cong' AS ket_luan;
 
 
 -- ############################################################################
--- ## TỆP 6/41: database/nang_cap_v10.sql
+-- ## TỆP 6/44: database/nang_cap_v10.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1520,7 +1526,7 @@ SELECT 'HOAN TAT - vao /quan-tri/ma-qr de tao diem QR dau tien' AS ket_luan;
 
 
 -- ############################################################################
--- ## TỆP 7/41: database/nang_cap_v11.sql
+-- ## TỆP 7/44: database/nang_cap_v11.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1679,7 +1685,7 @@ SELECT 'HOAN TAT - nhom su kien se tu hien tren dashboard khi co tin trung' AS k
 
 
 -- ############################################################################
--- ## TỆP 8/41: database/nang_cap_v12.sql
+-- ## TỆP 8/44: database/nang_cap_v12.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1904,7 +1910,7 @@ SELECT
 
 
 -- ############################################################################
--- ## TỆP 9/41: database/nang_cap_v13.sql
+-- ## TỆP 9/44: database/nang_cap_v13.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -1988,7 +1994,7 @@ SELECT
 
 
 -- ############################################################################
--- ## TỆP 10/41: database/nang_cap_v14.sql
+-- ## TỆP 10/44: database/nang_cap_v14.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2027,7 +2033,7 @@ CREATE INDEX idx_submissions_security_level ON submissions (security_level);
 
 
 -- ############################################################################
--- ## TỆP 11/41: database/nang_cap_v15.sql
+-- ## TỆP 11/44: database/nang_cap_v15.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2055,7 +2061,7 @@ CREATE INDEX idx_news_views ON news (view_count);
 
 
 -- ############################################################################
--- ## TỆP 12/41: database/nang_cap_v16.sql
+-- ## TỆP 12/44: database/nang_cap_v16.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2109,7 +2115,7 @@ CREATE INDEX idx_submissions_toa_do ON submissions (incident_lat, incident_lng);
 
 
 -- ############################################################################
--- ## TỆP 13/41: database/nang_cap_v17.sql
+-- ## TỆP 13/44: database/nang_cap_v17.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2178,7 +2184,7 @@ CREATE TABLE IF NOT EXISTS unlock_appeals (
 
 
 -- ############################################################################
--- ## TỆP 14/41: database/nang_cap_v18.sql
+-- ## TỆP 14/44: database/nang_cap_v18.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2285,7 +2291,7 @@ SELECT 'traffic_hotspots', COUNT(*) FROM traffic_hotspots;
 
 
 -- ############################################################################
--- ## TỆP 15/41: database/nang_cap_v19.sql
+-- ## TỆP 15/44: database/nang_cap_v19.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2372,7 +2378,7 @@ SELECT DISTINCT index_name
 
 
 -- ############################################################################
--- ## TỆP 16/41: database/nang_cap_v20.sql
+-- ## TỆP 16/44: database/nang_cap_v20.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2477,7 +2483,7 @@ SELECT COUNT(*) AS khoa_con_tro_ma_ho_so
 
 
 -- ############################################################################
--- ## TỆP 17/41: database/nang_cap_v21.sql
+-- ## TỆP 17/44: database/nang_cap_v21.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2596,7 +2602,7 @@ SELECT COUNT(*) AS thiet_bi_tin_cay FROM blacklists WHERE kind = 'trusted_device
 
 
 -- ############################################################################
--- ## TỆP 18/41: database/nang_cap_v22.sql
+-- ## TỆP 18/44: database/nang_cap_v22.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2688,7 +2694,7 @@ SELECT COUNT(*) AS thiet_bi_tin_cay FROM blacklists WHERE kind = 'trusted_device
 
 
 -- ############################################################################
--- ## TỆP 19/41: database/nang_cap_v23.sql
+-- ## TỆP 19/44: database/nang_cap_v23.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2758,7 +2764,7 @@ SELECT kind, COUNT(*) AS so_dong FROM blacklists GROUP BY kind;
 
 
 -- ############################################################################
--- ## TỆP 20/41: database/nang_cap_v24.sql
+-- ## TỆP 20/44: database/nang_cap_v24.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2843,7 +2849,7 @@ SELECT COUNT(*) AS ho_so_mat_con_nguoi_giao
 
 
 -- ############################################################################
--- ## TỆP 21/41: database/nang_cap_v25.sql
+-- ## TỆP 21/44: database/nang_cap_v25.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2887,7 +2893,7 @@ SHOW TABLES LIKE 'khoa_gui_tam';
 
 
 -- ############################################################################
--- ## TỆP 22/41: database/nang_cap_v26.sql
+-- ## TỆP 22/44: database/nang_cap_v26.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -2985,7 +2991,7 @@ SELECT column_name, column_type, column_default
 
 
 -- ############################################################################
--- ## TỆP 23/41: database/nang_cap_v27.sql
+-- ## TỆP 23/44: database/nang_cap_v27.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3081,7 +3087,7 @@ SELECT r.CONSTRAINT_NAME, r.DELETE_RULE
 
 
 -- ############################################################################
--- ## TỆP 24/41: database/nang_cap_v28.sql
+-- ## TỆP 24/44: database/nang_cap_v28.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3209,7 +3215,7 @@ SELECT TRIGGER_NAME, EVENT_MANIPULATION
 
 
 -- ############################################################################
--- ## TỆP 25/41: database/nang_cap_v29.sql
+-- ## TỆP 25/44: database/nang_cap_v29.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3266,7 +3272,7 @@ SELECT COUNT(*) AS so_bo_sung FROM bo_sung_thong_tin;
 
 
 -- ############################################################################
--- ## TỆP 26/41: database/nang_cap_v30.sql
+-- ## TỆP 26/44: database/nang_cap_v30.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3309,7 +3315,7 @@ SELECT COUNT(*) AS so_canh_bao FROM canh_bao_dot_bien;
 
 
 -- ############################################################################
--- ## TỆP 27/41: database/nang_cap_v31.sql
+-- ## TỆP 27/44: database/nang_cap_v31.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3366,7 +3372,7 @@ SELECT column_name AS cot_moi, column_type AS kieu
 
 
 -- ############################################################################
--- ## TỆP 28/41: database/nang_cap_v32.sql
+-- ## TỆP 28/44: database/nang_cap_v32.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3407,7 +3413,7 @@ SELECT column_name AS cot, column_type AS kieu
 
 
 -- ############################################################################
--- ## TỆP 29/41: database/nang_cap_v33.sql
+-- ## TỆP 29/44: database/nang_cap_v33.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3477,7 +3483,7 @@ SELECT table_name AS bang_moi FROM information_schema.tables
 
 
 -- ############################################################################
--- ## TỆP 30/41: database/nang_cap_v34.sql
+-- ## TỆP 30/44: database/nang_cap_v34.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3536,7 +3542,7 @@ SELECT table_name AS bang_moi FROM information_schema.tables
 
 
 -- ############################################################################
--- ## TỆP 31/41: database/nang_cap_v35.sql
+-- ## TỆP 31/44: database/nang_cap_v35.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3584,7 +3590,7 @@ SELECT table_name AS bang_moi FROM information_schema.tables
 
 
 -- ############################################################################
--- ## TỆP 32/41: database/nang_cap_v36.sql
+-- ## TỆP 32/44: database/nang_cap_v36.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3643,7 +3649,7 @@ SELECT COUNT(*) AS con_dong_rong FROM blacklists WHERE kind = '';
 
 
 -- ############################################################################
--- ## TỆP 33/41: database/nang_cap_v37.sql
+-- ## TỆP 33/44: database/nang_cap_v37.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3678,7 +3684,7 @@ CREATE TABLE IF NOT EXISTS khoa_mo_phong (
 
 
 -- ############################################################################
--- ## TỆP 34/41: database/nang_cap_v38.sql
+-- ## TỆP 34/44: database/nang_cap_v38.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3729,7 +3735,7 @@ CREATE TABLE IF NOT EXISTS dem_gioi_han (
 
 
 -- ############################################################################
--- ## TỆP 35/41: database/nang_cap_v39.sql
+-- ## TỆP 35/44: database/nang_cap_v39.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3761,7 +3767,7 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 
 -- ############################################################################
--- ## TỆP 36/41: database/nang_cap_v40.sql
+-- ## TỆP 36/44: database/nang_cap_v40.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3830,7 +3836,7 @@ DROP TABLE IF EXISTS lan_gui_y_kien;
 
 
 -- ############################################################################
--- ## TỆP 37/41: database/nang_cap_v41.sql
+-- ## TỆP 37/44: database/nang_cap_v41.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3876,7 +3882,7 @@ SELECT COUNT(*) AS bang_dang_ky_thong_bao
 
 
 -- ############################################################################
--- ## TỆP 38/41: database/nang_cap_v42.sql
+-- ## TỆP 38/44: database/nang_cap_v42.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3918,7 +3924,7 @@ SELECT COUNT(*) AS bang_cau_hinh
 
 
 -- ############################################################################
--- ## TỆP 39/41: database/nang_cap_v43.sql
+-- ## TỆP 39/44: database/nang_cap_v43.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -3966,7 +3972,243 @@ SELECT COUNT(*) AS bang_canh_sat_khu_vuc
 
 
 -- ############################################################################
--- ## TỆP 40/41: database/doi_dia_ban_chanh_hiep.sql
+-- ## TỆP 40/44: database/nang_cap_v44.sql
+-- ############################################################################
+USE hop_thu_an_ninh_so;
+
+SET NAMES utf8mb4; -- đọc tệp đúng UTF-8 dù máy cài mặc định latin1 (ND-043)
+-- ============================================================================
+-- NÂNG CẤP V44 — XOÁ VĨNH VIỄN GIỮ GHI CHÚ NỘI BỘ VÀ LỊCH SỬ TRẠNG THÁI (BUG-076)
+-- ============================================================================
+--
+-- ⚠️ CHỌN SẴN database của web trước khi chạy (tệp không tự chọn database).
+--
+-- VÌ SAO: ghi chú nội bộ chỉ ghi thêm (ADR-003, nang_cap_v28.sql) để không ai xoá được điều
+-- mình đã ghi; lịch sử trạng thái là dấu vết ai đã đổi gì. Nay "xoá vĩnh viễn" một hồ sơ trong
+-- thùng rác (lãnh đạo xoá tay, dọn sạch, hay tự dọn sau 7 ngày) chỉ xoá NỘI DUNG và DANH TÍNH
+-- của người gửi; KHUNG hồ sơ (mã tra cứu, lĩnh vực, ngày giờ, người xử lý), ghi chú nội bộ và
+-- lịch sử trạng thái được GIỮ (SEC-DEC-076).
+--
+-- Tệp này làm hai việc:
+--   1. Thêm cột submissions.xoa_han_luc — lúc nội dung hồ sơ bị xoá vĩnh viễn (NULL = chưa).
+--      Máy chủ không xoá vĩnh viễn khi chưa có cột này (báo "chạy nang_cap_v44.sql").
+--   2. Khoá ngoại của ghi_chu_noi_bo và status_history tới submissions: ON DELETE CASCADE ->
+--      ON DELETE RESTRICT. Hồ sơ còn ghi chú hay lịch sử thì kho KHÔNG cho xoá dòng hồ sơ —
+--      kể cả câu DELETE gõ tay. (MySQL không chạy trigger cho dòng bị xoá theo khoá ngoại, nên
+--      với CASCADE, xoá hồ sơ là đi vòng qua trigger chặn xoá ghi chú.)
+--
+-- Các bảng con chứa nội dung / danh tính (tin trao đổi, bổ sung, tệp đính kèm, chữ trích từ
+-- tệp, tệp không nhận, đăng ký thông báo, đếm thử mã PIN) GIỮ CASCADE — máy chủ tự xoá chúng
+-- khi xoá vĩnh viễn; xem docs/adr/003 mục "Xoá vĩnh viễn".
+--
+-- Sau tệp này, tệp xoá dữ liệu hàng loạt phải xoá lịch sử trạng thái trước hồ sơ
+-- (xoa_ho_so_mau.sql, thiet_lap_chanh_hiep.sql đã làm vậy). Hồ sơ đã có ghi chú nội bộ thì
+-- không tệp nào xoá được dòng hồ sơ đó — đúng ý đồ.
+--
+-- CHẠY TRƯỚC khi cập nhật mã máy chủ, hoặc ngay sau — chưa chạy thì máy chủ mới từ chối xoá
+-- vĩnh viễn (tin vẫn nằm trong thùng rác, không mất gì). Chạy được trên kho đang có dữ liệu,
+-- chạy lại nhiều lần không lỗi, không đổi thêm gì.
+-- QUYỀN: ALTER, REFERENCES — chạy bằng tài khoản quản trị CSDL.
+-- ============================================================================
+
+
+-- 1. Cột đánh dấu hồ sơ đã xoá vĩnh viễn nội dung
+SET @sql = (
+  SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE submissions ADD COLUMN xoa_han_luc DATETIME NULL DEFAULT NULL COMMENT ''Lúc xoá vĩnh viễn nội dung + danh tính; khung, ghi chú, lịch sử giữ lại (BUG-076)''',
+    'SELECT ''cột xoa_han_luc đã có, bỏ qua'' AS ghi_chu')
+  FROM information_schema.columns
+  WHERE table_schema = DATABASE() AND table_name = 'submissions' AND column_name = 'xoa_han_luc'
+);
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+
+-- 2. ghi_chu_noi_bo: gỡ khoá ngoại không phải RESTRICT (tên tra theo cột), thêm khoá RESTRICT
+SET @fk = (
+  SELECT k.CONSTRAINT_NAME
+    FROM information_schema.KEY_COLUMN_USAGE k
+    JOIN information_schema.REFERENTIAL_CONSTRAINTS r
+      ON r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+   WHERE k.TABLE_SCHEMA = DATABASE() AND k.TABLE_NAME = 'ghi_chu_noi_bo'
+     AND k.COLUMN_NAME = 'submission_id' AND k.REFERENCED_TABLE_NAME = 'submissions'
+     AND r.DELETE_RULE <> 'RESTRICT'
+   LIMIT 1
+);
+SET @sql = IF(@fk IS NULL,
+  'SELECT ''ghi_chu_noi_bo: khoa ngoai toi submissions da la RESTRICT (hoac chua co)'' AS ghi_chu',
+  CONCAT('ALTER TABLE ghi_chu_noi_bo DROP FOREIGN KEY `', @fk, '`'));
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @sql = (
+  SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE ghi_chu_noi_bo ADD CONSTRAINT fk_ghi_chu_ho_so FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE RESTRICT ON UPDATE RESTRICT',
+    'SELECT ''ghi_chu_noi_bo: khoa ngoai RESTRICT da co'' AS ghi_chu')
+  FROM information_schema.KEY_COLUMN_USAGE
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ghi_chu_noi_bo'
+    AND COLUMN_NAME = 'submission_id' AND REFERENCED_TABLE_NAME = 'submissions'
+);
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+
+-- 3. status_history: như trên (khoá cũ do MySQL tự đặt tên, ví dụ status_history_ibfk_1)
+SET @fk = (
+  SELECT k.CONSTRAINT_NAME
+    FROM information_schema.KEY_COLUMN_USAGE k
+    JOIN information_schema.REFERENTIAL_CONSTRAINTS r
+      ON r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+   WHERE k.TABLE_SCHEMA = DATABASE() AND k.TABLE_NAME = 'status_history'
+     AND k.COLUMN_NAME = 'submission_id' AND k.REFERENCED_TABLE_NAME = 'submissions'
+     AND r.DELETE_RULE <> 'RESTRICT'
+   LIMIT 1
+);
+SET @sql = IF(@fk IS NULL,
+  'SELECT ''status_history: khoa ngoai toi submissions da la RESTRICT (hoac chua co)'' AS ghi_chu',
+  CONCAT('ALTER TABLE status_history DROP FOREIGN KEY `', @fk, '`'));
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @sql = (
+  SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE status_history ADD CONSTRAINT fk_lich_su_ho_so FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE RESTRICT ON UPDATE RESTRICT',
+    'SELECT ''status_history: khoa ngoai RESTRICT da co'' AS ghi_chu')
+  FROM information_schema.KEY_COLUMN_USAGE
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'status_history'
+    AND COLUMN_NAME = 'submission_id' AND REFERENCED_TABLE_NAME = 'submissions'
+);
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+
+-- 4. Kiểm: hai dòng RESTRICT, và cột xoa_han_luc = 1
+SELECT TABLE_NAME AS bang, CONSTRAINT_NAME AS khoa, DELETE_RULE AS khi_xoa_ho_so
+  FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'submissions'
+   AND TABLE_NAME IN ('ghi_chu_noi_bo', 'status_history');
+
+SELECT COUNT(*) AS cot_xoa_han_luc
+  FROM information_schema.columns
+ WHERE table_schema = DATABASE() AND table_name = 'submissions' AND column_name = 'xoa_han_luc';
+
+
+-- ############################################################################
+-- ## TỆP 41/44: database/nang_cap_v45.sql
+-- ############################################################################
+USE hop_thu_an_ninh_so;
+
+SET NAMES utf8mb4; -- đọc tệp đúng UTF-8 dù máy cài mặc định latin1 (ND-043)
+-- ============================================================================
+-- NÂNG CẤP V45 — MỐC THU HỒI PHIÊN KHÔNG PHỤ THUỘC MÚI GIỜ (BUG-077)
+-- ============================================================================
+--
+-- ⚠️ CHỌN SẴN database của web trước khi chạy (tệp không tự chọn database).
+--
+-- VÌ SAO: staff.sessions_valid_from (v9) là cột DATETIME — lưu đúng con số giờ người
+-- đặt mốc gõ (hoặc NOW() của PHIÊN họ), không kèm múi giờ. Máy chủ đọc cột theo múi giờ
+-- phiên của nó. Người vận hành mở công cụ quản trị đặt phiên UTC-7 mà máy chủ chạy UTC
+-- thì mốc bị hiểu lùi 7 giờ: mọi phiên cấp trong 7 giờ đó vẫn sống — đặt mốc mà không có
+-- gì xảy ra. Chiều ngược (phiên UTC+7) thì mốc bị hiểu thành 7 giờ sau, cán bộ đó không
+-- đăng nhập được cả buổi.
+--
+-- Đổi sang TIMESTAMP: MySQL lưu thời điểm tuyệt đối (UTC) và tự đổi theo múi giờ của
+-- TỪNG phiên lúc ghi và lúc đọc. NOW() từ phiên nào cũng ra đúng một thời điểm.
+--
+-- Giá trị đang có (thường là NULL) được đổi theo múi giờ của phiên chạy tệp này — chạy
+-- bằng phiên mặc định của kho, như máy chủ ứng dụng.
+-- TIMESTAMP chỉ tới năm 2038: mốc thu hồi là thời điểm hiện tại, không ảnh hưởng.
+--
+-- Chạy trước hay sau khi cập nhật mã đều được; chưa chạy thì mốc vẫn có hiệu lực khi
+-- người đặt mốc dùng phiên cùng múi giờ với máy chủ (HUONG-DAN-TRIEN-KHAI.md mục C5).
+-- Chạy lại nhiều lần không sao (đã là TIMESTAMP thì bỏ qua).
+-- QUYỀN: cần quyền ALTER — chạy bằng tài khoản quản trị CSDL.
+-- ============================================================================
+
+SET @kieu := (SELECT DATA_TYPE FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='staff'
+                AND COLUMN_NAME='sessions_valid_from');
+SET @sql := CASE
+  WHEN @kieu IS NULL THEN 'SELECT ''THIEU cot sessions_valid_from - chay nang_cap_v9.sql truoc'' AS loi'
+  WHEN @kieu = 'timestamp' THEN 'SELECT ''Cot sessions_valid_from da la TIMESTAMP'' AS ghi_chu'
+  ELSE 'ALTER TABLE staff MODIFY COLUMN sessions_valid_from TIMESTAMP NULL DEFAULT NULL'
+END;
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+-- Kiểm: phải in ra timestamp
+SELECT DATA_TYPE AS kieu_moc_thu_hoi_phien
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='staff' AND COLUMN_NAME='sessions_valid_from';
+
+
+-- ############################################################################
+-- ## TỆP 42/44: database/nang_cap_v46.sql
+-- ############################################################################
+USE hop_thu_an_ninh_so;
+
+SET NAMES utf8mb4; -- đọc tệp đúng UTF-8 dù máy cài mặc định latin1 (ND-043)
+-- ============================================================================
+-- NÂNG CẤP V46 — HỌ TOKEN CHO PHIÊN ĐĂNG NHẬP CÁN BỘ (BUG-081)
+-- ============================================================================
+--
+-- ⚠️ CHỌN SẴN database của web trước khi chạy (tệp không tự chọn database).
+-- ⚠️ CHẠY TỆP NÀY TRƯỚC KHI CẬP NHẬT MÃ MÁY CHỦ. Mã mới đọc/ghi ba cột dưới đây; thiếu cột
+--    thì đăng nhập, làm mới phiên, đăng xuất đều báo lỗi máy chủ (từ chối, không chạy chế độ
+--    yếu — luật 1) cho tới khi chạy tệp này.
+--
+-- VÌ SAO: mỗi lần làm mới phiên, refresh token được xoay vòng (token cũ thu hồi, cấp token
+-- mới). Bảng không ghi token nào sinh ra từ token nào, nên đăng xuất chỉ thu hồi được đúng
+-- token trình duyệt đang cầm. Ba cột mới:
+--   ho_token       mã họ: mọi token sinh ra từ CÙNG MỘT lần đăng nhập (qua các lần xoay
+--                  vòng) mang cùng mã. Đăng xuất thu hồi cả họ; họ khác (thiết bị khác của
+--                  cùng cán bộ) không bị đụng.
+--   xoay_luc       thời điểm token bị xoay vòng (NULL: chưa bị xoay).
+--   ho_da_thu_hoi  cả họ đã bị thu hồi (đăng xuất, hoặc phát hiện dùng lại token cũ) — để
+--                  một lượt làm mới đang chạy dở không ghi thêm token sống vào họ đã chết.
+--
+-- TOKEN ĐANG CÓ LÚC NÂNG CẤP: bảng cũ không lưu token nào sinh ra từ token nào, nên KHÔNG
+-- dựng lại được chuỗi xoay vòng của từng lần đăng nhập. Mọi token có sẵn của MỘT cán bộ
+-- được gộp thành MỘT họ (mã họ suy từ staff_id). Chọn vậy vì an toàn hơn: nếu bản sao
+-- cookie đã bị lấy và xoay vòng TRƯỚC khi nâng cấp, lần đăng xuất (hay lần dùng lại token
+-- cũ) đầu tiên của cán bộ đó sau nâng cấp vẫn thu hồi được token của kẻ gian. Đánh đổi:
+-- lần đó cũng đăng xuất các thiết bị khác của cán bộ đó đang dùng phiên có từ trước nâng
+-- cấp — mỗi cán bộ chịu nhiều nhất một lần, cán bộ đăng nhập lại là xong. Phiên đăng nhập
+-- sau nâng cấp mỗi lần một họ riêng. Máy chủ cũng tự gán đúng mã họ này cho token mà mã
+-- cũ còn ghi vào (khi tệp này chạy trước lúc cập nhật mã).
+--
+-- Chạy lại nhiều lần không sao (cột đã có thì bỏ qua; chỉ gán họ cho dòng chưa có họ).
+-- QUYỀN: cần quyền ALTER — chạy bằng tài khoản quản trị CSDL.
+-- ============================================================================
+
+SET @co := (SELECT COUNT(*) FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='refresh_tokens' AND COLUMN_NAME='ho_token');
+SET @sql := IF(@co = 0,
+  'ALTER TABLE refresh_tokens ADD COLUMN ho_token CHAR(64) NULL COMMENT ''Ma ho token: moi token cua cung mot lan dang nhap (BUG-081)'', ADD INDEX idx_ho_token (ho_token)',
+  'SELECT ''Cot ho_token da co'' AS ghi_chu');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @co := (SELECT COUNT(*) FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='refresh_tokens' AND COLUMN_NAME='xoay_luc');
+SET @sql := IF(@co = 0,
+  'ALTER TABLE refresh_tokens ADD COLUMN xoay_luc TIMESTAMP NULL DEFAULT NULL COMMENT ''Luc token bi xoay vong (BUG-081)''',
+  'SELECT ''Cot xoay_luc da co'' AS ghi_chu');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @co := (SELECT COUNT(*) FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='refresh_tokens' AND COLUMN_NAME='ho_da_thu_hoi');
+SET @sql := IF(@co = 0,
+  'ALTER TABLE refresh_tokens ADD COLUMN ho_da_thu_hoi BOOLEAN NOT NULL DEFAULT FALSE COMMENT ''Ca ho token da bi thu hoi (BUG-081)''',
+  'SELECT ''Cot ho_da_thu_hoi da co'' AS ghi_chu');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+-- Token có sẵn: một họ cho mỗi cán bộ (xem giải thích ở đầu tệp). Công thức phải khớp
+-- hoTruocV46() trong server/src/routes/auth.js.
+UPDATE refresh_tokens SET ho_token = SHA2(CONCAT('ho-truoc-v46:', staff_id), 256) WHERE ho_token IS NULL;
+
+-- Kiểm: phải in ra 3 cột, và 0 dòng chưa có họ
+SELECT COLUMN_NAME AS cot_moi FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='refresh_tokens'
+   AND COLUMN_NAME IN ('ho_token', 'xoay_luc', 'ho_da_thu_hoi');
+SELECT COUNT(*) AS dong_chua_co_ho FROM refresh_tokens WHERE ho_token IS NULL;
+
+
+-- ############################################################################
+-- ## TỆP 43/44: database/doi_dia_ban_chanh_hiep.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -4067,7 +4309,7 @@ SELECT COUNT(*) AS tin_con_hien FROM news WHERE is_published = 1;
 
 
 -- ############################################################################
--- ## TỆP 41/41: database/xoa_ho_so_mau.sql
+-- ## TỆP 44/44: database/xoa_ho_so_mau.sql
 -- ############################################################################
 USE hop_thu_an_ninh_so;
 
@@ -4082,18 +4324,80 @@ SET NAMES utf8mb4; -- đọc tệp đúng UTF-8 dù máy cài mặc định lati
 --
 -- CHỐT: chỉ xoá hồ sơ mang ĐÚNG mã mẫu VÀ tên giả chữ thường. Hồ sơ thật luôn có
 -- danh tính mã hoá ("enc:...") hoặc ẩn danh (NULL) — không bao giờ khớp, kể cả khi
--- trùng mã. Bảng con (lịch sử, ảnh, tin trao đổi, ghi chú...) tự xoá theo khoá ngoại
--- ON DELETE CASCADE. Nhật ký cán bộ không gắn khoá ngoại nên không bị đụng.
+-- trùng mã. Lịch sử trạng thái xoá trước (khoá ngoại RESTRICT từ nang_cap_v44.sql, BUG-076);
+-- ảnh, tin trao đổi... tự xoá theo khoá ngoại ON DELETE CASCADE. Hồ sơ mẫu mà ai đó đã ghi
+-- chú nội bộ thì KHÔNG xoá được (ghi chú chỉ ghi thêm) — tệp để nguyên CẢ hồ sơ đó (lịch sử
+-- lẫn dòng hồ sơ), vẫn xoá các hồ sơ mẫu khác. Nhật ký cán bộ không gắn khoá ngoại nên không bị đụng.
+--
+-- HAI CÂU DELETE PHẢI GIỮ ĐÚNG CÙNG MỘT ĐIỀU KIỆN (BUG-080). Một câu DELETE là nguyên tử: chỉ
+-- một hồ sơ có ghi chú lọt vào câu xoá hồ sơ là cả câu hỏng 1451, không hồ sơ mẫu nào bị xoá —
+-- trong khi câu xoá lịch sử chạy trước đã xoá lịch sử của các hồ sơ mẫu khác. Vì cùng lẽ đó,
+-- hai câu chạy trong MỘT giao dịch và khoá các hồ sơ mẫu trước (FOR UPDATE): cán bộ ghi chú hay
+-- đổi trạng thái hồ sơ mẫu đúng lúc tệp đang chạy thì phải chờ tới COMMIT, không chen vào giữa
+-- hai câu được. Lỗi giữa chừng (vd. chờ khoá quá hạn 1205 ở câu xoá hồ sơ khi câu xoá lịch sử
+-- đã chạy): tệp KHÔNG dựa vào việc mysql thoát ở lỗi — chạy bằng `--force`, `source` hay HeidiSQL
+-- thì tệp vẫn đi tiếp. Cuối tệp tự kiểm: còn sót hồ sơ mẫu không ghi chú (câu nào đó hỏng) hay
+-- không kiểm được thì ROLLBACK cả giao dịch, lịch sử về nguyên trạng; chỉ COMMIT khi xoá đủ.
+-- Lỗi huỷ CẢ giao dịch (deadlock 1213) thì câu sau không được chạy autocommit: tệp đặt
+-- autocommit = 0 nên câu sau tự vào giao dịch mới, vẫn bị ROLLBACK cuối tệp huỷ; và hai câu xoá
+-- chỉ chạy khi câu khoá thành công TRONG giao dịch (@khoa_ok) — thiếu khoá thì không chạm gì.
+-- `source` trong cửa sổ mysql mà mất kết nối thì mysql tự nối lại và chạy lại câu đang dở trên
+-- PHIÊN MỚI (autocommit bật, biến @ trống): câu khoá chạy lại ở đó không bật @khoa_ok, và mỗi câu
+-- xoá cũng tự kiểm @@autocommit = 0.
+-- Thấy ket_qua báo đã huỷ thì chạy lại sau ít phút.
 --
 -- Sao lưu (mysqldump) trước khi chạy trên CSDL đang dùng.
 -- ============================================================================
 
+SET @so_ho_so_mau_da_xoa = NULL, @con_sot = NULL, @chot = NULL, @khoa_ok = NULL;  -- không mang giá trị lần chạy trước
+
+SET autocommit = 0;
+START TRANSACTION;
+
+SELECT COUNT(*), IF(@@autocommit = 0, 1, NULL) INTO @so_ho_so_mau_da_khoa, @khoa_ok FROM submissions
+ WHERE tracking_code IN ('DEMO01', 'DEMO02', 'DEMO03', 'DEMO04')
+   AND sender_name LIKE '% Demo'
+   AND sender_name NOT LIKE 'enc:%'
+   FOR UPDATE;
+
+DELETE h FROM status_history h
+  JOIN submissions s ON s.id = h.submission_id
+ WHERE s.tracking_code IN ('DEMO01', 'DEMO02', 'DEMO03', 'DEMO04')
+   AND s.sender_name LIKE '% Demo'
+   AND s.sender_name NOT LIKE 'enc:%'
+   AND NOT EXISTS (SELECT 1 FROM ghi_chu_noi_bo g WHERE g.submission_id = s.id)
+   AND @khoa_ok = 1 AND @@autocommit = 0;
+
 DELETE FROM submissions
  WHERE tracking_code IN ('DEMO01', 'DEMO02', 'DEMO03', 'DEMO04')
    AND sender_name LIKE '% Demo'
-   AND sender_name NOT LIKE 'enc:%';
+   AND sender_name NOT LIKE 'enc:%'
+   AND NOT EXISTS (SELECT 1 FROM ghi_chu_noi_bo g WHERE g.submission_id = submissions.id)
+   AND @khoa_ok = 1 AND @@autocommit = 0;
 
-SELECT ROW_COUNT() AS so_ho_so_mau_da_xoa;
+SELECT ROW_COUNT() INTO @so_ho_so_mau_da_xoa;
+
+-- Hồ sơ mẫu không ghi chú mà còn sót = có câu xoá hỏng giữa chừng. NULL (câu kiểm hỏng) cũng huỷ.
+SELECT COUNT(*) INTO @con_sot FROM submissions
+ WHERE tracking_code IN ('DEMO01', 'DEMO02', 'DEMO03', 'DEMO04')
+   AND sender_name LIKE '% Demo'
+   AND sender_name NOT LIKE 'enc:%'
+   AND NOT EXISTS (SELECT 1 FROM ghi_chu_noi_bo g WHERE g.submission_id = submissions.id);
+
+SET @chot = IF(@con_sot = 0 AND @khoa_ok = 1 AND @so_ho_so_mau_da_xoa >= 0, 'COMMIT', 'ROLLBACK');
+SET @chot = COALESCE(@chot, 'ROLLBACK');
+PREPARE chot_giao_dich FROM @chot;
+EXECUTE chot_giao_dich;
+DEALLOCATE PREPARE chot_giao_dich;
+ROLLBACK;            -- đã chốt thì không còn gì; chốt hụt thì huỷ — không để câu dưới ngầm COMMIT
+SET autocommit = 1;
+
+-- @chot rỗng = câu này chạy trên phiên mới (mysql tự nối lại sau khi mất kết nối): không biết đã
+-- chốt hay chưa, nên không báo con số nào. Chạy lại tệp là biết (chạy lại không đổi gì thêm).
+SELECT CASE @chot WHEN 'COMMIT' THEN @so_ho_so_mau_da_xoa WHEN 'ROLLBACK' THEN 0 END AS so_ho_so_mau_da_xoa,
+       CASE @chot WHEN 'COMMIT' THEN 'xong'
+                  WHEN 'ROLLBACK' THEN 'LOI GIUA CHUNG - DA HUY, KHONG XOA GI - chay lai sau it phut'
+                  ELSE 'MAT KET NOI - KHONG RO DA XOA CHUA - chay lai tep de biet' END AS ket_qua;
 
 
 -- ############################################################################
