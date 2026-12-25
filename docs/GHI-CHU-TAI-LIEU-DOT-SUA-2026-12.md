@@ -7,7 +7,12 @@
 
 ## 1. Các PR của đợt sửa
 
-Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một phiên RETEST độc lập.
+**Ngày 25/12 cả 19 PR đã được gộp vào `master` (`040c596`).** Mọi bản vá đã qua một phiên RETEST độc lập.
+Ba commit sửa do gộp (không đổi mã chạy): `393d9b1` thêm dòng trống ở mục C4; `3ecc95c` test BUG-066 gửi thêm lời đồng ý
+hiện tên (chốt của BUG-064); `040c596` bảng `staff` giả của test BUG-068 thêm cột `sessions_valid_from` (BUG-077 đọc cột này).
+Kiểm sau gộp: `npm test` toàn bộ đạt, `npm run build` đạt, ba biến thể máy chủ chạy trên kho cài tới v46.
+Tệp cài mới tới v46 và tệp nâng cấp v44–v46 chạy một lượt: nhánh `claude/cai-moi-csdl-va-tao-tai-khoan`.
+Bảng dưới giữ lại để tra thứ tự triển khai từng phần.
 
 | PR | Mã | Gộp sau | Ghi chú |
 |---|---|---|---|
@@ -34,8 +39,8 @@ Lúc ghi tệp này chưa PR nào được gộp. Mọi bản vá đã qua một
 - Mọi PR cùng thêm dòng vào cuối bảng `docs/TIEN-DO.md`, và nhiều PR cùng thêm mục vào cuối `docs/NO-KY-THUAT.md`, nên PR
   gộp sau sẽ xung đột ở hai tệp đó: giữ mọi dòng, xếp theo mã phiên / số ND. Ngoài hai tệp đó, gộp nháp từng cặp nhánh đều
   tự gộp được.
-- Gộp xong: chạy lại toàn bộ test, chạy `git check-ignore -v buglogs/BUG-LOG.md` (luật 11), rồi thêm một mục cho đợt này
-  vào `docs/CHANGELOG-BAO-MAT.md`.
+- Đã gộp, đã chạy lại toàn bộ test và `git check-ignore -v buglogs/BUG-LOG.md` (luật 11). **Còn làm:** thêm một mục cho đợt
+  này vào `docs/CHANGELOG-BAO-MAT.md` (BUG-084, BUG-085, BUG-086 còn mở: chỉ nhắc mã).
 
 ## 2. Tài liệu cần làm sau khi gộp
 
