@@ -807,6 +807,21 @@ Trưởng / Phó vào **Trang cán bộ → Cảnh sát khu vực**:
 - CSKV chuyển công tác: nhập người mới đè lên, hoặc bấm **Bỏ** nếu chưa có người thay.
 - Chạy lại `database/thiet_lap_chanh_hiep.sql` (xoá sạch địa bàn) thì danh bạ mất theo, phải nhập lại.
 
+### B9g. Xoá vĩnh viễn giữ ghi chú nội bộ (BUG-076)
+
+Chạy `nang_cap_v44.sql` bằng tài khoản quản trị CSDL (cần quyền ALTER, REFERENCES). Tệp chạy được
+trên kho đang có dữ liệu và chạy lại không lỗi; hai dòng kiểm cuối tệp phải ra `RESTRICT` cho
+`ghi_chu_noi_bo` và `status_history`, và `cot_xoa_han_luc = 1`.
+
+Từ bản này, "Xoá vĩnh viễn", "Dọn sạch thùng rác" và lượt tự dọn sau 7 ngày chỉ xoá nội dung và
+danh tính người gửi; khung hồ sơ (mã tra cứu, lĩnh vực, ngày giờ), ghi chú nội bộ và lịch sử xử lý
+được giữ, xem lại được ở trang chi tiết hồ sơ theo đúng phạm vi xem như trước. Tin tố giác trong
+thùng rác không tự xoá — chờ lãnh đạo khôi phục hoặc xoá tay. Chưa chạy v44 thì máy chủ từ chối
+xoá vĩnh viễn (báo rõ tên tệp), tin ở lại thùng rác.
+
+Tệp xoá dữ liệu hàng loạt (`xoa_ho_so_mau.sql`, `thiet_lap_chanh_hiep.sql`) xoá lịch sử trạng thái
+trước hồ sơ; hồ sơ đã có ghi chú nội bộ thì không tệp nào xoá được dòng hồ sơ đó (lỗi 1451) — đúng ý đồ.
+
 ### B10. Cập nhật mã nguồn về sau
 
 Mỗi khi có bản mới trên `master`:

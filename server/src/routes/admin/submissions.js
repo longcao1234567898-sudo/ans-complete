@@ -913,19 +913,37 @@ router.post('/:id/mark-spam', async (req, res) => {
   try {
     const phamVi = await dieuKienXem(req.staff, '');   // BUG-009
     const [rows] = await pool.query(
-      `SELECT id, status, is_anonymous, device_id, is_spam, reviewed_by FROM submissions WHERE id = ? AND deleted_at IS NULL AND ${phamVi.sql}`,
+      `SELECT id, status, is_anonymous, device_id, is_spam, reviewed_by, tracking_code, category_id FROM submissions WHERE id = ? AND deleted_at IS NULL AND ${phamVi.sql}`,
       [id, ...phamVi.params]
     );
     if (rows.length === 0) {
       return res.status(404).json({ error: 'Không tìm thấy hồ sơ, hoặc hồ sơ đã ở trong thùng rác.' });
     }
     const don = rows[0];
+    /* Lĩnh vực của hồ sơ — cho nhật ký và cờ giữ bên dưới (BUG-076) */
+    const [nhomRows] = don.category_id == null ? [[]]
+      : await pool.query('SELECT code FROM categories WHERE id = ?', [don.category_id]);
+    don.nhom = nhomRows?.[0]?.code ?? null;
+    /* Tin TỐ GIÁC bị đánh rác (ở bảng xử lý hay hàng sàng lọc — cùng nút này) không tự
+       xoá sau 7 ngày: chờ lãnh đạo khôi phục hoặc xoá tay, như tin giả ở sàng lọc (ADR-003,
+       BUG-076). Bộ tự dọn còn xét lại lĩnh vực lúc dọn (routes/admin/trash.js). */
+    const giuChoLanhDao = don.nhom === 'to_giac' && await coCotSangLoc();
     /* Khoá, dọn và đếm tái phạm đều CHỈ trong loại của đơn này (BUG-015) */
     const anDanh = laDonAnDanh(don.is_anonymous);
 
     /* ĐƠN NÀY CÓ ĐƯỢC GÂY KHOÁ KHÔNG (BUG-015) — hỏi TRƯỚC khi ghi lịch sử lần
        này. Đọc từ dữ liệu của đơn, không từ status; xem xetDonGayKhoa. */
     const { gayKhoa, khongTinhTaiPham } = await xetDonGayKhoa(pool, don);
+
+    /* Nhật ký ghi TRƯỚC mọi thay đổi và KHÔNG nuốt lỗi (BUG-076): đánh rác mở đường xoá
+       vĩnh viễn — sau đó mã tra cứu và lĩnh vực là thứ để đối chiếu hồ sơ với người dân,
+       hồ sơ giấy. Ghi không được thì không đánh rác. Ghi SAU xetDonGayKhoa: hàm đó đọc dòng
+       mark_spam cũ để biết đơn đã từng bị đánh rác chưa — dòng của lần này không được tính. */
+    await ghiNhatKyTruoc(pool, req, {
+      hanhDong: 'mark_spam', loaiDoiTuong: 'submission', doiTuongId: id,
+      chiTiet: { maTraCuu: don.tracking_code, nhom: don.nhom ?? null, ...(giuChoLanhDao ? { giuChoLanhDao: true } : {}) },
+    });
+    if (giuChoLanhDao) await pool.query('UPDATE submissions SET giu_cho_lanh_dao = 1 WHERE id = ?', [id]);
 
     /* Đơn chặn ngầm: dòng lịch sử mang GHI_CHU_KHONG_TINH_TAI_PHAM là dấu để
        xetKhoaTaiPham KHÔNG đếm đơn này về sau (lý do cán bộ gõ vẫn lưu ở
@@ -988,12 +1006,6 @@ router.post('/:id/mark-spam', async (req, res) => {
     /* Hồ sơ không có mã máy: KHÔNG khoá gì, kể cả theo IP (BUG-016, SEC-DEC-008
        G1) — khoá IP chặn ngầm cả vùng thuê bao dùng chung địa chỉ. Phản hồi báo
        đúng sự thật cho cán bộ, không hứa một cú khoá không xảy ra. */
-
-    await pool.query(
-      `INSERT INTO staff_activity_logs (staff_id, action, target_id, ip_address)
-       VALUES (?, 'mark_spam', ?, ?)`,
-      [req.staff?.id || null, id, layIpThat(req)]
-    ).catch(() => {});
 
     res.json({
       ok: true,

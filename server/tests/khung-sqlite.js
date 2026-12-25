@@ -68,6 +68,7 @@ const LUOC_DO = [
      message TEXT, read_by_staff INT DEFAULT 0, created_at TEXT DEFAULT (NOW()))`,
   `CREATE TABLE submissions (
      id INTEGER PRIMARY KEY, tracking_code TEXT, original_content TEXT, ai_processed_content TEXT,
+     ai_keywords TEXT, ai_confidence REAL,
      category_id INT, ai_suggested_category_id INT, status TEXT, urgency TEXT DEFAULT 'normal',
      is_anonymous INT DEFAULT 0, is_flagged INT DEFAULT 0, flag_reason TEXT, is_verified_otp INT,
      sender_name TEXT, sender_phone TEXT, sender_phone_hash TEXT, sender_email TEXT,
@@ -81,7 +82,8 @@ const LUOC_DO = [
      to_giac_mat INT NOT NULL DEFAULT 0, ngoai_tham_quyen INT NOT NULL DEFAULT 0,
      chua_xac_minh_luc TEXT, sang_loc_boi INT, sang_loc_luc TEXT, giu_cho_lanh_dao INT NOT NULL DEFAULT 0,
      sdt_xac_minh INT DEFAULT NULL,
-     lan_gui_bam TEXT UNIQUE, lan_gui_dau TEXT, lan_gui_xong INT)`,
+     lan_gui_bam TEXT UNIQUE, lan_gui_dau TEXT, lan_gui_xong INT,
+     xoa_han_luc TEXT)`,   /* nang_cap_v44.sql (BUG-076) */
   `CREATE TABLE ghi_chu_noi_bo (id INTEGER PRIMARY KEY, submission_id INT NOT NULL, staff_id INT NOT NULL,
      noi_dung TEXT NOT NULL, created_at TEXT DEFAULT (NOW()))`,
   `CREATE TABLE submission_images (id INTEGER PRIMARY KEY, submission_id INT, image_url TEXT, cloudinary_id TEXT, storage TEXT,

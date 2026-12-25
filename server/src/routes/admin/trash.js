@@ -3,7 +3,8 @@
  *
  * VÌ SAO CẦN: cán bộ lỡ tay bấm nhầm là mất luôn tin báo của bà con.
  * Tin vào thùng rác được GIỮ 7 NGÀY, trong thời gian đó khôi phục lại được.
- * Quá 7 ngày hệ thống tự xoá vĩnh viễn (đỡ phình database).
+ * Quá 7 ngày hệ thống tự xoá vĩnh viễn NỘI DUNG + DANH TÍNH (đỡ phình database);
+ * khung hồ sơ, ghi chú nội bộ, lịch sử trạng thái giữ lại (BUG-076, SEC-DEC-076).
  *
  * Route nằm sau requireAuth -> chỉ cán bộ đăng nhập mới gọi được.
  */
@@ -15,6 +16,9 @@ import { dieuKienXem } from '../../lib/pham-vi-ho-so.js';
 import { laLanhDao } from '../../lib/vai-tro.js';
 import { coCotSangLoc } from '../../lib/sang-loc.js';
 import { soNgayVNSql } from '../../lib/gio-vn.js';
+import {
+  coCotXoaHan, xoaVinhVienGiuDauVet, donConCuaKhung, LOI_THIEU_V44,
+} from '../../lib/xoa-vinh-vien.js';
 
 const router = Router();
 
@@ -30,40 +34,65 @@ const GIU_NGAY = 7; // số ngày giữ trong thùng rác trước khi xoá hẳ
 /**
  * Tự dọn tin quá hạn giữ. Gọi mỗi lần cán bộ mở thùng rác —
  * đơn giản hơn dựng cron job, mà vẫn bảo đảm dữ liệu không tồn mãi.
+ *
+ * BUG-076: "dọn" là xoá NỘI DUNG + DANH TÍNH, giữ khung, ghi chú nội bộ, lịch sử
+ * (lib/xoa-vinh-vien.js). Mỗi hồ sơ một dòng nhật ký, ghi TRƯỚC — ghi không được thì
+ * hồ sơ đó không bị dọn (ADR-003). Người mở thùng rác là người kích hoạt nên đứng tên
+ * dòng nhật ký; người đưa tin vào thùng rác ghi ở chi tiết.
+ *
+ * Tin TỐ GIÁC không bao giờ tự dọn, dù vào thùng rác bằng nút nào (Tin rác ở bảng xử lý,
+ * ở hàng sàng lọc, ở hàng kiểm duyệt ẩn danh, Tin giả) hay từ trước bản vá: chờ lãnh đạo
+ * khôi phục hoặc xoá tay (ADR-003 — một lần bấm không được làm mất tố giác thật). Xét
+ * theo lĩnh vực LÚC DỌN, không chỉ theo cờ giu_cho_lanh_dao đặt lúc bấm.
  */
-async function donRacQuaHan() {
+async function donRacQuaHan(req) {
+  let soDaDon = 0;
   try {
-    /* Tin tố giác bị sàng lọc đánh "Tin giả" (giu_cho_lanh_dao = 1) KHÔNG tự
-       xoá: giữ tới khi lãnh đạo khôi phục hoặc xoá tay (ADR-003 việc 14) —
-       một lần bấm không được làm mất một tố giác thật. */
-    const [r] = (await coCotSangLoc())
-      ? await pool.query(
-        `DELETE FROM submissions
-         WHERE deleted_at IS NOT NULL
-           AND deleted_at < NOW() - INTERVAL ? DAY
-           AND giu_cho_lanh_dao = 0`,
-        [GIU_NGAY]
-      )
-      : await pool.query(
-        `DELETE FROM submissions
-         WHERE deleted_at IS NOT NULL
-           AND deleted_at < NOW() - INTERVAL ? DAY`,
-        [GIU_NGAY]
-      );
-    if (r.affectedRows > 0) {
-      console.log(`🗑️  Đã tự xoá vĩnh viễn ${r.affectedRows} tin quá ${GIU_NGAY} ngày trong thùng rác`);
+    if (!(await coCotXoaHan(pool))) {
+      console.warn(`🗑️  Chưa tự dọn thùng rác: ${LOI_THIEU_V44}`);
+      return 0;
     }
-    return r.affectedRows;
+    await donConCuaKhung(pool);
+    const [ds] = await pool.query(
+      `SELECT s.id, s.tracking_code, s.deleted_by, s.deleted_at, c.code AS nhom
+         FROM submissions s
+         LEFT JOIN categories c ON c.id = s.category_id
+        WHERE s.deleted_at IS NOT NULL
+          AND s.xoa_han_luc IS NULL
+          AND s.deleted_at < NOW() - INTERVAL ? DAY
+          AND s.giu_cho_lanh_dao = 0
+          AND COALESCE(c.code, '') <> 'to_giac'
+        ORDER BY s.deleted_at
+        LIMIT 200`,
+      [GIU_NGAY]
+    );
+    for (const hs of ds) {
+      try {
+        await ghiNhatKyTruoc(pool, req, {
+          hanhDong: 'trash_auto_purge', loaiDoiTuong: 'submission', doiTuongId: Number(hs.id),
+          chiTiet: { maTraCuu: hs.tracking_code, nhom: hs.nhom ?? null, nguoiDanhRac: hs.deleted_by ?? null },
+        });
+      } catch (e) {
+        console.warn(`Không ghi được nhật ký tự dọn hồ sơ #${hs.id} — KHÔNG dọn hồ sơ này:`, e.message);
+        continue;
+      }
+      if (await xoaVinhVienGiuDauVet(pool, Number(hs.id))) soDaDon += 1;
+    }
+    if (soDaDon > 0) {
+      console.log(`🗑️  Đã tự xoá nội dung ${soDaDon} tin quá ${GIU_NGAY} ngày trong thùng rác (giữ ghi chú, lịch sử)`);
+    }
   } catch (err) {
     console.warn('Dọn thùng rác lỗi:', err.message);
-    return 0;
   }
+  return soDaDon;
 }
 
 /** GET /api/admin/trash — danh sách tin trong thùng rác */
 router.get('/', async (req, res) => {
   try {
-    const autoDeleted = await donRacQuaHan();
+    const autoDeleted = await donRacQuaHan(req);
+    /* Khung đã xoá vĩnh viễn (BUG-076) không còn là "tin trong thùng rác" */
+    const boKhung = (await coCotXoaHan(pool)) ? 'AND s.xoa_han_luc IS NULL' : '';
 
     /* Vào thùng rác không làm hồ sơ Mật hết Mật (BUG-009) */
     const phamVi = await dieuKienXem(req.staff);
@@ -76,7 +105,7 @@ router.get('/', async (req, res) => {
        FROM submissions s
        LEFT JOIN staff st ON st.id = s.deleted_by
        LEFT JOIN categories c ON c.id = s.category_id
-       WHERE s.deleted_at IS NOT NULL
+       WHERE s.deleted_at IS NOT NULL ${boKhung}
          AND ${phamVi.sql}
        ORDER BY s.deleted_at DESC
        LIMIT 200`,
@@ -110,8 +139,8 @@ router.get('/', async (req, res) => {
 
        Hai nguyên nhân hay gặp nhất đều đoán được từ nội dung lỗi:
          · Thiếu bảng/cột  -> chưa chạy tệp nâng cấp SQL
-         · Ràng buộc khoá ngoại -> có bảng con trỏ tới submissions mà không
-           đặt ON DELETE CASCADE, nên lệnh dọn rác quá hạn bị chặn
+         · Ràng buộc khoá ngoại -> có lệnh xoá hồ sơ đi vòng lib/xoa-vinh-vien.js
+           (ghi chú, lịch sử giữ khoá RESTRICT — BUG-076)
        --------------------------------------------------------------------- */
     const m = String(err.message || '');
     console.error('Lỗi thùng rác:', m);
@@ -123,8 +152,10 @@ router.get('/', async (req, res) => {
 router.post('/:id/restore', async (req, res) => {
   try {
     const phamVi = await dieuKienXem(req.staff, '');   // BUG-009
+    /* Khung đã xoá vĩnh viễn không khôi phục được — nội dung không còn (BUG-076) */
+    const boKhung = (await coCotXoaHan(pool)) ? 'AND xoa_han_luc IS NULL' : '';
     const [rows] = await pool.query(
-      `SELECT id, is_anonymous FROM submissions WHERE id = ? AND deleted_at IS NOT NULL AND ${phamVi.sql}`,
+      `SELECT id, is_anonymous FROM submissions WHERE id = ? AND deleted_at IS NOT NULL ${boKhung} AND ${phamVi.sql}`,
       [req.params.id, ...phamVi.params]
     );
     if (rows.length === 0) {
@@ -138,30 +169,37 @@ router.post('/:id/restore', async (req, res) => {
     /* Khôi phục phải gỡ cờ is_spam = 0 (và giu_cho_lanh_dao = 0 nếu có) để hồ sơ
        hiện lại trên hàng sàng lọc / bảng xử lý. Lịch sử + nhật ký vẫn ghi giữ
        dấu vết để xetDonGayKhoa không cho làm mới khoá khi đánh rác lại (R7/D5/N2). */
+    /* Điều kiện "còn trong thùng rác, chưa xoá vĩnh viễn" nhắc lại NGAY TRONG câu UPDATE
+       (BUG-076): xoá vĩnh viễn chạy xen giữa câu SELECT trên và câu này thì câu này chạm
+       0 dòng — không làm "sống lại" một khung hồ sơ đã bị xoá nội dung. */
+    let r;
     if (await coCotSangLoc()) {
-      await pool.query(
+      [r] = await pool.query(
         `UPDATE submissions
          SET deleted_at = NULL, deleted_by = NULL, status = ?, is_spam = 0, giu_cho_lanh_dao = 0
-         WHERE id = ?`,
+         WHERE id = ? AND deleted_at IS NOT NULL ${boKhung}`,
         [newStatus, req.params.id]
       );
     } else {
       try {
-        await pool.query(
+        [r] = await pool.query(
           `UPDATE submissions
            SET deleted_at = NULL, deleted_by = NULL, status = ?, is_spam = 0
-           WHERE id = ?`,
+           WHERE id = ? AND deleted_at IS NOT NULL ${boKhung}`,
           [newStatus, req.params.id]
         );
       } catch (e) {
         if (!/is_spam/i.test(String(e?.message || ''))) throw e;
-        await pool.query(
+        [r] = await pool.query(
           `UPDATE submissions
            SET deleted_at = NULL, deleted_by = NULL, status = ?
-           WHERE id = ?`,
+           WHERE id = ? AND deleted_at IS NOT NULL ${boKhung}`,
           [newStatus, req.params.id]
         );
       }
+    }
+    if (!r || r.affectedRows === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy tin trong thùng rác (có thể đã bị xoá hẳn).' });
     }
 
     /* Ghi nhật ký qua ghiNhatKy: cột details là JSON, ghi chuỗi trần thì MySQL
@@ -179,7 +217,8 @@ router.post('/:id/restore', async (req, res) => {
   }
 });
 
-/** DELETE /api/admin/trash/:id — xoá vĩnh viễn NGAY (không chờ hết 7 ngày) */
+/** DELETE /api/admin/trash/:id — xoá vĩnh viễn NGAY (không chờ hết 7 ngày).
+ *  Xoá nội dung + danh tính, giữ khung, ghi chú nội bộ, lịch sử (BUG-076). */
 router.delete('/:id', async (req, res) => {
   // Chỉ admin mới được xoá vĩnh viễn — tránh cán bộ thường xoá mất chứng cứ
   if (!laLanhDao(req.staff)) {
@@ -187,8 +226,9 @@ router.delete('/:id', async (req, res) => {
   }
 
   try {
+    if (!(await coCotXoaHan(pool))) return res.status(503).json({ error: LOI_THIEU_V44 });
     const [co] = await pool.query(
-      'SELECT tracking_code FROM submissions WHERE id = ? AND deleted_at IS NOT NULL',
+      'SELECT tracking_code FROM submissions WHERE id = ? AND deleted_at IS NOT NULL AND xoa_han_luc IS NULL',
       [req.params.id]
     );
     if (co.length === 0) {
@@ -201,35 +241,38 @@ router.delete('/:id', async (req, res) => {
       hanhDong: 'trash_purge', loaiDoiTuong: 'submission', doiTuongId: Number(req.params.id),
       chiTiet: { maTraCuu: co[0].tracking_code },
     });
-    const [r] = await pool.query(
-      'DELETE FROM submissions WHERE id = ? AND deleted_at IS NOT NULL',
-      [req.params.id]
-    );
-    if (r.affectedRows === 0) {
+    if (!(await xoaVinhVienGiuDauVet(pool, Number(req.params.id)))) {
       return res.status(404).json({ error: 'Không tìm thấy tin trong thùng rác.' });
     }
 
-    res.json({ ok: true, message: 'Đã xoá vĩnh viễn.' });
+    res.json({ ok: true, message: 'Đã xoá vĩnh viễn nội dung và danh tính. Ghi chú nội bộ, lịch sử xử lý được giữ lại.' });
   } catch (err) {
     console.error('Lỗi xoá vĩnh viễn:', err.message);
     res.status(500).json({ error: 'Lỗi máy chủ khi xoá.' });
   }
 });
 
-/** DELETE /api/admin/trash — dọn sạch toàn bộ thùng rác (chỉ admin) */
+/** DELETE /api/admin/trash — dọn sạch toàn bộ thùng rác (chỉ lãnh đạo), cùng cách xoá như trên */
 router.delete('/', async (req, res) => {
   if (!laLanhDao(req.staff)) {
     return res.status(403).json({ error: 'Chỉ lãnh đạo mới được dọn sạch thùng rác.' });
   }
   try {
-    /* Như xoá vĩnh viễn từng tin: ghi TRƯỚC, kèm danh sách mã tra cứu */
-    const [ds] = await pool.query('SELECT tracking_code FROM submissions WHERE deleted_at IS NOT NULL');
+    if (!(await coCotXoaHan(pool))) return res.status(503).json({ error: LOI_THIEU_V44 });
+    /* Như xoá vĩnh viễn từng tin: ghi TRƯỚC, kèm danh sách mã tra cứu (khung còn giữ mã
+       nên danh sách cắt 100 không làm mất dấu tin nào) */
+    const [ds] = await pool.query(
+      'SELECT id, tracking_code FROM submissions WHERE deleted_at IS NOT NULL AND xoa_han_luc IS NULL'
+    );
     await ghiNhatKyTruoc(pool, req, {
       hanhDong: 'trash_empty', loaiDoiTuong: 'submission',
       chiTiet: { soTin: ds.length, maTraCuu: ds.slice(0, 100).map((d) => d.tracking_code) },
     });
-    const [r] = await pool.query('DELETE FROM submissions WHERE deleted_at IS NOT NULL');
-    res.json({ ok: true, deleted: r.affectedRows });
+    let soDaXoa = 0;
+    for (const d of ds) {
+      if (await xoaVinhVienGiuDauVet(pool, Number(d.id))) soDaXoa += 1;
+    }
+    res.json({ ok: true, deleted: soDaXoa });
   } catch (err) {
     console.error('Lỗi dọn thùng rác:', err.message);
     res.status(500).json({ error: 'Lỗi máy chủ.' });
