@@ -42,7 +42,8 @@ before(async () => {
      thời gian giống hệt database/ (DATETIME DEFAULT CURRENT_TIMESTAMP, DATE). */
   await c.query(`
     CREATE TABLE staff (id INT PRIMARY KEY, username VARCHAR(50), full_name VARCHAR(100),
-      role VARCHAR(20), is_active BOOLEAN DEFAULT TRUE);
+      role VARCHAR(20), is_active BOOLEAN DEFAULT TRUE,
+      sessions_valid_from TIMESTAMP NULL DEFAULT NULL);
     CREATE TABLE categories (id INT PRIMARY KEY, code VARCHAR(20), name VARCHAR(100),
       display_order INT DEFAULT 0, sla_days INT DEFAULT 15);
     CREATE TABLE wards (id INT PRIMARY KEY, name VARCHAR(100), lat DECIMAL(10,7), lng DECIMAL(10,7));
@@ -61,7 +62,7 @@ before(async () => {
       ip_address VARCHAR(45), created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE ghi_chu_noi_bo (id BIGINT PRIMARY KEY AUTO_INCREMENT, submission_id BIGINT NOT NULL,
       staff_id INT NOT NULL, noi_dung TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
-    INSERT INTO staff VALUES (1, 'lanhdao', 'Lãnh đạo thử', 'admin', TRUE);
+    INSERT INTO staff (id, username, full_name, role, is_active) VALUES (1, 'lanhdao', 'Lãnh đạo thử', 'admin', TRUE);
     INSERT INTO categories (id, code, name) VALUES (1, 'an_ninh', 'An ninh');
   `);
   await c.end();
