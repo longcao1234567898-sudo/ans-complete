@@ -1569,20 +1569,97 @@ Bản sao chứa **nội dung tố giác** (danh tính đã được mã hoá b�
 - **Mã hoá trên máy Viettel trước khi gửi đi.** Kho chỉ nhận về những byte vô nghĩa.
 - Dùng **khoá công khai** (công cụ `age`): máy Viettel chỉ giữ khoá **khoá lại được**; khoá
   **mở ra** nằm trên USB cất tủ. Kẻ chiếm được máy Viettel cũng không mở được các bản cũ trên kho.
-- **Chữ trần không bao giờ ghi xuống đĩa**: lệnh sao lưu → nén → mã hoá → tải lên chạy liền một
-  mạch, không qua tệp trung gian (ổ SSD không xoá sạch được bằng `shred`).
+- **Chữ trần không bao giờ ghi xuống đĩa**: lệnh sao lưu → nén → mã hoá chạy liền một mạch, không
+  qua tệp trung gian (ổ SSD không xoá sạch được bằng `shred`). Chỉ bản **đã mã hoá** được ghi tạm
+  rồi mới tải lên (G3).
+- **Khoá kho để trên máy Viettel chỉ ghi được** — không xoá, không đọc, không đổi luật kho. Khoá
+  chỉ ghi vẫn **ghi đè** được một tên đã có, nên kho phải bật phiên bản (bản bị ghi đè còn phiên bản
+  cũ). Kho tự xoá bản cũ theo luật vòng đời (G2). Khoá đọc để khôi phục nằm ở máy cơ quan.
+
+**Bản sao ngoài chống được gì, không chống được gì** (BUG-070). Kẻ chiếm được máy chủ Viettel có mọi
+thứ máy chủ có, kể cả quyền xoá dữ liệu trong kho chính. Bản sao ngoài chỉ cứu được lúc đó nếu khoá kho
+trên máy chủ **không xoá, không ghi đè được** những bản đã gửi:
+
+| Sự cố | Bản sao ngoài |
+|---|---|
+| Tài khoản Viettel bị khoá, bị chiếm; xoá nhầm dịch vụ; trung tâm dữ liệu gặp sự cố | Chống được |
+| Kẻ chiếm máy chủ xoá kho chính rồi tìm cách xoá cả bản sao | Chống được **khi** khoá trên máy chủ là khoá chỉ ghi **và** kho bật phiên bản hoặc Object Lock — hoặc có máy khác kéo bản sao về (phương án dự phòng, G2). Không có cái nào thì **không chống được** |
+| Kẻ chiếm máy chủ ghi đè bản sao bằng **bản giả** (mã hoá đúng khoá, mở ra trông bình thường) | Chống được **nếu phát hiện trong 30 ngày**: tệp lệnh sao lưu không bao giờ ghi đè, nên kiểm tuần G5 thấy phiên bản bị ghi đè là biết; phiên bản cũ còn giữ 30 ngày |
+| Kẻ chiếm máy chủ lặng lẽ tắt sao lưu, đợi bản cũ hết hạn | Chỉ chống được nhờ kiểm mỗi tuần (G5): thiếu dòng `OK` là biết trong tuần đó |
+| Kẻ chiếm máy chủ gửi rác lên kho | Không chặn được, chỉ tốn dung lượng; bản thật vẫn còn |
+| Ý kiến gửi vào sau lần sao lưu cuối | Không chống được — mất tối đa một ngày |
+| Kẻ chiếm máy chủ đọc dữ liệu đang chạy | Không chống được — sao lưu không phải lớp bảo vệ cho kho chính |
 
 > Khôi phục bản sao chỉ đọc lại được danh tính nếu còn **đúng ba khoá** `JWT_SECRET`,
 > `ENCRYPTION_KEY`, `HASH_PEPPER` cũ. Cất khoá mở bản sao **cùng chỗ** với ba khoá đó (E2).
 
 ### G2. Chuẩn bị — làm một lần
 
-**1. Trên Bizfly** (tên nút tuỳ Bizfly):
+**1. Trên Bizfly** (tên nút tuỳ Bizfly). Mục tiêu: khoá để trên máy Viettel chỉ ghi được bản mới,
+và ghi đè cũng không làm mất bản cũ. Xoá, dọn dẹp là việc của kho hoặc của máy cơ quan.
+
+**Hỏi Bizfly trước khi làm** — tài liệu Bizfly chưa trả lời, hướng dẫn này chưa kiểm được trên Bizfly thật:
+
+1. Khoá truy cập có giới hạn được theo bucket **và** theo thao tác không — chỉ ghi, không xoá, không đọc?
+2. Có đặt quyền kiểu S3 (bucket policy hoặc IAM policy) không?
+3. Có **luật vòng đời** (lifecycle) không: xoá theo số ngày, xoá phiên bản cũ, huỷ lượt tải nhiều phần bỏ dở?
+4. Có **phiên bản** (versioning) không? Có **Object Lock** (chế độ compliance) không?
+5. Đăng nhập trang quản trị Bizfly có xác thực hai lớp không?
+
+Rồi làm:
 
 - [ ] Tạo một **bucket riêng**, chế độ **riêng tư** (private), ví dụ `hop-thu-sao-luu`.
-- [ ] Tạo **khoá truy cập (Access Key / Secret Key)**. Hỏi Bizfly có giới hạn khoá chỉ dùng cho
-      bucket này được không — được thì giới hạn.
+- [ ] Bật **phiên bản** (versioning) cho bucket. Có phiên bản thì ghi đè cùng tên chỉ tạo phiên bản mới,
+      bản cũ vẫn lấy lại được. Có **Object Lock** thì bật chế độ compliance, giữ 30 ngày: trước hạn không ai xoá được,
+      kể cả tài khoản chủ.
+- [ ] Đặt **luật vòng đời** (lifecycle) cho bucket: xoá bản sao (tên bắt đầu `hop-thu-`) sau **30 ngày**;
+      xoá phiên bản cũ sau **30 ngày**; huỷ lượt tải nhiều phần dở (`AbortIncompleteMultipartUpload`)
+      sau **2 ngày**. Kho tự dọn, máy Viettel không xoá gì.
+- [ ] Tạo **hai khoá truy cập** (Access Key / Secret Key):
+  - **Khoá ghi** — cho máy Viettel: chỉ ghi vào đúng bucket này. Không xoá, không đọc, không liệt kê,
+    không đổi luật bucket.
+  - **Khoá đọc** — cho máy tính cơ quan (G5, G6): đọc và liệt kê, kể cả phiên bản cũ (`s3:GetObject`,
+    `s3:GetObjectVersion`, `s3:ListBucket`, `s3:ListBucketVersions`). **Không bao giờ** chép lên máy Viettel.
+- [ ] Bizfly có quyền kiểu S3 thì gán cho khoá ghi đúng hai quyền dưới đây. Mẫu này đã chạy thử trên máy
+      giả S3; cách ghi tên người dùng và tên bucket thì tuỳ Bizfly:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["s3:PutObject", "s3:AbortMultipartUpload"],
+    "Resource": ["arn:aws:s3:::hop-thu-sao-luu/*"]
+  }]
+}
+```
+
 - [ ] Ghi lại **địa chỉ endpoint S3** của vùng đã chọn (trang Bizfly ghi sẵn).
+- [ ] Mật khẩu trang quản trị Bizfly và mọi khoá có quyền xoá **không** để trên máy Viettel.
+
+**Phương án dự phòng** — khi Bizfly trả lời "không" ở câu 1–4:
+
+- **Không có khoá chỉ ghi, hoặc không có phiên bản/Object Lock.** Khi đó khoá trên máy Viettel xoá được,
+  hoặc ghi đè được bản cũ cùng tên. Cho **một máy khác máy Viettel** kéo bản sao về mỗi ngày, bằng khoá đọc.
+  Máy đó có thể là máy luôn bật ở cơ quan, hoặc máy thứ hai ở nhà cung cấp khác:
+
+```bash
+rclone copy --immutable bizfly-doc:hop-thu-sao-luu /duong-dan/kho-sao-luu-co-quan/
+```
+
+  `copy` không xoá gì ở đích khi bên Bizfly mất tệp. `--immutable` không cho bản đã kéo về bị thay bằng
+  bản đã bị ghi đè: lệnh báo `immutable file modified` — thấy dòng này là kho đã bị ghi đè, báo ngay.
+  Bản kéo về vẫn là bản mã hoá. Hẹn giờ chạy mỗi ngày trên máy đó, kiểm ở G5.
+- **Không có luật vòng đời.** Mỗi tháng dọn bản cũ **từ máy cơ quan**, bằng một khoá quản trị riêng
+  (`[bizfly-quan-tri]`, không để trên máy Viettel). Lệnh chỉ xoá đúng tên bản sao:
+
+```bash
+rclone delete --min-age 30d --include "hop-thu-*.sql.gz.age" bizfly-quan-tri:hop-thu-sao-luu
+```
+
+- **Không làm được cả hai cách trên** (chỉ có khoá toàn quyền, không có máy thứ hai). Ghi rõ
+  **rủi ro còn lại** và để người có thẩm quyền ký chấp nhận: *kẻ chiếm được máy chủ Viettel xoá được cả
+  kho chính lẫn mọi bản sao ngoài*. Bản sao vẫn chống được những sự cố khác ở bảng G1.
 
 **2. Trên kho vDBS (chạy bằng root kho) — tài khoản chỉ đọc, chỉ dùng để sao lưu.** Không dùng tài khoản của máy
 chủ: tài khoản đó ghi được, lộ ra là sửa được dữ liệu.
@@ -1611,7 +1688,7 @@ tính. (Máy Windows: tải `age` cho Windows tại <https://github.com/FiloSott
 **4. Trên máy Viettel:**
 
 ```bash
-apt install -y age rclone mysql-client
+apt install -y age rclone mysql-client curl
 useradd --system --no-create-home --shell /usr/sbin/nologin hopthu-sl
 ```
 
@@ -1648,7 +1725,7 @@ AGE_RECIPIENT=age1...dán khoá công khai ở bước 3...
 RCLONE_DICH=bizfly:hop-thu-sao-luu
 ```
 
-Khai kho Bizfly cho `rclone`:
+Khai kho Bizfly cho `rclone` — dùng **khoá ghi**:
 
 ```bash
 nano /etc/hop-thu/rclone.conf
@@ -1658,17 +1735,31 @@ nano /etc/hop-thu/rclone.conf
 [bizfly]
 type = s3
 provider = Other
-access_key_id = <Access Key ở bước 1>
-secret_access_key = <Secret Key ở bước 1>
+access_key_id = <Access Key của KHOÁ GHI ở bước 1>
+secret_access_key = <Secret Key của KHOÁ GHI ở bước 1>
 endpoint = <endpoint ở bước 1>
-acl = private
 ```
+
+Không ghi dòng `acl`. Bucket đã riêng tư thì bản mới cũng riêng tư. Ghi `acl` thì có kho S3 đòi thêm
+quyền đặt ACL, mà khoá ghi không có quyền đó.
 
 Khoá quyền — chỉ người dùng sao lưu đọc được:
 
 ```bash
 chown hopthu-sl:hopthu-sl /etc/hop-thu/sao-luu.cnf /etc/hop-thu/sao-luu.env /etc/hop-thu/rclone.conf
 chmod 600 /etc/hop-thu/sao-luu.cnf /etc/hop-thu/sao-luu.env /etc/hop-thu/rclone.conf
+```
+
+**5. Trên máy tính ở cơ quan — khai khoá đọc** (dùng ở G5, G6). Cài `rclone`, chạy `rclone config file`
+để biết tệp cấu hình nằm đâu, rồi thêm vào tệp đó:
+
+```ini
+[bizfly-doc]
+type = s3
+provider = Other
+access_key_id = <Access Key của KHOÁ ĐỌC ở bước 1>
+secret_access_key = <Secret Key của KHOÁ ĐỌC ở bước 1>
+endpoint = <endpoint ở bước 1>
 ```
 
 ### G3. Tệp lệnh sao lưu
@@ -1680,24 +1771,33 @@ nano /usr/local/bin/hop-thu-sao-luu.sh
 ```bash
 #!/bin/bash
 # Sao lưu CSDL hằng đêm sang kho ở nhà cung cấp khác (Phần G).
-# Chữ trần KHÔNG BAO GIỜ chạm đĩa: dump -> nén -> mã hoá -> tải lên, chạy liền một mạch.
+# Chữ trần KHÔNG BAO GIỜ chạm đĩa: dump -> nén -> mã hoá chạy liền một mạch; chỉ bản ĐÃ MÃ HOÁ
+# được ghi tạm rồi mới tải lên.
+# Khoá kho trên máy này chỉ ghi được (G2): tệp lệnh không xoá, không đổi tên, không dọn gì trên kho.
 set -euo pipefail
+umask 077
 source "${SAO_LUU_ENV:-/etc/hop-thu/sao-luu.env}"   # DB_NAME, AGE_RECIPIENT, RCLONE_DICH, SAO_LUU_CNF
 TEN="hop-thu-$(date +%F-%H%M).sql.gz.age"
+TAM="$(mktemp)"
+trap 'rm -f "$TAM"' EXIT
 
-# Tải lên dưới tên tạm; chỉ đổi sang tên thật khi CẢ chuỗi thành công.
-# Không làm vậy thì lần hỏng giữa chừng vẫn để lại một tệp cụt trông như bản sao lưu.
+# Mã hoá TRỌN VẸN rồi mới tải. Hỏng ở khâu nào (sai mật khẩu, mất kết nối CSDL) thì dừng ở đây:
+# kho chưa nhận byte nào, nên không có bản dở dang nào phải xoá.
 if ! mysqldump --defaults-extra-file="$SAO_LUU_CNF" --single-transaction --routines --triggers \
        --no-tablespaces --set-gtid-purged=OFF "$DB_NAME" \
-     | gzip -9 | age -r "$AGE_RECIPIENT" | rclone rcat "$RCLONE_DICH/$TEN.dang-tai"; then
-  rclone deletefile "$RCLONE_DICH/$TEN.dang-tai" 2>/dev/null || true
+     | gzip -9 | age -r "$AGE_RECIPIENT" > "$TAM"; then
   echo "LOI: sao luu that bai, khong co ban moi" >&2
   exit 1
 fi
-rclone moveto "$RCLONE_DICH/$TEN.dang-tai" "$RCLONE_DICH/$TEN"
 
-# Giữ 30 ngày gần nhất.
-rclone delete --min-age 30d --include "hop-thu-*.sql.gz.age" "$RCLONE_DICH"
+# Kho S3 chỉ tạo đối tượng khi đã nhận đủ, kể cả khi tải nhiều phần: đứt giữa chừng thì không có
+# bản nào mang tên này. Ba cờ để chạy được với khoá chỉ ghi: không hỏi kho trước và sau khi tải
+# (cần quyền đọc), không thử tạo bucket.
+if ! rclone copyto --no-check-dest --s3-no-check-bucket --s3-no-head "$TAM" "$RCLONE_DICH/$TEN"; then
+  echo "LOI: tai len that bai, khong co ban moi" >&2
+  exit 1
+fi
+# Bản cũ do kho tự xoá theo luật vòng đời (G2), không phải máy này.
 echo "OK $TEN"
 ```
 
@@ -1705,14 +1805,133 @@ echo "OK $TEN"
 chmod 755 /usr/local/bin/hop-thu-sao-luu.sh
 ```
 
+Bản mã hoá được ghi tạm vào `/tmp`. Dịch vụ ở G4 có `/tmp` riêng, chạy xong là xoá. `/tmp` cần còn trống
+ít nhất bằng cỡ một bản sao.
+
 Chạy thử bằng tay một lần:
 
 ```bash
 sudo -u hopthu-sl env RCLONE_CONFIG=/etc/hop-thu/rclone.conf /usr/local/bin/hop-thu-sao-luu.sh
-sudo -u hopthu-sl env RCLONE_CONFIG=/etc/hop-thu/rclone.conf rclone ls bizfly:hop-thu-sao-luu
 ```
 
-Phải in `OK hop-thu-....sql.gz.age` và thấy tệp đó trên kho. Xong **làm ngay G6** một lần.
+Phải in `OK hop-thu-....sql.gz.age`.
+
+**Kiểm khoá ghi không xoá được.** Không dùng `rclone deletefile` để kiểm. rclone hỏi kho trước khi xoá;
+khoá không đọc được thì nó dừng ngay, nên một khoá **có** quyền xoá vẫn trông như không xoá được. Tệp
+lệnh dưới đây gửi thẳng lệnh xoá tới kho, cho một tên không có thật — không đụng bản sao nào:
+
+```bash
+nano /usr/local/bin/hop-thu-kiem-khoa-ghi.sh
+```
+
+```bash
+#!/bin/bash
+# Kiểm khoá ghi trên máy này (G3): dò ba việc — xoá (thường và theo phiên bản), bật/tắt phiên bản,
+# đặt luật vòng đời. Chỉ in đúng những gì đã dò. KHÔNG thay được việc đối chiếu bảng quyền của khoá
+# trên trang Bizfly (ô thứ hai ở G3): có những quyền không dò được mà không ghi đè cấu hình thật.
+# Gửi thẳng từng yêu cầu tới kho. Chỉ tin câu trả lời AccessDenied: 403 vì sai chữ ký hay sai khoá
+# cũng là 403, không được tính là đạt. Khoá đưa cho curl qua stdin, không lên dòng lệnh.
+set -euo pipefail
+source "${SAO_LUU_ENV:-/etc/hop-thu/sao-luu.env}"          # RCLONE_DICH
+CONF="${RCLONE_CONFIG:-/etc/hop-thu/rclone.conf}"
+lay() { sed -n "s/^$1 *= *//p" "$CONF" | head -1 | tr -d '\r' | sed 's/[[:space:]]*$//'; }
+EP="$(lay endpoint)"; case "$EP" in http://*|https://*) ;; *) EP="https://$EP" ;; esac
+BUCKET="${RCLONE_DICH#*:}"; BUCKET="${BUCKET%%/*}"
+THU="hop-thu-kiem-quyen.txt"        # tệp thử; tên bắt đầu hop-thu- nên luật vòng đời tự dọn
+# Tên giả mang đúng dạng tên bản sao (G3: hop-thu-<ngày>-<giờ phút>.sql.gz.age), để khoá có quyền xoá
+# giới hạn theo tên bản sao cũng bị bắt. Giờ phút "9999" không bao giờ do `date +%H%M` sinh ra, nên tên
+# này không thể trùng một bản sao thật. Chỉ thử XOÁ tên này, không bao giờ ghi lên nó.
+GIA="hop-thu-$(date +%F)-9999.sql.gz.age"
+
+goi() {   # $1 phương thức, $2 phần sau tên bucket, $3 thân, $4 đầu thêm (tuỳ)
+          #   -> in "<mã HTTP> <mã lỗi S3 hoặc -> <phiên bản hoặc ->"
+  local ra ma loi pb them=()
+  [ -n "${4:-}" ] && them=(-H "$4")
+  ra=$(printf 'user = "%s:%s"\n' "$(lay access_key_id)" "$(lay secret_access_key)" \
+    | curl -s -D - -w '\n%{http_code}' -K - --aws-sigv4 "aws:amz:${VUNG:-us-east-1}:s3" \
+        ${them[@]+"${them[@]}"} -X "$1" --data-binary "$3" "$EP/$BUCKET$2") || { echo "000 KhongNoiDuoc -"; return; }
+  ma=$(tail -n1 <<<"$ra")
+  loi=$(grep -o '<Code>[A-Za-z]*</Code>' <<<"$ra" | head -1 | sed 's/<[^>]*>//g' || true)
+  pb=$(grep -i '^x-amz-version-id:' <<<"$ra" | head -1 | cut -d: -f2 | tr -d ' \r' || true)
+  echo "$ma ${loi:--} ${pb:--}"
+}
+
+# 1. Đối chứng: khoá phải GHI được. Không ghi được (sai khoá, sai vùng...) thì các phép thử sau vô nghĩa.
+set -- $(goi PUT "/$THU" "kiem quyen")
+if [ "$1" != 200 ]; then
+  echo "CHUA KET LUAN: khoa khong ghi duoc ($*) - kiem rclone.conf, hoac dat VUNG=<vung Bizfly>" >&2; exit 2
+fi
+PB="$3"
+if [ "$PB" = - ] || [ "$PB" = null ]; then
+  echo "KHONG DAT: kho chua bat phien ban - bat o G2, hoac dung phuong an du phong G2" >&2; exit 1
+fi
+
+# 2. Những việc khoá ghi KHÔNG được làm. Không yêu cầu nào đụng bản sao thật: xoá chỉ nhắm tệp thử vừa
+#    ghi và tên giả ở trên; khoá có quyền thì phiên bản được "bật" — đúng điều G2 yêu cầu; luật vòng đời
+#    gửi thân hỏng cú pháp. Kho nào vẫn LÀM THEO (trả 2xx) thì in CANH BAO để đặt lại cấu hình G2.
+LOI=0
+kiem() {  # $1 việc, rồi phương thức, đường dẫn, thân, đầu thêm
+  local viec="$1"; shift
+  set -- $(goi "$@")
+  if [ "$1" = 403 ] && [ "$2" = AccessDenied ]; then echo "  khong $viec: dung"; return; fi
+  echo "  khong $viec: SAI - kho tra $1 $2" >&2; LOI=1
+  case "$1" in 2??) echo "  CANH BAO: kho da lam theo yeu cau \"$viec\" - kiem lai, dat lai dung G2" >&2 ;; esac
+}
+RAC="khong-phai-xml"
+kiem "xoa tep thu"                    DELETE "/$THU" ""
+kiem "xoa tep thu theo phien ban"     DELETE "/$THU?versionId=$PB" ""
+kiem "xoa ten dang ban sao"           DELETE "/$GIA" ""
+kiem "xoa ten dang ban sao theo phien ban" DELETE "/$GIA?versionId=$PB" ""
+kiem "doi phien ban"                  PUT "?versioning" '<VersioningConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Status>Enabled</Status></VersioningConfiguration>'
+kiem "doi luat vong doi"              PUT "?lifecycle" "$RAC" "Content-MD5: $(printf %s "$RAC" | openssl dgst -md5 -binary | base64)"
+if [ "$LOI" != 0 ]; then
+  echo "KHONG DAT: sua quyen khoa ghi (G2 buoc 1) hoac theo phuong an du phong G2" >&2; exit 1
+fi
+# Chỉ nói đúng điều đã dò: hai tên cụ thể, hai cấu hình. Qua phép dò KHÔNG có nghĩa là khoá đạt — quyền
+# có thể bị giới hạn theo những tên khác, hoặc cấp qua chính sách/ACL của bucket: còn ô đối chiếu ở G3.
+echo "QUA PHEP DO: khong xoa duoc $THU va $GIA (ca theo phien ban), khong doi phien ban, khong dat luat vong doi"
+echo "CHUA KIEM: xoa cac ten khac, chinh sach quyen va ACL cua bucket, Object Lock - doi chieu bang quyen khoa ghi tren Bizfly: dung hai quyen (G3)"
+```
+
+```bash
+chmod 755 /usr/local/bin/hop-thu-kiem-khoa-ghi.sh
+sudo -u hopthu-sl env RCLONE_CONFIG=/etc/hop-thu/rclone.conf /usr/local/bin/hop-thu-kiem-khoa-ghi.sh
+```
+
+Tệp lệnh này **không chứng minh được** khoá không còn quyền nào khác. Có quyền không dò được mà không ghi
+đè cấu hình thật của kho, ví dụ quyền đổi chính sách quyền hay ACL của bucket — tệp lệnh cố ý không dò
+chúng, và dòng `CHUA KIEM` nhắc đúng điều đó. Điều kiện **đủ** là bảng quyền của khoá ghi trên trang Bizfly
+có **đúng hai quyền** ở G2. Vì vậy khoá ghi chỉ đạt khi đánh dấu được **cả hai** ô:
+
+- [ ] `hop-thu-kiem-khoa-ghi.sh` in `QUA PHEP DO` (và dòng `CHUA KIEM` ngay dưới).
+- [ ] Đối chiếu bảng quyền khoá ghi trên trang Bizfly: **đúng hai quyền** `s3:PutObject`, `s3:AbortMultipartUpload`,
+      chỉ trên `hop-thu-sao-luu/*`, không thêm quyền nào, không thêm bucket nào; chính sách quyền (bucket policy)
+      và ACL của bucket không cấp thêm gì cho khoá này; chụp màn hình lưu hồ sơ.
+
+Không đối chiếu được (trang Bizfly không hiện bảng quyền, chính sách hay ACL của bucket, hoặc hiện kiểu khác) thì coi như **không đạt**:
+hỏi Bizfly, hoặc làm theo phương án dự phòng ở G2.
+
+`KHONG DAT` thì sửa quyền khoá ghi, hoặc làm theo phương án dự phòng ở G2. Thấy dòng `CANH BAO` thì kho đã
+làm theo một yêu cầu dò: mở trang Bizfly, đặt lại phiên bản và luật vòng đời đúng G2. `CHUA KET LUAN`
+thường là sai khoá hoặc sai vùng (region): kiểm `rclone.conf`, hỏi Bizfly tên vùng, chạy lại với
+`VUNG=<tên vùng>` đặt trước tệp lệnh. Bizfly trả lời theo kiểu khác S3 thì tệp lệnh không ra `QUA PHEP DO` —
+hỏi Bizfly, đừng sửa tệp lệnh cho qua.
+
+**Kiểm kho giữ phiên bản khi bị ghi đè.** Trên máy Viettel, ghi hai lần cùng một tên thử:
+
+```bash
+for i in 1 2; do echo "lan $i" | sudo -u hopthu-sl env RCLONE_CONFIG=/etc/hop-thu/rclone.conf \
+  rclone rcat --s3-no-check-bucket --s3-no-head bizfly:hop-thu-sao-luu/hop-thu-kiem-ghi-de.txt; done
+```
+
+Trên máy cơ quan, lệnh này phải in **hai** dòng — bản hiện tại và một phiên bản cũ:
+
+```bash
+rclone lsf --s3-versions --include "hop-thu-kiem-ghi-de*" bizfly-doc:hop-thu-sao-luu
+```
+
+Chỉ một dòng là kho không giữ phiên bản: bật lại ở G2, hoặc làm theo phương án dự phòng ở G2. Tệp thử
+bắt đầu bằng `hop-thu-` nên luật vòng đời tự xoá nó. Xong **làm ngay G6** một lần.
 
 ### G4. Cho chạy tự động mỗi đêm (systemd)
 
@@ -1766,9 +1985,25 @@ systemctl list-timers hop-thu-sao-luu.timer      # thấy giờ chạy kế ti�
 ### G5. Kiểm mỗi tuần — 1 phút
 
 ```bash
-journalctl -u hop-thu-sao-luu.service --since "7 days ago" | grep -E "OK|LOI"
-sudo -u hopthu-sl env RCLONE_CONFIG=/etc/hop-thu/rclone.conf rclone lsl bizfly:hop-thu-sao-luu | tail -3
+journalctl -u hop-thu-sao-luu.service --since "7 days ago" | grep -E "OK|LOI"     # trên máy Viettel
+rclone lsl bizfly-doc:hop-thu-sao-luu | tail -3                                   # trên máy cơ quan (khoá đọc)
 ```
+
+Kiểm bản sao **bị ghi đè** — trên máy cơ quan, lệnh này phải **không in gì**:
+
+```bash
+comm -12 \
+  <(rclone lsf --s3-versions --include "hop-thu-2*-v2*" bizfly-doc:hop-thu-sao-luu \
+      | sed -E 's/-v[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-[0-9]{3}//' | sort -u) \
+  <(rclone lsf --include "hop-thu-2*" bizfly-doc:hop-thu-sao-luu | sort)
+```
+
+Lệnh in những bản sao **vừa còn bản hiện tại vừa có phiên bản cũ**. Tệp lệnh G3 không bao giờ ghi đè: mỗi bản
+một tên theo phút. Vì vậy in ra dòng nào là bản sao đó đã bị ghi đè. Bản hết hạn theo luật vòng đời cũng để
+lại phiên bản cũ (kho có phiên bản chỉ đánh dấu xoá), nhưng không còn bản hiện tại, nên lệnh không in nó.
+Coi như máy Viettel đã bị chiếm: báo ngay, và lấy phiên bản cũ theo G6 trước khi nó hết hạn (30 ngày).
+
+Dùng phương án dự phòng ở G2 (máy khác kéo bản sao về) thì xem thêm thư mục ở máy đó có tệp của đêm qua.
 
 Phải có một dòng `OK` mỗi đêm, và tệp mới nhất là của đêm qua. Có `LOI` hay thiếu đêm nào thì
 xem dòng lỗi ngay phía trên nó (bảng G7).
@@ -1779,8 +2014,8 @@ xem dòng lỗi ngay phía trên nó (bảng G7).
 quan** hoặc một CSDL thử, **không** khôi phục đè lên CSDL đang chạy.
 
 ```bash
-# 1. Lấy bản mới nhất về (cần rclone khai kho như G2 bước 4)
-rclone copy bizfly:hop-thu-sao-luu/hop-thu-NGAY-GIO.sql.gz.age .
+# 1. Lấy bản mới nhất về bằng khoá đọc (G2 bước 5) — khoá trên máy Viettel không đọc được kho
+rclone copy bizfly-doc:hop-thu-sao-luu/hop-thu-NGAY-GIO.sql.gz.age .
 
 # 2. Tạo CSDL thử rồi mở khoá, giải nén, bỏ dòng DEFINER (như C3) và nhập
 mysql -u root -p -e "CREATE DATABASE thu_khoi_phuc CHARACTER SET utf8mb4;"
@@ -1798,6 +2033,14 @@ UNION ALL SELECT 'view', COUNT(*) FROM information_schema.views WHERE table_sche
 UNION ALL SELECT 'y kien', (SELECT COUNT(*) FROM submissions);
 ```
 
+Bản mới nhất mở ra lỗi (`age` báo hỏng, cỡ tệp lạ) thì có thể đã bị ghi đè. Kho bật phiên bản thì lấy
+phiên bản cũ — tên phiên bản có thêm `-v<ngày giờ>`:
+
+```bash
+rclone lsl --s3-versions bizfly-doc:hop-thu-sao-luu | grep NGAY-GIO
+rclone copy --s3-versions bizfly-doc:hop-thu-sao-luu/<tên có -v...> .
+```
+
 Bốn dòng đầu phải **bằng nhau**; dòng `y kien` của bản sao chỉ được ít hơn số ý kiến gửi vào từ
 lúc sao lưu tới giờ. Xong thì xoá CSDL thử và tệp đã tải về:
 
@@ -1808,9 +2051,13 @@ rm hop-thu-NGAY-GIO.sql.gz.age
 
 > Đã chạy thử đúng các lệnh ở G3 và G6 trên MySQL 8.0 (2026-10-20), kho là thư mục trên máy thay
 > cho Bizfly, kết nối CSDL không qua TLS: khôi phục ra đủ bảng, trigger, thủ tục, view (đúng bằng CSDL gốc),
-> số ý kiến khớp từng dòng. Sao lưu hỏng giữa chừng (sai mật khẩu) thì báo `LOI` và **không** để
-> lại tệp cụt trên kho; bản cũ hơn 30 ngày bị xoá, tệp khác trong kho không bị đụng. **Chưa thử**
-> với Bizfly thật và kho vDBS thật — lần chạy tay đầu tiên ở G3 chính là phép thử đó.
+> số ý kiến khớp từng dòng.
+>
+> Tệp lệnh G3 hiện tại đã chạy thử ngày 2026-12-23 trên máy giả S3 (moto, có kiểm quyền), với khoá chỉ ghi
+> như mẫu ở G2. Kết quả: tải một lần và tải nhiều phần đều được. Dump hỏng giữa chừng thì báo `LOI`, kho
+> không nhận gì. Tải nhiều phần bị cắt ngang thì kho cũng không có bản dở. Khoá ghi xoá không được. Khoá
+> đọc lấy về và mở ra đúng bản dump. **Chưa thử** với Bizfly thật và kho vDBS thật — lần chạy tay đầu
+> tiên ở G3, gồm cả lệnh kiểm khoá ghi, chính là phép thử đó.
 
 ### G7. Lỗi hay gặp
 
@@ -1820,7 +2067,9 @@ rm hop-thu-NGAY-GIO.sql.gz.age
 | `Access denied ... PROCESS privilege` | Thiếu `--no-tablespaces` | Dùng đúng tệp lệnh ở G3 |
 | `Access denied for user 'sao_luu'` | Sai mật khẩu, hoặc tạo tài khoản sai địa chỉ máy | Kiểm `sao-luu.cnf`; câu báo lỗi in đúng địa chỉ kho thấy — tạo lại `sao_luu` với địa chỉ đó (như bảng lỗi C3) |
 | `SSL connection error` | Sai đường dẫn hoặc sai tệp CA | `ssl-ca` phải trỏ đúng tệp CA Viettel cấp (B7). Kho không mã hoá thì xoá hai dòng `ssl-ca=`, `ssl-mode=` |
-| `403 Forbidden` / `AccessDenied` từ rclone | Khoá Bizfly sai hoặc không có quyền với bucket | Kiểm `rclone.conf`, quyền của khoá |
+| `403 Forbidden` / `AccessDenied` khi chạy G3 | Khoá ghi sai, hoặc thiếu quyền ghi vào bucket | Kiểm `rclone.conf`, quyền của khoá ghi (G2 bước 1) |
+| `403` khi chạy `rclone ls`, `rclone copy` trên máy Viettel | Đúng thiết kế: khoá ghi không đọc được kho | Chạy lệnh đó trên máy cơ quan bằng `bizfly-doc` |
+| `No space left on device` khi sao lưu | `/tmp` không đủ chỗ cho bản mã hoá ghi tạm | Dọn đĩa hoặc thêm ổ |
 | `no identity matched any of the recipients` | Mở bằng sai khoá | Dùng đúng `khoa-sao-luu.txt` đi cặp với `AGE_RECIPIENT` |
 | Không có dòng `OK` đêm qua, cũng không có `LOI` | Bộ hẹn giờ chưa bật | `systemctl enable --now hop-thu-sao-luu.timer` |
 

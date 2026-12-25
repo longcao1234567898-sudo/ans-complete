@@ -174,8 +174,8 @@ Kiểm hai tệp khớp nhau **mà không in khoá**: lệnh so `GIỐNG/KHÁC` 
 | Thành phố của bucket | Chọn **khác** thành phố của CS1 | — | |
 | Tên bucket (vd `hop-thu-sao-luu`), chế độ **riêng tư** | Tự đặt | — | |
 | Endpoint S3 của vùng | Trang Bizfly ghi sẵn | — | |
-| Access Key | Tạo ở G2 bước 1 | 🔒 | ☐ đã ghi giấy |
-| Secret Key | Như trên | 🔒 | ☐ đã ghi giấy |
+| Access Key + Secret Key của **khoá ghi** (chỉ cho máy Viettel) | Tạo ở G2 bước 1 | 🔒 | ☐ đã ghi giấy |
+| Access Key + Secret Key của **khoá đọc** (chỉ cho máy cơ quan) | Tạo ở G2 bước 1 | 🔒 | ☐ đã ghi giấy |
 
 **Trên máy tính cơ quan** (không phải máy Viettel):
 
@@ -207,16 +207,18 @@ Kiểm hai tệp khớp nhau **mà không in khoá**: lệnh so `GIỐNG/KHÁC` 
 | `AGE_RECIPIENT` | Khoá công khai `age1…` | Đi cặp với `khoa-sao-luu.txt` |
 | `RCLONE_DICH` | `bizfly:TEN-BUCKET` | Tên `[bizfly]` trong `rclone.conf` + tên bucket |
 
-`/etc/hop-thu/rclone.conf` (mục `[bizfly]`):
+`/etc/hop-thu/rclone.conf` (mục `[bizfly]`) — chỉ **khoá ghi** (G2 bước 1). Khoá đọc khai ở máy cơ quan
+(`[bizfly-doc]`, G2 bước 5), không bao giờ ghi vào tệp này:
 
 | Dòng | Ghi gì | Bí mật |
 |---|---|---|
 | `type` | `s3` | — |
 | `provider` | `Other` | — |
-| `access_key_id` | Access Key Bizfly | 🔒 |
-| `secret_access_key` | Secret Key Bizfly | 🔒 |
+| `access_key_id` | Access Key của khoá ghi | 🔒 |
+| `secret_access_key` | Secret Key của khoá ghi | 🔒 |
 | `endpoint` | Endpoint S3 của vùng | — |
-| `acl` | `private` | — |
+
+Không có dòng `acl` (G2 bước 4 giải thích).
 
 Tệp hẹn giờ (G4) đã có sẵn `RCLONE_CONFIG=/etc/hop-thu/rclone.conf` và giờ chạy `02:30 Asia/Ho_Chi_Minh` — không phải điền.
 
@@ -270,7 +272,10 @@ PHIẾU BIẾN TRIỂN KHAI — ngày bắt đầu: ........
  [ ] Điền DB_HOST, DB_PORT, DB_PASSWORD (+ DB_SSL_CA nếu mã hoá) vào CẢ HAI .env
 [GĐ6] Bizfly
  [ ] Bucket: ............ (riêng tư, thành phố khác CS1)   Endpoint: ............
- [ ] Giấy: Access Key, Secret Key   [ ] USB: khoa-sao-luu.txt (đã xoá khỏi máy tính)
+ [ ] Phiên bản (versioning) + luật vòng đời 30 ngày   [ ] USB: khoa-sao-luu.txt (đã xoá khỏi máy tính)
+ [ ] Giấy: khoá ghi (máy Viettel), khoá đọc (máy cơ quan)   [ ] hop-thu-kiem-khoa-ghi.sh in QUA PHEP DO
+ [ ] Đối chiếu bảng quyền khoá ghi trên Bizfly: đúng hai quyền (s3:PutObject, s3:AbortMultipartUpload),
+     chính sách quyền và ACL của bucket không cấp thêm gì; chụp lưu
  [ ] sao-luu.cnf  [ ] sao-luu.env (AGE_RECIPIENT, RCLONE_DICH=bizfly:<bucket>)  [ ] rclone.conf
 [GĐ7] Ngày bật
  [ ] DNS @ + www -> IP công khai   [ ] Turnstile thêm www.<tên miền>
